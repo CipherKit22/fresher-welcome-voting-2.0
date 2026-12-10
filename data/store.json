@@ -36,6 +36,33 @@
       "gender": "Male",
       "image": "/images/4_king.jpg"
     },
+     {
+      "id": "king-5",
+      "name": "Ko Toke Gyi",
+      "candidateNumber": 5,
+      "major": "CEIT",
+      "year": "1st year",
+      "gender": "Male",
+      "image": "/images/5_king.jpg"
+    },
+     {
+      "id": "king-6",
+      "name": "Ko Aung Gyi",
+      "candidateNumber": 6,
+      "major": "CEIT",
+      "year": "1st year",
+      "gender": "Male",
+      "image": "/images/6_king.jpg"
+    },
+     {
+      "id": "king-7",
+      "name": "Ko Shay Gyi",
+      "candidateNumber": 7,
+      "major": "CEIT",
+      "year": "1st year",
+      "gender": "Male",
+      "image": "/images/7_king.jpg"
+    },
     {
       "id": "queen-1",
       "name": "Su Myat Noe",
