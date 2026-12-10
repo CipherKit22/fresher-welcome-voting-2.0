@@ -9,6 +9,7 @@ interface WelcomeScreenProps {
   onStartVoting: () => void;
   isAdmin?: boolean;
   onOpenAdmin?: () => void;
+  sessionError?: string;
 }
 
 const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
@@ -17,6 +18,7 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   onStartVoting,
   isAdmin = false,
   onOpenAdmin,
+  sessionError,
 }) => {
   return (
     <div className="min-h-screen flex flex-col justify-between px-4 py-6 sm:px-6 lg:px-8 animate-fadeIn">
@@ -63,6 +65,13 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               ID: {telegramUser.telegramUserId}
             </span>
           </div>
+
+          {sessionError && (
+            <div className="px-4 py-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+              Telegram verification failed ({sessionError}). Check that{' '}
+              <span className="font-mono">TELEGRAM_BOT_TOKEN</span> matches your bot.
+            </div>
+          )}
 
           {/* Rules Summary */}
           <div className="space-y-2">

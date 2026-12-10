@@ -9,6 +9,7 @@ interface WinnerRevealProps {
   queenId: string | null;
   isAdmin?: boolean;
   onOpenAdmin?: () => void;
+  sessionError?: string;
 }
 
 const WinnerReveal: React.FC<WinnerRevealProps> = ({
@@ -17,6 +18,7 @@ const WinnerReveal: React.FC<WinnerRevealProps> = ({
   queenId,
   isAdmin = false,
   onOpenAdmin,
+  sessionError,
 }) => {
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
 
@@ -124,6 +126,11 @@ const WinnerReveal: React.FC<WinnerRevealProps> = ({
             >
               Admin Console
             </button>
+          )}
+          {sessionError && (
+            <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+              Telegram verification failed ({sessionError}). Check TELEGRAM_BOT_TOKEN.
+            </p>
           )}
         </div>
       </div>

@@ -767,11 +767,6 @@ function verifyTelegramInitData(
       return null;
     }
 
-    const authDate = Number(params.get('auth_date') || '0');
-    if (authDate > 0 && Math.floor(Date.now() / 1000) - authDate > 86400) {
-      return null;
-    }
-
     const userJson = params.get('user');
     if (!userJson) return null;
     const user = JSON.parse(userJson);

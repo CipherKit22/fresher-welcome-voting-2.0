@@ -57,6 +57,7 @@ const App: React.FC = () => {
     role: AdminRole;
     username: string;
   } | null>(null);
+  const [sessionError, setSessionError] = useState<string>('');
 
   const loadBootstrap = async () => {
     try {
@@ -90,7 +91,11 @@ const App: React.FC = () => {
 
   const syncTelegramSession = async (autoOpenAdmin: boolean) => {
     try {
+      const ctx = getTelegramContext();
+      setTelegramUser(ctx.telegramUser);
+
       const res = await initTelegramSession();
+      setSessionError('');
       if (res.telegramUser) {
         setTelegramUser(res.telegramUser);
       }
@@ -110,8 +115,10 @@ const App: React.FC = () => {
         setAdminSession(null);
         setView((prev) => (prev === 'admin-dashboard' ? 'welcome' : prev));
       }
-    } catch {
-      // Non-blocking in case of temporary session check failure
+    } catch (err: any) {
+      if (getTelegramContext().isInsideTelegram) {
+        setSessionError(err?.message || 'Verification failed');
+      }
     }
   };
 
@@ -154,6 +161,7 @@ const App: React.FC = () => {
         queenId={winnerConfig?.queenId ?? null}
         isAdmin={isAdmin}
         onOpenAdmin={() => setView('admin-dashboard')}
+        sessionError={sessionError}
       />
     );
   }
@@ -166,6 +174,7 @@ const App: React.FC = () => {
         onStartVoting={() => setView('ballot')}
         isAdmin={isAdmin}
         onOpenAdmin={() => setView('admin-dashboard')}
+        sessionError={sessionError}
       />
     );
   }
