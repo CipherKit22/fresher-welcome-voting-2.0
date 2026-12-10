@@ -2,9 +2,9 @@ export enum Year {
   Y1 = "1st year",
   Y2 = "2nd year",
   Y3 = "3rd year",
-  Y4S1 = "4th year 1st sem",
-  Y4S2 = "4th year 2nd sem",
-  Y5 = "5th year",
+  Y4 = "4th year",
+  Y5S1 = "5th year 1st sem",
+  Y5S2 = "5th year 2nd sem",
   Y6 = "6th year",
   Master1 = "Master 1st Year",
   Master2 = "Master 2nd Year"
