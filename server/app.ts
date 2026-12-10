@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import express from 'express';
 import type { Request, Response, NextFunction } from 'express';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { CODE_CANDIDATES } from '../candidatesConfig.ts';
+import { CODE_CANDIDATES } from '../candidatesConfig';
 
 // ---------- Types (type-only for Node 22 strip-types compatibility) ----------
 
@@ -932,6 +932,10 @@ export function createApiApp() {
   app.use(express.json({ limit: '8mb' }));
 
   // --- Public API ---
+
+  app.get('/api/health', (_req: Request, res: Response) => {
+    res.json({ ok: true, supabaseConfigured: Boolean(supabase) });
+  });
 
   app.get('/api/public/bootstrap', async (_req: Request, res: Response) => {
     try {

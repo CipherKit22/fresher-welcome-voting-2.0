@@ -1,0 +1,190 @@
+{
+  "candidates": [
+    {
+      "id": "king-1",
+      "name": "Kyaw Zin Htet",
+      "candidateNumber": 1,
+      "major": "CEIT",
+      "year": "1st year",
+      "gender": "Male",
+      "image": "/images/1_king.jpg"
+    },
+    {
+      "id": "king-2",
+      "name": "Min Khant Ko",
+      "candidateNumber": 2,
+      "major": "CEIT",
+      "year": "1st year",
+      "gender": "Male",
+      "image": "/images/2_king.jpg"
+    },
+    {
+      "id": "king-3",
+      "name": "Htet Naing Lin",
+      "candidateNumber": 3,
+      "major": "CEIT",
+      "year": "1st year",
+      "gender": "Male",
+      "image": "/images/3_king.jpg"
+    },
+    {
+      "id": "king-4",
+      "name": "Kaung Myat Thu",
+      "candidateNumber": 4,
+      "major": "CEIT",
+      "year": "1st year",
+      "gender": "Male",
+      "image": "/images/4_king.jpg"
+    },
+    {
+      "id": "queen-1",
+      "name": "Su Myat Noe",
+      "candidateNumber": 1,
+      "major": "CEIT",
+      "year": "1st year",
+      "gender": "Female",
+      "image": "/images/1_queen.jpg"
+    },
+    {
+      "id": "queen-2",
+      "name": "Hnin Wai Lwin",
+      "candidateNumber": 2,
+      "major": "CEIT",
+      "year": "1st year",
+      "gender": "Female",
+      "image": "/images/2_queen.jpg"
+    },
+    {
+      "id": "queen-3",
+      "name": "Yoon Thiri Kyaw",
+      "candidateNumber": 3,
+      "major": "CEIT",
+      "year": "1st year",
+      "gender": "Female",
+      "image": "/images/3_queen.jpg"
+    },
+    {
+      "id": "queen-4",
+      "name": "Ei Mon Zaw",
+      "candidateNumber": 4,
+      "major": "CEIT",
+      "year": "1st year",
+      "gender": "Female",
+      "image": "/images/4_queen.jpg"
+    }
+  ],
+  "students": [
+    {
+      "id": "stu-1",
+      "name": "Aung Kaung Myat",
+      "year": "1st year",
+      "major": "CEIT",
+      "rollNumber": "1",
+      "passcode": "CEIT2026",
+      "hasVoted": false,
+      "createdAt": "2026-12-10T14:38:57.876Z"
+    },
+    {
+      "id": "stu-2",
+      "name": "May Thu Khaing",
+      "year": "1st year",
+      "major": "CEIT",
+      "rollNumber": "2",
+      "passcode": "CEIT2026",
+      "hasVoted": false,
+      "createdAt": "2026-12-10T14:38:57.876Z"
+    },
+    {
+      "id": "stu-3",
+      "name": "Htet Arkar Lin",
+      "year": "2nd year",
+      "major": "Civil",
+      "rollNumber": "10",
+      "passcode": "CIVIL2026",
+      "hasVoted": false,
+      "createdAt": "2026-12-10T14:38:57.876Z"
+    },
+    {
+      "id": "stu-4",
+      "name": "Thiri Shwe Sin",
+      "year": "3rd year",
+      "major": "Archi",
+      "rollNumber": "5",
+      "passcode": "ARCHI2026",
+      "hasVoted": false,
+      "createdAt": "2026-12-10T14:38:57.876Z"
+    },
+    {
+      "id": "stu-5",
+      "name": "Kaung Sett Naing",
+      "year": "1st year",
+      "major": "EC",
+      "rollNumber": "12",
+      "passcode": "EC2026",
+      "hasVoted": false,
+      "createdAt": "2026-12-10T14:38:57.876Z"
+    },
+    {
+      "id": "stu-6",
+      "name": "Yoon Wadi",
+      "year": "4th year 1st sem",
+      "major": "EP",
+      "rollNumber": "8",
+      "passcode": "EP2026",
+      "hasVoted": false,
+      "createdAt": "2026-12-10T14:38:57.876Z"
+    },
+    {
+      "id": "stu-7",
+      "name": "Pyae Sone Oo",
+      "year": "2nd year",
+      "major": "Mech",
+      "rollNumber": "3",
+      "passcode": "MECH2026",
+      "hasVoted": false,
+      "createdAt": "2026-12-10T14:38:57.876Z"
+    },
+    {
+      "id": "stu-8",
+      "name": "Chit Su Wai",
+      "year": "1st year",
+      "major": "MC",
+      "rollNumber": "7",
+      "passcode": "MC2026",
+      "hasVoted": false,
+      "createdAt": "2026-12-10T14:38:57.876Z"
+    }
+  ],
+  "votes": [],
+  "telegramUsers": [
+    {
+      "telegramUserId": "123",
+      "telegramUsername": "",
+      "telegramName": "U",
+      "lastSeenAt": "2026-12-10T14:38:57.925Z",
+      "hasVoted": false
+    }
+  ],
+  "majorPasscodes": {
+    "Civil": "CIVIL2026",
+    "Archi": "ARCHI2026",
+    "EP": "EP2026",
+    "EC": "EC2026",
+    "CEIT": "CEIT2026",
+    "Mech": "MECH2026",
+    "MC": "MC2026"
+  },
+  "eventStartTime": "2026-12-10T14:37:57.876Z",
+  "winnerConfig": {
+    "isAnnounced": false,
+    "kingId": null,
+    "queenId": null
+  },
+  "botConfig": {
+    "welcomeMessage": "မင်္ဂလာပါ! TU Hmawbi Fresher Welcome King & Queen Voting Bot မှ ကြိုဆိုပါတယ်။ အောက်ပါခလုတ်ကိုနှိပ်ပြီး နှစ်သက်ရာ King & Queen များကို ရွေးချယ်မဲပေးနိုင်ပါပြီ။",
+    "openAppButtonText": "Open Voting Web App",
+    "voteConfirmationMessage": "✅ Vote ပေးခြင်း အောင်မြင်ပါသည်။\n\nအမည်: {name}\nအတန်း: {year} ({major})\nခုံနံပါတ်: {roll}\n\n👑 King: {king}\n👑 Queen: {queen}\n\nပါဝင်မဲပေးမှုအတွက် ကျေးဇူးတင်ပါသည်။",
+    "alreadyVotedMessage": "⚠️ ဤ Telegram Account ဖြင့် Vote ပေးပြီးသားဖြစ်ပါသည်။ တစ်ဦးလျှင် တစ်ကြိမ်သာ Vote ပေးခွင့်ရှိပါသည်။",
+    "rulesNotice": "Online voting 50% နှင့် ပါမောက္ခချုပ်ဆရာမကြီး၊ ဒုတိယပါမောက္ခချုပ်ဆရာမကြီးနှင့်တကွ ဌာနမှူးများပါဝင်သော ဒိုင်အဖွဲ့၏ အမှတ်ပေးရွေးချယ်မှု 50% ဖြင့် ရွေးချယ်သွားပါမည်။ Voting result များကို ကော်မတီအဖွဲ့ဝင် ၇ ဦးက မျှတစွာ ဆောင်ရွက်သွားပါမည်။"
+  }
+}

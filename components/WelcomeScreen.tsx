@@ -68,8 +68,7 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
 
           {sessionError && (
             <div className="px-4 py-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
-              Telegram verification failed ({sessionError}). Check that{' '}
-              <span className="font-mono">TELEGRAM_BOT_TOKEN</span> matches your bot.
+              Telegram verification failed: {sessionError}
             </div>
           )}
 
