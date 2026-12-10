@@ -6,8 +6,8 @@ import {
   Code2,
   Crown,
   Edit3,
+  Eye,
   KeyRound,
-  LogOut,
   Plus,
   RefreshCw,
   Send,
@@ -51,7 +51,8 @@ interface AdminDashboardProps {
   adminToken: string;
   adminRole: AdminRole;
   adminUsername: string;
-  onLogout: () => void;
+  onSwitchToVoting: () => void;
+  onSessionExpired?: () => void;
 }
 
 type AdminTab =
@@ -66,7 +67,8 @@ type AdminTab =
 const AdminDashboard: React.FC<AdminDashboardProps> = ({
   adminToken,
   adminUsername,
-  onLogout,
+  onSwitchToVoting,
+  onSessionExpired,
 }) => {
   const [activeTab, setActiveTab] = useState<AdminTab>('results');
   const [loading, setLoading] = useState(true);
@@ -163,8 +165,12 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
         }
       }
     } catch (err: any) {
-      if (err?.message?.toLowerCase().includes('session')) {
-        onLogout();
+      if (
+        err?.message?.toLowerCase().includes('session') ||
+        err?.message?.toLowerCase().includes('unauthorized')
+      ) {
+        if (onSessionExpired) onSessionExpired();
+        else onSwitchToVoting();
       } else {
         showToast(err?.message || 'Failed to load dashboard', 'error');
       }
@@ -454,11 +460,11 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </button>
             <button
               type="button"
-              onClick={onLogout}
+              onClick={onSwitchToVoting}
               className="min-h-[40px] px-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <LogOut className="w-3.5 h-3.5" />
-              <span>Sign Out</span>
+              <Eye className="w-3.5 h-3.5" />
+              <span>Voting View</span>
             </button>
           </div>
         </div>

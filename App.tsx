@@ -1,10 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, ShieldCheck } from 'lucide-react';
 import WelcomeScreen from './components/WelcomeScreen';
 import Ballot from './components/Ballot';
 import IdentityWizard from './components/IdentityWizard';
 import VoteReceipt from './components/VoteReceipt';
-import AdminLogin from './components/AdminLogin';
 import AdminDashboard from './components/AdminDashboard';
 import WinnerReveal from './components/WinnerReveal';
 import {
@@ -28,7 +27,6 @@ type AppView =
   | 'verify'
   | 'receipt'
   | 'winner-reveal'
-  | 'admin-login'
   | 'admin-dashboard';
 
 const App: React.FC = () => {
@@ -53,6 +51,7 @@ const App: React.FC = () => {
   });
   const [receipt, setReceipt] = useState<SubmitVoteReceipt | null>(null);
 
+  // Populated automatically by the server only when Telegram ID 1909055711 opens the Web App
   const [adminSession, setAdminSession] = useState<{
     token: string;
     role: AdminRole;
@@ -62,15 +61,23 @@ const App: React.FC = () => {
   const loadBootstrap = async () => {
     try {
       const data = await fetchPublicBootstrap();
+      if (!data || !Array.isArray(data.candidates)) return;
+
+      const safeWinnerConfig: WinnerConfig = {
+        isAnnounced: Boolean(data.winnerConfig?.isAnnounced),
+        kingId: data.winnerConfig?.kingId ?? null,
+        queenId: data.winnerConfig?.queenId ?? null,
+      };
+
       setCandidates(data.candidates);
-      setEventStartTime(data.eventStartTime);
-      setWinnerConfig(data.winnerConfig);
+      if (typeof data.eventStartTime === 'string') {
+        setEventStartTime(data.eventStartTime);
+      }
+      setWinnerConfig(safeWinnerConfig);
       if (data.rulesNotice) setRulesNotice(data.rulesNotice);
 
-      if (data.winnerConfig.isAnnounced) {
-        setView((prev) =>
-          prev === 'admin-login' || prev === 'admin-dashboard' ? prev : 'winner-reveal'
-        );
+      if (safeWinnerConfig.isAnnounced) {
+        setView((prev) => (prev === 'admin-dashboard' ? prev : 'winner-reveal'));
       } else {
         setView((prev) => (prev === 'winner-reveal' ? 'welcome' : prev));
       }
@@ -81,15 +88,35 @@ const App: React.FC = () => {
     }
   };
 
-  useEffect(() => {
-    loadBootstrap();
-    initTelegramSession()
-      .then((res) => {
-        if (res.telegramUser) {
-          setTelegramUser(res.telegramUser);
+  const syncTelegramSession = async (autoOpenAdmin: boolean) => {
+    try {
+      const res = await initTelegramSession();
+      if (res.telegramUser) {
+        setTelegramUser(res.telegramUser);
+      }
+      if (res.isAdmin && res.adminToken) {
+        setAdminSession({
+          token: res.adminToken,
+          role: res.adminRole || AdminRole.SuperAdmin,
+          username:
+            res.adminUsername ||
+            res.telegramUser?.telegramName ||
+            'Admin',
+        });
+        if (autoOpenAdmin) {
+          setView('admin-dashboard');
         }
-      })
-      .catch(() => {});
+      } else {
+        setAdminSession(null);
+        setView((prev) => (prev === 'admin-dashboard' ? 'welcome' : prev));
+      }
+    } catch {
+      // Non-blocking in case of temporary session check failure
+    }
+  };
+
+  useEffect(() => {
+    Promise.all([loadBootstrap(), syncTelegramSession(true)]);
 
     const interval = setInterval(loadBootstrap, 8000);
     return () => clearInterval(interval);
@@ -103,30 +130,18 @@ const App: React.FC = () => {
     );
   }
 
+  const isAdmin = Boolean(adminSession);
+
   if (view === 'admin-dashboard' && adminSession) {
     return (
       <AdminDashboard
         adminToken={adminSession.token}
         adminRole={adminSession.role}
         adminUsername={adminSession.username}
-        onLogout={() => {
-          setAdminSession(null);
-          setView(winnerConfig.isAnnounced ? 'winner-reveal' : 'welcome');
-        }}
-      />
-    );
-  }
-
-  if (view === 'admin-login') {
-    return (
-      <AdminLogin
-        onLoginSuccess={(session) => {
-          setAdminSession(session);
-          setView('admin-dashboard');
-        }}
-        onBack={() =>
-          setView(winnerConfig.isAnnounced ? 'winner-reveal' : 'welcome')
+        onSwitchToVoting={() =>
+          setView(winnerConfig?.isAnnounced ? 'winner-reveal' : 'welcome')
         }
+        onSessionExpired={() => syncTelegramSession(true)}
       />
     );
   }
@@ -135,9 +150,10 @@ const App: React.FC = () => {
     return (
       <WinnerReveal
         candidates={candidates}
-        kingId={winnerConfig.kingId}
-        queenId={winnerConfig.queenId}
-        onAdminLogin={() => setView('admin-login')}
+        kingId={winnerConfig?.kingId ?? null}
+        queenId={winnerConfig?.queenId ?? null}
+        isAdmin={isAdmin}
+        onOpenAdmin={() => setView('admin-dashboard')}
       />
     );
   }
@@ -148,7 +164,8 @@ const App: React.FC = () => {
         telegramUser={telegramUser}
         rulesNotice={rulesNotice}
         onStartVoting={() => setView('ballot')}
-        onAdminClick={() => setView('admin-login')}
+        isAdmin={isAdmin}
+        onOpenAdmin={() => setView('admin-dashboard')}
       />
     );
   }
@@ -182,9 +199,20 @@ const App: React.FC = () => {
             </span>
           </div>
 
-          <span className="text-xs text-sky-700 truncate max-w-[110px] shrink-0">
-            {telegramUser.telegramUsername || telegramUser.telegramName}
-          </span>
+          {isAdmin ? (
+            <button
+              type="button"
+              onClick={() => setView('admin-dashboard')}
+              className="min-h-[36px] px-2.5 rounded-xl bg-sky-50 border border-sky-200 text-xs font-semibold text-sky-800 hover:bg-sky-100 inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>Admin</span>
+            </button>
+          ) : (
+            <span className="text-xs text-sky-700 truncate max-w-[110px] shrink-0">
+              {telegramUser.telegramUsername || telegramUser.telegramName}
+            </span>
+          )}
         </div>
       </header>
 

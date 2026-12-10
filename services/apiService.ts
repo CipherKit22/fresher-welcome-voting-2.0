@@ -1,4 +1,5 @@
 import {
+  AdminRole,
   BotConfig,
   Candidate,
   StudentInfo,
@@ -23,7 +24,15 @@ async function requestJson<T>(
   }
 
   const res = await fetch(url, { ...options, headers });
-  const data = await res.json().catch(() => ({}));
+  let data: any = null;
+  try {
+    data = await res.json();
+  } catch {
+    if (!res.ok) {
+      throw new Error(`Request failed (${res.status})`);
+    }
+    throw new Error('Unexpected non-JSON response from server');
+  }
   if (!res.ok) {
     const err = new Error(data?.error || 'Request failed') as Error & { code?: string };
     err.code = data?.code;
@@ -42,15 +51,21 @@ export interface BootstrapResponse {
 export const fetchPublicBootstrap = () =>
   requestJson<BootstrapResponse>('/api/public/bootstrap');
 
+export interface TelegramSessionResponse {
+  telegramUser: TelegramUserInfo | null;
+  hasVoted: boolean;
+  isAdmin: boolean;
+  adminToken?: string | null;
+  adminRole?: AdminRole;
+  adminUsername?: string;
+}
+
 export const initTelegramSession = () => {
   const { initData, telegramUser } = getTelegramContext();
-  return requestJson<{ telegramUser: TelegramUserInfo | null; hasVoted: boolean }>(
-    '/api/telegram/session',
-    {
-      method: 'POST',
-      body: JSON.stringify({ initData, fallbackTelegramUser: telegramUser }),
-    }
-  );
+  return requestJson<TelegramSessionResponse>('/api/telegram/session', {
+    method: 'POST',
+    body: JSON.stringify({ initData, fallbackTelegramUser: telegramUser }),
+  });
 };
 
 export interface LookupStudentResponse {
@@ -111,31 +126,6 @@ export const submitStudentVote = (payload: {
     }
   );
 };
-
-// --- Admin Auth ---
-
-export const fetchAdminStatus = () =>
-  requestJson<{ envPasscodeActive: boolean; needsSetup: boolean }>(
-    '/api/admin/status'
-  );
-
-export const bootstrapAdminAccount = (username: string, password: string) =>
-  requestJson<{ token: string; role: 'SuperAdmin'; username: string }>(
-    '/api/admin/bootstrap',
-    {
-      method: 'POST',
-      body: JSON.stringify({ username, password }),
-    }
-  );
-
-export const loginAdminAccount = (username: string, password: string) =>
-  requestJson<{ token: string; role: 'SuperAdmin' | 'Admin'; username: string }>(
-    '/api/admin/login',
-    {
-      method: 'POST',
-      body: JSON.stringify({ username, password }),
-    }
-  );
 
 // --- Admin Overview & Actions ---
 

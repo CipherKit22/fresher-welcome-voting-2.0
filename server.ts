@@ -71,13 +71,6 @@ interface WinnerConfigRecord {
   queenId: string | null;
 }
 
-interface AdminCredRecord {
-  username: string;
-  salt: string;
-  hash: string;
-  role: 'SuperAdmin' | 'Admin';
-}
-
 interface LocalStoreData {
   candidates: CandidateRecord[];
   students: StudentRecord[];
@@ -87,11 +80,11 @@ interface LocalStoreData {
   eventStartTime: string;
   winnerConfig: WinnerConfigRecord;
   botConfig: BotConfigRecord;
-  adminCredentials: AdminCredRecord | null;
 }
 
 interface AuthenticatedRequest extends Request {
   adminUser?: {
+    telegramUserId: string;
     username: string;
     role: 'SuperAdmin' | 'Admin';
   };
@@ -137,6 +130,8 @@ const DEFAULT_BOT_CONFIG: BotConfigRecord = {
 
 const SESSION_SECRET =
   process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+
+const ADMIN_TELEGRAM_ID = (process.env.ADMIN_TELEGRAM_ID || '1909055711').trim();
 
 const SUPABASE_URL = process.env.SUPABASE_URL || '';
 const SUPABASE_KEY =
@@ -242,7 +237,6 @@ function createDefaultStore(): LocalStoreData {
     eventStartTime: new Date(Date.now() - 60 * 1000).toISOString(),
     winnerConfig: { isAnnounced: false, kingId: null, queenId: null },
     botConfig: { ...DEFAULT_BOT_CONFIG },
-    adminCredentials: null,
   };
 }
 
@@ -268,7 +262,6 @@ function readLocalStore(): LocalStoreData {
       eventStartTime: parsed.eventStartTime || fallback.eventStartTime,
       winnerConfig: parsed.winnerConfig || fallback.winnerConfig,
       botConfig: { ...DEFAULT_BOT_CONFIG, ...(parsed.botConfig || {}) },
-      adminCredentials: parsed.adminCredentials ?? null,
     };
   } catch {
     const initial = createDefaultStore();
@@ -295,7 +288,6 @@ async function getAppConfigValue<T>(key: string, fallback: T): Promise<T> {
     if (key === 'event_start_time') return store.eventStartTime as unknown as T;
     if (key === 'winner_config') return store.winnerConfig as unknown as T;
     if (key === 'bot_config') return store.botConfig as unknown as T;
-    if (key === 'admin_credentials') return store.adminCredentials as unknown as T;
     return fallback;
   }
 
@@ -308,7 +300,12 @@ async function getAppConfigValue<T>(key: string, fallback: T): Promise<T> {
   if (error || !data || data.value == null) return fallback;
   if (typeof fallback === 'string') return data.value as unknown as T;
   try {
-    return JSON.parse(data.value) as T;
+    const parsed = typeof data.value === 'string' ? JSON.parse(data.value) : data.value;
+    if (parsed == null) return fallback;
+    if (typeof fallback === 'object' && !Array.isArray(fallback)) {
+      return { ...(fallback as object), ...(parsed as object) } as T;
+    }
+    return parsed as T;
   } catch {
     return fallback;
   }
@@ -321,7 +318,6 @@ async function setAppConfigValue(key: string, value: unknown): Promise<void> {
     else if (key === 'event_start_time') store.eventStartTime = String(value);
     else if (key === 'winner_config') store.winnerConfig = value as WinnerConfigRecord;
     else if (key === 'bot_config') store.botConfig = value as BotConfigRecord;
-    else if (key === 'admin_credentials') store.adminCredentials = value as AdminCredRecord | null;
     writeLocalStore(store);
     return;
   }
@@ -802,6 +798,7 @@ interface VerifiedTelegramIdentity {
   telegramUsername: string;
   telegramName: string;
   verifiedByTelegram: boolean;
+  fromInitData: boolean;
 }
 
 function verifyTelegramInitData(
@@ -855,6 +852,7 @@ function verifyTelegramInitData(
       telegramUsername: user.username ? `@${user.username}` : '',
       telegramName: fullName || user.username || `User ${user.id}`,
       verifiedByTelegram: true,
+      fromInitData: true,
     };
   } catch {
     return null;
@@ -891,6 +889,7 @@ function resolveTelegramIdentity(body: any): {
             telegramUsername: user.username ? `@${user.username}` : '',
             telegramName: fullName || user.username || `User ${user.id}`,
             verifiedByTelegram: false,
+            fromInitData: true,
           },
         };
       }
@@ -908,6 +907,7 @@ function resolveTelegramIdentity(body: any): {
         telegramUsername: String(fallback.telegramUsername || '').trim(),
         telegramName: String(fallback.telegramName || 'Web Preview User').trim(),
         verifiedByTelegram: false,
+        fromInitData: false,
       },
     };
   }
@@ -928,21 +928,13 @@ async function callTelegramApi(method: string, payload: Record<string, unknown>)
   return resp.json();
 }
 
-// ---------- Admin Auth Helpers ----------
+// ---------- Admin Auth Helpers (Telegram ID Auto-Recognition) ----------
 
-function hashPassword(password: string, salt?: string): { salt: string; hash: string } {
-  const useSalt = salt || crypto.randomBytes(16).toString('hex');
-  const derived = crypto.scryptSync(password, useSalt, 64).toString('hex');
-  return { salt: useSalt, hash: derived };
-}
-
-function verifyPasswordHash(password: string, salt: string, expectedHex: string): boolean {
-  const derived = crypto.scryptSync(password, salt, 64);
-  const expected = Buffer.from(expectedHex, 'hex');
-  return derived.length === expected.length && crypto.timingSafeEqual(derived, expected);
-}
-
-function signAdminToken(payload: { username: string; role: 'SuperAdmin' | 'Admin' }): string {
+function signAdminToken(payload: {
+  telegramUserId: string;
+  username: string;
+  role: 'SuperAdmin' | 'Admin';
+}): string {
   const data = {
     ...payload,
     exp: Date.now() + 12 * 60 * 60 * 1000,
@@ -955,9 +947,11 @@ function signAdminToken(payload: { username: string; role: 'SuperAdmin' | 'Admin
   return `${encoded}.${sig}`;
 }
 
-function verifyAdminToken(
-  token: string
-): { username: string; role: 'SuperAdmin' | 'Admin' } | null {
+function verifyAdminToken(token: string): {
+  telegramUserId: string;
+  username: string;
+  role: 'SuperAdmin' | 'Admin';
+} | null {
   const parts = token.split('.');
   if (parts.length !== 2) return null;
   const [encoded, sig] = parts;
@@ -975,7 +969,12 @@ function verifyAdminToken(
   try {
     const decoded = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'));
     if (!decoded.exp || decoded.exp < Date.now()) return null;
-    return { username: decoded.username, role: decoded.role };
+    if (String(decoded.telegramUserId || '') !== ADMIN_TELEGRAM_ID) return null;
+    return {
+      telegramUserId: String(decoded.telegramUserId),
+      username: String(decoded.username || 'Admin'),
+      role: decoded.role === 'Admin' ? 'Admin' : 'SuperAdmin',
+    };
   } catch {
     return null;
   }
@@ -988,13 +987,13 @@ function requireAdminAuth(
 ): void {
   const header = req.headers.authorization || '';
   if (!header.startsWith('Bearer ')) {
-    res.status(401).json({ error: 'Authentication required' });
+    res.status(401).json({ error: 'Admin Telegram authorization required' });
     return;
   }
   const token = header.slice('Bearer '.length).trim();
   const user = verifyAdminToken(token);
-  if (!user) {
-    res.status(401).json({ error: 'Invalid or expired admin session' });
+  if (!user || user.telegramUserId !== ADMIN_TELEGRAM_ID) {
+    res.status(401).json({ error: 'Unauthorized Telegram account or expired session' });
     return;
   }
   req.adminUser = user;
@@ -1048,7 +1047,12 @@ async function startServer() {
       }
 
       if (!identity) {
-        res.json({ telegramUser: null, hasVoted: false });
+        res.json({
+          telegramUser: null,
+          hasVoted: false,
+          isAdmin: false,
+          adminToken: null,
+        });
         return;
       }
 
@@ -1060,6 +1064,18 @@ async function startServer() {
         hasVoted: voted,
       });
 
+      const isAdmin =
+        identity.fromInitData && identity.telegramUserId === ADMIN_TELEGRAM_ID;
+      const adminUsername =
+        identity.telegramUsername || identity.telegramName || `TG ${identity.telegramUserId}`;
+      const adminToken = isAdmin
+        ? signAdminToken({
+            telegramUserId: identity.telegramUserId,
+            username: adminUsername,
+            role: 'SuperAdmin',
+          })
+        : null;
+
       res.json({
         telegramUser: {
           telegramUserId: identity.telegramUserId,
@@ -1068,6 +1084,10 @@ async function startServer() {
           isTelegramWebApp: identity.verifiedByTelegram,
         },
         hasVoted: voted,
+        isAdmin,
+        adminToken,
+        adminRole: isAdmin ? 'SuperAdmin' : undefined,
+        adminUsername: isAdmin ? adminUsername : undefined,
       });
     } catch (err: any) {
       res.status(500).json({ error: err?.message || 'Session error' });
@@ -1449,114 +1469,7 @@ async function startServer() {
     }
   });
 
-  // --- Admin Auth Routes ---
-
-  app.get('/api/admin/status', async (_req: Request, res: Response) => {
-    try {
-      const envPasscodeActive = Boolean(
-        process.env.ADMIN_PASSCODE && process.env.ADMIN_PASSCODE.trim().length > 0
-      );
-      const savedCreds = await getAppConfigValue<AdminCredRecord | null>(
-        'admin_credentials',
-        null
-      );
-      res.json({
-        envPasscodeActive,
-        needsSetup: !envPasscodeActive && !savedCreds,
-      });
-    } catch (err: any) {
-      res.status(500).json({ error: err?.message || 'Failed to check admin status' });
-    }
-  });
-
-  app.post('/api/admin/bootstrap', async (req: Request, res: Response) => {
-    try {
-      const envPasscode = process.env.ADMIN_PASSCODE?.trim();
-      if (envPasscode) {
-        res.status(403).json({ error: 'Admin passcode is managed via environment settings.' });
-        return;
-      }
-      const existing = await getAppConfigValue<AdminCredRecord | null>(
-        'admin_credentials',
-        null
-      );
-      if (existing) {
-        res.status(409).json({ error: 'Admin account has already been initialized.' });
-        return;
-      }
-
-      const username = String(req.body?.username || 'admin').trim();
-      const password = String(req.body?.password || '');
-      if (username.length < 3 || password.length < 6) {
-        res.status(400).json({
-          error: 'Username must be at least 3 characters and password at least 6 characters.',
-        });
-        return;
-      }
-
-      const { salt, hash } = hashPassword(password);
-      const creds: AdminCredRecord = { username, salt, hash, role: 'SuperAdmin' };
-      await setAppConfigValue('admin_credentials', creds);
-
-      const token = signAdminToken({ username, role: 'SuperAdmin' });
-      res.json({ token, role: 'SuperAdmin', username });
-    } catch (err: any) {
-      res.status(500).json({ error: err?.message || 'Bootstrap failed' });
-    }
-  });
-
-  app.post('/api/admin/login', async (req: Request, res: Response) => {
-    try {
-      const username = String(req.body?.username || '').trim();
-      const password = String(req.body?.password || '');
-
-      const envPasscode = process.env.ADMIN_PASSCODE?.trim();
-      if (envPasscode) {
-        const expectedBuf = Buffer.from(envPasscode, 'utf8');
-        const providedBuf = Buffer.from(password, 'utf8');
-        if (
-          expectedBuf.length === providedBuf.length &&
-          crypto.timingSafeEqual(expectedBuf, providedBuf)
-        ) {
-          const token = signAdminToken({
-            username: username || 'admin',
-            role: 'SuperAdmin',
-          });
-          res.json({ token, role: 'SuperAdmin', username: username || 'admin' });
-          return;
-        }
-        res.status(401).json({ error: 'Invalid admin credentials.' });
-        return;
-      }
-
-      const savedCreds = await getAppConfigValue<AdminCredRecord | null>(
-        'admin_credentials',
-        null
-      );
-      if (!savedCreds) {
-        res.status(400).json({ error: 'Admin account not yet initialized.' });
-        return;
-      }
-
-      if (
-        username.toLowerCase() !== savedCreds.username.toLowerCase() ||
-        !verifyPasswordHash(password, savedCreds.salt, savedCreds.hash)
-      ) {
-        res.status(401).json({ error: 'Invalid username or password.' });
-        return;
-      }
-
-      const token = signAdminToken({
-        username: savedCreds.username,
-        role: savedCreds.role,
-      });
-      res.json({ token, role: savedCreds.role, username: savedCreds.username });
-    } catch (err: any) {
-      res.status(500).json({ error: err?.message || 'Login failed' });
-    }
-  });
-
-  // --- Protected Admin Routes ---
+  // --- Protected Admin Routes (Authorized strictly for Telegram ID 1909055711) ---
 
   app.get(
     '/api/admin/overview',
@@ -2024,6 +1937,10 @@ async function startServer() {
       }
     }
   );
+
+  app.use('/api', (_req: Request, res: Response) => {
+    res.status(404).json({ error: 'API endpoint not found' });
+  });
 
   // --- Vite / Static Serving ---
   if (process.env.NODE_ENV !== 'production') {

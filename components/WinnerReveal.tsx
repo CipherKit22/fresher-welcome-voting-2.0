@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Crown } from 'lucide-react';
 import { Candidate } from '../types';
 import { APP_LOGO_PATH } from '../constants';
@@ -7,27 +7,17 @@ interface WinnerRevealProps {
   candidates: Candidate[];
   kingId: string | null;
   queenId: string | null;
-  onAdminLogin: () => void;
+  isAdmin?: boolean;
+  onOpenAdmin?: () => void;
 }
 
 const WinnerReveal: React.FC<WinnerRevealProps> = ({
   candidates,
   kingId,
   queenId,
-  onAdminLogin,
+  isAdmin = false,
+  onOpenAdmin,
 }) => {
-  const [tapCount, setTapCount] = useState(0);
-
-  const handleLogoClick = () => {
-    const next = tapCount + 1;
-    setTapCount(next);
-    if (next >= 5) {
-      setTapCount(0);
-      onAdminLogin();
-    } else {
-      setTimeout(() => setTapCount(0), 2000);
-    }
-  };
 
   const king = candidates.find((c) => c.id === kingId) || null;
   const queen = candidates.find((c) => c.id === queenId) || null;
@@ -92,19 +82,14 @@ const WinnerReveal: React.FC<WinnerRevealProps> = ({
     <div className="min-h-screen px-4 py-10 flex flex-col items-center justify-center animate-fadeIn">
       <div className="max-w-4xl w-full space-y-8 text-center">
         <div>
-          <button
-            type="button"
-            onClick={handleLogoClick}
-            className="inline-block rounded-3xl overflow-hidden border border-sky-200 bg-white p-1.5 mb-4 cursor-pointer active:scale-95 transition-transform shadow-xs"
-            aria-label="TU Hmawbi Logo"
-          >
+          <div className="inline-block rounded-3xl overflow-hidden border border-sky-200 bg-white p-1.5 mb-4 shadow-xs">
             <img
               src={APP_LOGO_PATH}
               alt="TU Hmawbi Logo"
               referrerPolicy="no-referrer"
               className="w-16 h-16 rounded-2xl object-cover bg-white"
             />
-          </button>
+          </div>
           <p className="text-xs font-semibold text-sky-700 tracking-wide">
             TU Hmawbi Fresher Welcome Ceremony
           </p>
@@ -118,9 +103,20 @@ const WinnerReveal: React.FC<WinnerRevealProps> = ({
           {renderWinnerCard('Queen', queen)}
         </div>
 
-        <p className="text-xs text-slate-500">
-          Congratulations to our Fresher Welcome King & Queen
-        </p>
+        <div className="flex flex-col items-center gap-2">
+          <p className="text-xs text-slate-500">
+            Congratulations to our Fresher Welcome King & Queen
+          </p>
+          {isAdmin && onOpenAdmin && (
+            <button
+              type="button"
+              onClick={onOpenAdmin}
+              className="min-h-[40px] px-4 text-xs font-semibold text-sky-700 hover:text-sky-900 underline-offset-4 hover:underline cursor-pointer"
+            >
+              Admin Console
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

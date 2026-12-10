@@ -7,14 +7,16 @@ interface WelcomeScreenProps {
   telegramUser: TelegramUserInfo;
   rulesNotice: string;
   onStartVoting: () => void;
-  onAdminClick: () => void;
+  isAdmin?: boolean;
+  onOpenAdmin?: () => void;
 }
 
 const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   telegramUser,
   rulesNotice,
   onStartVoting,
-  onAdminClick,
+  isAdmin = false,
+  onOpenAdmin,
 }) => {
   return (
     <div className="min-h-screen flex flex-col justify-between px-4 py-6 sm:px-6 lg:px-8 animate-fadeIn">
@@ -108,13 +110,17 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
       {/* Footer */}
       <footer className="max-w-3xl w-full mx-auto pt-6 pb-2 flex items-center justify-between text-xs text-slate-500">
         <span>Students Only · TU Hmawbi</span>
-        <button
-          type="button"
-          onClick={onAdminClick}
-          className="min-h-[40px] px-3 font-medium text-sky-700 hover:text-sky-900 underline-offset-4 hover:underline cursor-pointer"
-        >
-          Admin Portal
-        </button>
+        {isAdmin && onOpenAdmin ? (
+          <button
+            type="button"
+            onClick={onOpenAdmin}
+            className="min-h-[40px] px-3 font-medium text-sky-700 hover:text-sky-900 underline-offset-4 hover:underline cursor-pointer"
+          >
+            Admin Console
+          </button>
+        ) : (
+          <span>Fresher Welcome Voting</span>
+        )}
       </footer>
     </div>
   );
