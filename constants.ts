@@ -4,11 +4,11 @@ export { CODE_CANDIDATES } from './candidatesConfig';
 export const APP_LOGO_PATH = '/images/logo.png';
 
 export const STUDENT_MAJORS: Major[] = [
+  Major.CEIT,
   Major.Civil,
   Major.Archi,
   Major.EP,
   Major.EC,
-  Major.CEIT,
   Major.Mech,
   Major.MC,
 ];

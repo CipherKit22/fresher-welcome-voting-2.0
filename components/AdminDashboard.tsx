@@ -132,6 +132,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
   // Winner selection state
   const [selectedKingId, setSelectedKingId] = useState('');
   const [selectedQueenId, setSelectedQueenId] = useState('');
+  const [failedCandImages, setFailedCandImages] = useState<Record<string, boolean>>({});
 
   const showToast = (msg: string, type: 'success' | 'error' = 'success') => {
     setToast({ msg, type });
@@ -643,18 +644,21 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       className="bg-white/95 border border-sky-200/80 rounded-3xl overflow-hidden flex flex-col"
                     >
                       <div className="aspect-[3/4] bg-sky-50 flex items-center justify-center">
-                        {c.image ? (
+                        {c.image && !failedCandImages[c.id] ? (
                           <img
                             src={c.image}
                             alt={c.name}
                             referrerPolicy="no-referrer"
+                            onError={() =>
+                              setFailedCandImages((prev) => ({ ...prev, [c.id]: true }))
+                            }
                             className="w-full h-full object-cover"
                           />
                         ) : (
-                          <div className="flex flex-col items-center text-sky-600">
+                          <div className="flex flex-col items-center text-sky-600 px-3 text-center">
                             <Crown className="w-9 h-9 mb-2" />
                             <span className="text-xs font-medium text-sky-700">
-                              No photo set in code
+                              {c.image || 'No photo set in code'}
                             </span>
                           </div>
                         )}

@@ -6,9 +6,9 @@ export interface CodeCandidate {
   year: string;
   gender: 'Male' | 'Female';
   /**
-   * Edit King & Queen photos directly here.
-   * Example: '/images/king-1.jpg' or 'https://your-host.com/king-1.jpg'
-   * Leave empty ('') to show the soft pastel card without an external photo.
+   * Place King & Queen images inside /public/images/
+   * Kings: 1_king.jpg, 2_king.jpg, 3_king.jpg, 4_king.jpg
+   * Queens: 1_queen.jpg, 2_queen.jpg, 3_queen.jpg, 4_queen.jpg
    */
   image: string;
 }
@@ -22,34 +22,34 @@ export const CODE_CANDIDATES: CodeCandidate[] = [
     major: 'CEIT',
     year: '1st year',
     gender: 'Male',
-    image: '',
+    image: '/images/1_king.jpg',
   },
   {
     id: 'king-2',
     name: 'Min Khant Ko',
     candidateNumber: 2,
-    major: 'Civil',
+    major: 'CEIT',
     year: '1st year',
     gender: 'Male',
-    image: '',
+    image: '/images/2_king.jpg',
   },
   {
     id: 'king-3',
     name: 'Htet Naing Lin',
     candidateNumber: 3,
-    major: 'EC',
+    major: 'CEIT',
     year: '1st year',
     gender: 'Male',
-    image: '',
+    image: '/images/3_king.jpg',
   },
   {
     id: 'king-4',
     name: 'Kaung Myat Thu',
     candidateNumber: 4,
-    major: 'Mech',
+    major: 'CEIT',
     year: '1st year',
     gender: 'Male',
-    image: '',
+    image: '/images/4_king.jpg',
   },
 
   // --- QUEEN CANDIDATES (Female) ---
@@ -57,19 +57,19 @@ export const CODE_CANDIDATES: CodeCandidate[] = [
     id: 'queen-1',
     name: 'Su Myat Noe',
     candidateNumber: 1,
-    major: 'Archi',
+    major: 'CEIT',
     year: '1st year',
     gender: 'Female',
-    image: '',
+    image: '/images/1_queen.jpg',
   },
   {
     id: 'queen-2',
     name: 'Hnin Wai Lwin',
     candidateNumber: 2,
-    major: 'EC',
+    major: 'CEIT',
     year: '1st year',
     gender: 'Female',
-    image: '',
+    image: '/images/2_queen.jpg',
   },
   {
     id: 'queen-3',
@@ -78,15 +78,15 @@ export const CODE_CANDIDATES: CodeCandidate[] = [
     major: 'CEIT',
     year: '1st year',
     gender: 'Female',
-    image: '',
+    image: '/images/3_queen.jpg',
   },
   {
     id: 'queen-4',
     name: 'Ei Mon Zaw',
     candidateNumber: 4,
-    major: 'EP',
+    major: 'CEIT',
     year: '1st year',
     gender: 'Female',
-    image: '',
+    image: '/images/4_queen.jpg',
   },
 ];

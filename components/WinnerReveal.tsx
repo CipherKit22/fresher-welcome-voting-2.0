@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Crown } from 'lucide-react';
 import { Candidate } from '../types';
 import { APP_LOGO_PATH } from '../constants';
@@ -18,12 +18,17 @@ const WinnerReveal: React.FC<WinnerRevealProps> = ({
   isAdmin = false,
   onOpenAdmin,
 }) => {
+  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
 
   const king = candidates.find((c) => c.id === kingId) || null;
   const queen = candidates.find((c) => c.id === queenId) || null;
 
   const renderWinnerCard = (title: 'King' | 'Queen', winner: Candidate | null) => {
-    const hasPhoto = Boolean(winner?.image && winner.image.trim().length > 0);
+    const hasPhoto = Boolean(
+      winner?.image &&
+        winner.image.trim().length > 0 &&
+        !failedImages[winner.id]
+    );
     return (
       <div className="bg-white/95 border border-sky-200 rounded-3xl overflow-hidden shadow-sm shadow-sky-900/5">
         <div className="relative aspect-[3/4]">
@@ -33,6 +38,9 @@ const WinnerReveal: React.FC<WinnerRevealProps> = ({
                 src={winner.image}
                 alt={`${winner.name} - ${title}`}
                 referrerPolicy="no-referrer"
+                onError={() =>
+                  setFailedImages((prev) => ({ ...prev, [winner.id]: true }))
+                }
                 className="w-full h-full object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/25 to-transparent flex flex-col justify-end p-6">
