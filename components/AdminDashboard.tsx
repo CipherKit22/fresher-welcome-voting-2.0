@@ -437,6 +437,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
               src={APP_LOGO_PATH}
               alt="TU Hmawbi Logo"
               referrerPolicy="no-referrer"
+              onError={(e) => e.currentTarget.classList.add('hidden')}
               className="w-9 h-9 rounded-xl object-cover border border-sky-200 shrink-0"
             />
             <div className="min-w-0">

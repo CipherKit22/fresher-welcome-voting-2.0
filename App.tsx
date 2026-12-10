@@ -192,6 +192,7 @@ const App: React.FC = () => {
               src={APP_LOGO_PATH}
               alt="TU Hmawbi Logo"
               referrerPolicy="no-referrer"
+              onError={(e) => e.currentTarget.classList.add('hidden')}
               className="w-7 h-7 rounded-lg object-cover border border-sky-200 shrink-0"
             />
             <span className="font-bold text-sm text-slate-900 truncate">

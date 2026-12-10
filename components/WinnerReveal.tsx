@@ -87,6 +87,7 @@ const WinnerReveal: React.FC<WinnerRevealProps> = ({
               src={APP_LOGO_PATH}
               alt="TU Hmawbi Logo"
               referrerPolicy="no-referrer"
+              onError={(e) => e.currentTarget.classList.add('hidden')}
               className="w-16 h-16 rounded-2xl object-cover bg-white"
             />
           </div>
