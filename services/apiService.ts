@@ -146,34 +146,6 @@ export interface AdminOverviewResponse {
 export const fetchAdminOverview = (token: string) =>
   requestJson<AdminOverviewResponse>('/api/admin/overview', {}, token);
 
-export const adminAddCandidate = (
-  token: string,
-  payload: Omit<Candidate, 'id'>
-) =>
-  requestJson<{ candidate: Candidate }>(
-    '/api/admin/candidates',
-    { method: 'POST', body: JSON.stringify(payload) },
-    token
-  );
-
-export const adminUpdateCandidate = (
-  token: string,
-  id: string,
-  payload: Partial<Candidate>
-) =>
-  requestJson<{ success: boolean }>(
-    `/api/admin/candidates/${id}`,
-    { method: 'PUT', body: JSON.stringify(payload) },
-    token
-  );
-
-export const adminDeleteCandidate = (token: string, id: string) =>
-  requestJson<{ success: boolean }>(
-    `/api/admin/candidates/${id}`,
-    { method: 'DELETE' },
-    token
-  );
-
 export const adminAddStudent = (
   token: string,
   payload: { name: string; year: string; major: string; rollNumber: string }

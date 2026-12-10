@@ -1,7 +1,7 @@
 import { Major, Year, BotConfig } from './types';
 export { CODE_CANDIDATES } from './candidatesConfig';
 
-export const APP_LOGO_PATH = '/src/assets/images/university_crest_1796904567328.jpg';
+export const APP_LOGO_PATH = '/images/university_crest.jpg';
 
 export const STUDENT_MAJORS: Major[] = [
   Major.Civil,
