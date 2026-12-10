@@ -5,6 +5,7 @@ import express from 'express';
 import type { Request, Response, NextFunction } from 'express';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { createServer as createViteServer } from 'vite';
+import { CODE_CANDIDATES } from './candidatesConfig.ts';
 
 // ---------- Types (type-only for Node 22 strip-types compatibility) ----------
 
@@ -152,44 +153,7 @@ const STORE_PATH = path.join(DATA_DIR, 'store.json');
 function createDefaultStore(): LocalStoreData {
   const now = new Date().toISOString();
   return {
-    candidates: [
-      {
-        id: 'cand-king-1',
-        name: 'Kyaw Zin Htet',
-        candidateNumber: 1,
-        major: 'CEIT',
-        year: '1st year',
-        gender: 'Male',
-        image: '/src/assets/images/candidate_king_one_1796904566987.jpg',
-      },
-      {
-        id: 'cand-king-2',
-        name: 'Min Khant Ko',
-        candidateNumber: 2,
-        major: 'Civil',
-        year: '1st year',
-        gender: 'Male',
-        image: '/src/assets/images/candidate_king_two_1796904570497.jpg',
-      },
-      {
-        id: 'cand-queen-1',
-        name: 'Su Myat Noe',
-        candidateNumber: 1,
-        major: 'Archi',
-        year: '1st year',
-        gender: 'Female',
-        image: '/src/assets/images/candidate_queen_one_1796904565661.jpg',
-      },
-      {
-        id: 'cand-queen-2',
-        name: 'Hnin Wai Lwin',
-        candidateNumber: 2,
-        major: 'EC',
-        year: '1st year',
-        gender: 'Female',
-        image: '/src/assets/images/candidate_queen_two_1796904567771.jpg',
-      },
-    ],
+    candidates: CODE_CANDIDATES,
     students: [
       {
         id: 'stu-1',
@@ -370,33 +334,7 @@ async function setAppConfigValue(key: string, value: unknown): Promise<void> {
 }
 
 async function listCandidates(): Promise<CandidateRecord[]> {
-  if (!supabase) {
-    return readLocalStore().candidates.sort((a, b) => a.candidateNumber - b.candidateNumber);
-  }
-  const { data, error } = await supabase.from('candidates').select('*');
-  if (error) throw error;
-  return (data || [])
-    .map((c: any) => {
-      let number = c.candidate_number;
-      let name = c.name || '';
-      if (!number && typeof name === 'string') {
-        const match = name.match(/^(\d+)\.\s+(.*)/);
-        if (match) {
-          number = parseInt(match[1], 10);
-          name = match[2];
-        }
-      }
-      return {
-        id: String(c.id),
-        name,
-        candidateNumber: number || 0,
-        major: c.major,
-        year: c.year,
-        gender: c.gender === 'Female' ? 'Female' : 'Male',
-        image: c.image || '',
-      } as CandidateRecord;
-    })
-    .sort((a, b) => a.candidateNumber - b.candidateNumber);
+  return [...CODE_CANDIDATES].sort((a, b) => a.candidateNumber - b.candidateNumber);
 }
 
 async function createCandidate(input: Omit<CandidateRecord, 'id'>): Promise<CandidateRecord> {
@@ -1700,7 +1638,7 @@ async function startServer() {
           major: normalizeMajor(String(major)),
           year: String(year || '1st year'),
           gender: gender === 'Female' ? 'Female' : 'Male',
-          image: String(image || '/src/assets/images/candidate_king_one_1796904566987.jpg'),
+          image: String(image || ''),
         });
         res.json({ candidate: created });
       } catch (err: any) {

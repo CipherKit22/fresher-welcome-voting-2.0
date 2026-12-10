@@ -77,12 +77,12 @@ const Ballot: React.FC<BallotProps> = ({
   };
 
   return (
-    <div className="w-full max-w-6xl mx-auto px-4 pt-4 pb-32 animate-fadeIn">
+    <div className="w-full max-w-6xl mx-auto px-4 pt-5 pb-32 animate-fadeIn">
       {/* Event Locked Countdown Banner */}
       {!isEventStarted && (
-        <div className="mb-6 bg-white border border-slate-200 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+        <div className="mb-6 bg-white/95 border border-sky-200 rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-700 shrink-0">
+            <div className="w-10 h-10 rounded-2xl bg-sky-50 border border-sky-200 flex items-center justify-center text-sky-700 shrink-0">
               <Clock className="w-5 h-5" />
             </div>
             <div>
@@ -94,7 +94,7 @@ const Ballot: React.FC<BallotProps> = ({
               </p>
             </div>
           </div>
-          <div className="text-2xl font-mono font-bold text-slate-900 tabular-nums">
+          <div className="text-2xl font-mono font-bold text-sky-900 tabular-nums">
             {formatTime(timeLeft)}
           </div>
         </div>
@@ -106,19 +106,19 @@ const Ballot: React.FC<BallotProps> = ({
           <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
             Select King & Queen
           </h2>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-slate-600">
             နှစ်သက်ရာ King (၁) ဦးနှင့် Queen (၁) ဦးကို ရွေးချယ်ပါ
           </p>
         </div>
 
-        <div className="grid grid-cols-2 p-1 bg-slate-200/70 rounded-xl w-full sm:w-auto sm:min-w-[260px]">
+        <div className="grid grid-cols-2 p-1.5 bg-sky-100/90 border border-sky-200/70 rounded-2xl w-full sm:w-auto sm:min-w-[270px]">
           <button
             type="button"
             onClick={() => setActiveSection('Male')}
-            className={`min-h-[44px] px-4 py-2 text-sm font-semibold rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+            className={`min-h-[44px] px-4 py-2 text-sm font-semibold rounded-xl transition-colors whitespace-nowrap cursor-pointer ${
               activeSection === 'Male'
-                ? 'bg-white text-slate-900 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white text-sky-900 shadow-xs'
+                : 'text-sky-800/70 hover:text-sky-900'
             }`}
           >
             King (Boys) {selectedMale ? '✓' : ''}
@@ -126,10 +126,10 @@ const Ballot: React.FC<BallotProps> = ({
           <button
             type="button"
             onClick={() => setActiveSection('Female')}
-            className={`min-h-[44px] px-4 py-2 text-sm font-semibold rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+            className={`min-h-[44px] px-4 py-2 text-sm font-semibold rounded-xl transition-colors whitespace-nowrap cursor-pointer ${
               activeSection === 'Female'
-                ? 'bg-white text-slate-900 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white text-sky-900 shadow-xs'
+                : 'text-sky-800/70 hover:text-sky-900'
             }`}
           >
             Queen (Girls) {selectedFemale ? '✓' : ''}
@@ -138,7 +138,7 @@ const Ballot: React.FC<BallotProps> = ({
       </div>
 
       {/* Candidates Grid */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5">
         {visibleCandidates.map((candidate) => (
           <CandidateCard
             key={candidate.id}
@@ -149,14 +149,14 @@ const Ballot: React.FC<BallotProps> = ({
           />
         ))}
         {visibleCandidates.length === 0 && (
-          <div className="col-span-full bg-white border border-slate-200 rounded-2xl p-12 text-center text-sm text-slate-500">
-            No candidates added for this category yet.
+          <div className="col-span-full bg-white/90 border border-sky-200 rounded-3xl p-12 text-center text-sm text-slate-500">
+            No candidates configured in code yet.
           </div>
         )}
       </div>
 
-      {/* Compact Sticky Bottom Action Bar (<= 15% mobile height) */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-3 shadow-[0_-4px_16px_rgba(15,23,42,0.06)]">
+      {/* Compact Sticky Bottom Action Bar */}
+      <div className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-sky-200/80 px-4 py-3 shadow-[0_-4px_16px_rgba(14,116,144,0.08)]">
         <div className="max-w-6xl mx-auto flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0 text-xs sm:text-sm">
             <button
@@ -164,18 +164,20 @@ const Ballot: React.FC<BallotProps> = ({
               onClick={() => setActiveSection('Male')}
               className="text-left min-w-0 cursor-pointer"
             >
-              <span className="text-slate-400 block text-[11px]">King</span>
+              <span className="text-sky-600 block text-[11px] font-medium">King</span>
               <span className="font-semibold text-slate-900 truncate block max-w-[110px] sm:max-w-[160px]">
                 {selectedMale ? `#${selectedMale.candidateNumber} ${selectedMale.name}` : 'Select'}
               </span>
             </button>
-            <span className="text-slate-300" aria-hidden="true">/</span>
+            <span className="text-sky-200" aria-hidden="true">
+              /
+            </span>
             <button
               type="button"
               onClick={() => setActiveSection('Female')}
               className="text-left min-w-0 cursor-pointer"
             >
-              <span className="text-slate-400 block text-[11px]">Queen</span>
+              <span className="text-sky-600 block text-[11px] font-medium">Queen</span>
               <span className="font-semibold text-slate-900 truncate block max-w-[110px] sm:max-w-[160px]">
                 {selectedFemale
                   ? `#${selectedFemale.candidateNumber} ${selectedFemale.name}`
@@ -188,10 +190,10 @@ const Ballot: React.FC<BallotProps> = ({
             type="button"
             disabled={allVotesCast && !isEventStarted}
             onClick={handleActionClick}
-            className={`min-h-[44px] px-5 py-2.5 rounded-xl font-semibold text-sm flex items-center gap-2 shrink-0 transition-all whitespace-nowrap cursor-pointer ${
+            className={`min-h-[44px] px-5 py-2.5 rounded-2xl font-semibold text-sm flex items-center gap-2 shrink-0 transition-all whitespace-nowrap cursor-pointer ${
               allVotesCast && !isEventStarted
                 ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
-                : 'bg-slate-900 hover:bg-slate-800 text-white shadow-sm active:scale-[0.98]'
+                : 'bg-sky-600 hover:bg-sky-700 text-white shadow-sm shadow-sky-600/20 active:scale-[0.98]'
             }`}
           >
             {allVotesCast && !isEventStarted ? (

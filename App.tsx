@@ -14,7 +14,7 @@ import {
   Votes,
   WinnerConfig,
 } from './types';
-import { DEFAULT_BOT_CONFIG } from './constants';
+import { APP_LOGO_PATH, DEFAULT_BOT_CONFIG } from './constants';
 import {
   fetchPublicBootstrap,
   initTelegramSession,
@@ -97,7 +97,7 @@ const App: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center text-sm text-slate-500">
+      <div className="min-h-screen flex items-center justify-center text-sm text-sky-800">
         Loading TU Hmawbi Voting App...
       </div>
     );
@@ -154,9 +154,9 @@ const App: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
-      {/* Compact Top Bar */}
-      <header className="bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30">
+    <div className="min-h-screen flex flex-col">
+      {/* Compact Pastel Blue Top Bar */}
+      <header className="bg-white/90 backdrop-blur-md border-b border-sky-200/80 sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-4">
           <button
             type="button"
@@ -164,17 +164,25 @@ const App: React.FC = () => {
               if (view === 'verify') setView('ballot');
               else setView('welcome');
             }}
-            className="min-h-[40px] inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 whitespace-nowrap shrink-0 cursor-pointer"
+            className="min-h-[40px] inline-flex items-center gap-1.5 text-xs font-semibold text-sky-700 hover:text-sky-900 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>{view === 'verify' ? 'Candidates' : 'Welcome'}</span>
           </button>
 
-          <span className="font-bold text-sm text-slate-900 truncate">
-            TU Hmawbi · King & Queen
-          </span>
+          <div className="flex items-center gap-2 min-w-0">
+            <img
+              src={APP_LOGO_PATH}
+              alt="TU Hmawbi Logo"
+              referrerPolicy="no-referrer"
+              className="w-7 h-7 rounded-lg object-cover border border-sky-200 shrink-0"
+            />
+            <span className="font-bold text-sm text-slate-900 truncate">
+              TU Hmawbi · King & Queen
+            </span>
+          </div>
 
-          <span className="text-xs text-slate-500 truncate max-w-[120px] shrink-0">
+          <span className="text-xs text-sky-700 truncate max-w-[110px] shrink-0">
             {telegramUser.telegramUsername || telegramUser.telegramName}
           </span>
         </div>

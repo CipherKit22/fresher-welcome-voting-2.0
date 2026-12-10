@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Crown, User } from 'lucide-react';
+import { Crown } from 'lucide-react';
 import { Candidate } from '../types';
+import { APP_LOGO_PATH } from '../constants';
 
 interface WinnerRevealProps {
   candidates: Candidate[];
@@ -31,63 +32,83 @@ const WinnerReveal: React.FC<WinnerRevealProps> = ({
   const king = candidates.find((c) => c.id === kingId) || null;
   const queen = candidates.find((c) => c.id === queenId) || null;
 
-  const renderWinnerCard = (title: 'King' | 'Queen', winner: Candidate | null) => (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-lg">
-      <div className="relative aspect-[3/4] bg-slate-800">
-        {winner?.image ? (
-          <img
-            src={winner.image}
-            alt={`${winner.name} - ${title}`}
-            referrerPolicy="no-referrer"
-            className="w-full h-full object-cover"
-          />
-        ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center text-slate-500">
-            <User className="w-12 h-12 mb-2" />
-            <span className="text-sm">{title} Not Selected</span>
-          </div>
-        )}
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/35 to-transparent flex flex-col justify-end p-6">
-          <div className="inline-flex items-center gap-1.5 text-amber-300 text-xs font-semibold tracking-wide mb-1">
-            <Crown className="w-4 h-4" />
-            <span>Fresher Welcome {title}</span>
-          </div>
-          {winner ? (
+  const renderWinnerCard = (title: 'King' | 'Queen', winner: Candidate | null) => {
+    const hasPhoto = Boolean(winner?.image && winner.image.trim().length > 0);
+    return (
+      <div className="bg-white/95 border border-sky-200 rounded-3xl overflow-hidden shadow-sm shadow-sky-900/5">
+        <div className="relative aspect-[3/4]">
+          {hasPhoto && winner ? (
             <>
-              <h3 className="text-2xl font-bold text-white">{winner.name}</h3>
-              <p className="text-sm text-slate-300 mt-0.5">
-                #{winner.candidateNumber} · {winner.major}
-              </p>
+              <img
+                src={winner.image}
+                alt={`${winner.name} - ${title}`}
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/25 to-transparent flex flex-col justify-end p-6">
+                <div className="inline-flex items-center gap-1.5 text-sky-200 text-xs font-semibold tracking-wide mb-1">
+                  <Crown className="w-4 h-4" />
+                  <span>Fresher Welcome {title}</span>
+                </div>
+                <h3 className="text-2xl font-bold text-white">{winner.name}</h3>
+                <p className="text-sm text-sky-100 mt-0.5">
+                  No. {winner.candidateNumber} · {winner.major}
+                </p>
+              </div>
             </>
           ) : (
-            <h3 className="text-xl font-bold text-slate-400">Pending Announcement</h3>
+            <div className="w-full h-full bg-gradient-to-b from-sky-50 via-sky-100/70 to-blue-100/80 flex flex-col justify-between p-6">
+              <div className="inline-flex items-center gap-1.5 text-sky-700 text-xs font-semibold">
+                <Crown className="w-4 h-4" />
+                <span>Fresher Welcome {title}</span>
+              </div>
+
+              <div className="w-20 h-20 rounded-3xl bg-white border border-sky-200 flex items-center justify-center text-sky-600 mx-auto shadow-xs">
+                <Crown className="w-10 h-10" />
+              </div>
+
+              <div className="bg-white/95 border border-sky-100 rounded-2xl p-4">
+                {winner ? (
+                  <>
+                    <h3 className="text-xl font-bold text-slate-900">{winner.name}</h3>
+                    <p className="text-sm text-sky-700 font-medium mt-0.5">
+                      No. {winner.candidateNumber} · {winner.major}
+                    </p>
+                  </>
+                ) : (
+                  <h3 className="text-lg font-bold text-slate-400">
+                    Pending Announcement
+                  </h3>
+                )}
+              </div>
+            </div>
           )}
         </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white px-4 py-10 flex flex-col items-center justify-center animate-fadeIn">
+    <div className="min-h-screen px-4 py-10 flex flex-col items-center justify-center animate-fadeIn">
       <div className="max-w-4xl w-full space-y-8 text-center">
         <div>
           <button
             type="button"
             onClick={handleLogoClick}
-            className="inline-block rounded-2xl overflow-hidden border border-white/15 mb-4 cursor-pointer active:scale-95 transition-transform"
-            aria-label="TU Hmawbi Crest"
+            className="inline-block rounded-3xl overflow-hidden border border-sky-200 bg-white p-1.5 mb-4 cursor-pointer active:scale-95 transition-transform shadow-xs"
+            aria-label="TU Hmawbi Logo"
           >
             <img
-              src="/src/assets/images/university_crest_1796904567328.jpg"
-              alt="TU Hmawbi Crest"
+              src={APP_LOGO_PATH}
+              alt="TU Hmawbi Logo"
               referrerPolicy="no-referrer"
-              className="w-16 h-16 object-cover bg-white"
+              className="w-16 h-16 rounded-2xl object-cover bg-white"
             />
           </button>
-          <p className="text-xs font-semibold text-amber-300 tracking-wide">
+          <p className="text-xs font-semibold text-sky-700 tracking-wide">
             TU Hmawbi Fresher Welcome Ceremony
           </p>
-          <h1 className="text-3xl sm:text-4xl font-bold text-white mt-1 text-balance">
+          <h1 className="text-3xl sm:text-4xl font-bold text-slate-900 mt-1 text-balance">
             Official King & Queen Winners
           </h1>
         </div>
@@ -97,7 +118,7 @@ const WinnerReveal: React.FC<WinnerRevealProps> = ({
           {renderWinnerCard('Queen', queen)}
         </div>
 
-        <p className="text-xs text-slate-400">
+        <p className="text-xs text-slate-500">
           Congratulations to our Fresher Welcome King & Queen
         </p>
       </div>

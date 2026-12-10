@@ -9,6 +9,8 @@
 
   body {
     font-family: var(--font-sans);
+    background: linear-gradient(180deg, #edf5ff 0%, #f6faff 55%, #eaf3ff 100%);
+    background-attachment: fixed;
     -webkit-tap-highlight-color: transparent;
   }
 
