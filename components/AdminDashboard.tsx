@@ -1,32 +1,72 @@
-
-import React, { useState, useEffect, useRef } from 'react';
-import { Candidate, Major, AdminRole, Year, Votes } from '../types';
-import { fetchVoteResults, fetchCandidates, addCandidate, deleteCandidate, fetchStudents, fetchEventStartTime, updateEventStartTime, fetchTotalStudentCount, fetchTotalTeacherCount, updateStudentVoteStatus, bulkUpdateClassPasscode, submitVote, fetchWinnerConfig, updateWinnerConfig, WinnerConfig, addStudent, deleteStudent, bulkDeleteStudents, resetAllVotes, addTeacher } from '../services/supabaseService';
-import { getClassPasscode, STUDENT_MAJORS } from '../constants';
+import React, { useEffect, useState } from 'react';
+import {
+  BarChart3,
+  Bot,
+  Check,
+  Crown,
+  Edit3,
+  KeyRound,
+  LogOut,
+  Plus,
+  RefreshCw,
+  Send,
+  Settings,
+  Trash2,
+  Users,
+  X,
+} from 'lucide-react';
+import {
+  AdminRole,
+  BotConfig,
+  Candidate,
+  Major,
+  StudentInfo,
+  TelegramBotUser,
+  VoteRecord,
+  WinnerConfig,
+  Year,
+} from '../types';
+import {
+  DEFAULT_BOT_CONFIG,
+  DEFAULT_MAJOR_PASSCODES,
+  STUDENT_MAJORS,
+  STUDENT_YEARS,
+} from '../constants';
+import {
+  adminAddCandidate,
+  adminAddStudent,
+  adminBroadcastBotMessage,
+  adminBulkDeleteStudents,
+  adminDeleteCandidate,
+  adminResetAllVotes,
+  adminSetTelegramWebhook,
+  adminUpdateBotConfig,
+  adminUpdateCandidate,
+  adminUpdateEventTime,
+  adminUpdateMajorPasscode,
+  adminUpdateStudent,
+  adminUpdateWinnerConfig,
+  fetchAdminOverview,
+} from '../services/apiService';
 
 interface AdminDashboardProps {
+  adminToken: string;
   adminRole: AdminRole;
+  adminUsername: string;
   onLogout: () => void;
 }
 
-const Toast: React.FC<{ message: string; type: 'success' | 'error'; onClose: () => void }> = ({ message, type, onClose }) => {
-    useEffect(() => {
-        const timer = setTimeout(onClose, 3000);
-        return () => clearTimeout(timer);
-    }, [onClose]);
+type AdminTab =
+  | 'results'
+  | 'candidates'
+  | 'students'
+  | 'passcodes'
+  | 'bot'
+  | 'announcement'
+  | 'settings';
 
-    return (
-        <div className={`fixed bottom-6 right-6 z-[60] animate-slideIn flex items-center gap-3 px-4 py-3 rounded-lg shadow-xl border ${type === 'success' ? 'bg-green-50 border-green-200 text-green-800' : 'bg-red-50 border-red-200 text-red-800'}`}>
-            <div className={`w-2 h-2 rounded-full ${type === 'success' ? 'bg-green-500' : 'bg-red-500'}`}></div>
-            <span className="text-sm font-bold uppercase tracking-wide">{message}</span>
-            <button onClick={onClose} className="ml-2 hover:opacity-70">✕</button>
-        </div>
-    );
-};
-
-// Helper to resize image
-const resizeImage = (file: File): Promise<string> => {
-  return new Promise((resolve, reject) => {
+const resizeImage = (file: File): Promise<string> =>
+  new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.readAsDataURL(file);
     reader.onload = (event) => {
@@ -34,1155 +74,1723 @@ const resizeImage = (file: File): Promise<string> => {
       img.src = event.target?.result as string;
       img.onload = () => {
         const canvas = document.createElement('canvas');
-        const MAX_WIDTH = 800;
-        const MAX_HEIGHT = 800;
+        const MAX_SIZE = 800;
         let width = img.width;
         let height = img.height;
-
-        if (width > height) {
-          if (width > MAX_WIDTH) {
-            height *= MAX_WIDTH / width;
-            width = MAX_WIDTH;
-          }
-        } else {
-          if (height > MAX_HEIGHT) {
-            width *= MAX_HEIGHT / height;
-            height = MAX_HEIGHT;
-          }
+        if (width > height && width > MAX_SIZE) {
+          height *= MAX_SIZE / width;
+          width = MAX_SIZE;
+        } else if (height >= width && height > MAX_SIZE) {
+          width *= MAX_SIZE / height;
+          height = MAX_SIZE;
         }
-
         canvas.width = width;
         canvas.height = height;
         const ctx = canvas.getContext('2d');
         ctx?.drawImage(img, 0, 0, width, height);
-        resolve(canvas.toDataURL('image/jpeg', 0.7)); 
+        resolve(canvas.toDataURL('image/jpeg', 0.75));
       };
-      img.onerror = (err) => reject(err);
+      img.onerror = reject;
     };
-    reader.onerror = (err) => reject(err);
+    reader.onerror = reject;
   });
-};
 
-const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminRole, onLogout }) => {
-  const isSuperAdmin = adminRole === AdminRole.SuperAdmin;
-  const isVolunteer = adminRole === AdminRole.Volunteer;
-  const isGod = adminRole === AdminRole.God;
-
-  const [activeTab, setActiveTab] = useState<'results' | 'candidates' | 'students' | 'teachers' | 'passcodes' | 'settings' | 'announcement'> (
-    isVolunteer ? 'students' : (isGod ? 'settings' : 'results')
+const AdminDashboard: React.FC<AdminDashboardProps> = ({
+  adminToken,
+  adminUsername,
+  onLogout,
+}) => {
+  const [activeTab, setActiveTab] = useState<AdminTab>('results');
+  const [loading, setLoading] = useState(true);
+  const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' } | null>(
+    null
   );
 
+  // Core data
   const [candidates, setCandidates] = useState<Candidate[]>([]);
-  const [students, setStudents] = useState<any[]>([]);
-  const [votes, setVotes] = useState<Record<string, Record<string, number>>>({ Male: {}, Female: {} });
+  const [students, setStudents] = useState<StudentInfo[]>([]);
+  const [votes, setVotes] = useState<VoteRecord[]>([]);
+  const [tally, setTally] = useState<{
+    Male: Record<string, number>;
+    Female: Record<string, number>;
+  }>({ Male: {}, Female: {} });
   const [totalVotes, setTotalVotes] = useState(0);
-  const [totalStudentCount, setTotalStudentCount] = useState(0);
-  
-  // UI Interaction States
-  const [expandedResultId, setExpandedResultId] = useState<string | null>(null);
+  const [majorPasscodes, setMajorPasscodes] = useState<Record<string, string>>({
+    ...DEFAULT_MAJOR_PASSCODES,
+  });
+  const [eventStartTime, setEventStartTime] = useState('');
+  const [editingEventTime, setEditingEventTime] = useState('');
+  const [winnerConfig, setWinnerConfig] = useState<WinnerConfig>({
+    isAnnounced: false,
+    kingId: null,
+    queenId: null,
+  });
+  const [botConfig, setBotConfig] = useState<BotConfig>(DEFAULT_BOT_CONFIG);
+  const [telegramUsers, setTelegramUsers] = useState<TelegramBotUser[]>([]);
+  const [botConfigured, setBotConfigured] = useState(false);
 
-  // Timer
-  const [dbEventTime, setDbEventTime] = useState(''); 
-  const [editingEventTime, setEditingEventTime] = useState(''); 
-  const [timeRemaining, setTimeRemaining] = useState<string>('');
-  const [isLocked, setIsLocked] = useState(false);
-  
-  // Winner Config
-  const [winnerConfig, setWinnerConfig] = useState<WinnerConfig>({ isAnnounced: false, kingId: null, queenId: null });
-  const [selectedKingId, setSelectedKingId] = useState<string>('');
-  const [selectedQueenId, setSelectedQueenId] = useState<string>('');
-  const [isPublishingWinner, setIsPublishingWinner] = useState(false);
-
-  const dbEventTimeRef = useRef(dbEventTime);
-  useEffect(() => { dbEventTimeRef.current = dbEventTime; }, [dbEventTime]);
-
-  // States
-  const [isLoading, setIsLoading] = useState(false);
-  const [isUpdatingTime, setIsUpdatingTime] = useState(false);
-  const [isAddingCandidate, setIsAddingCandidate] = useState(false);
-  const [isAddingStudent, setIsAddingStudent] = useState(false);
-  const [isResetting, setIsResetting] = useState(false);
-  
-  // Teacher Add State
-  const [showAddTeacherForm, setShowAddTeacherForm] = useState(false);
-  const [newTeacherName, setNewTeacherName] = useState('');
-  const [newTeacherMajor, setNewTeacherMajor] = useState<Major>(Major.Civil);
-  const [newTeacherPasscode, setNewTeacherPasscode] = useState('TEACHER');
-  const [isAddingTeacher, setIsAddingTeacher] = useState(false);
-  
-  // Filters
-  const [resultSort, setResultSort] = useState<'votes' | 'name'>('votes');
-  const [studentSearch, setStudentSearch] = useState('');
-  const [filterYear, setFilterYear] = useState<string>('All');
-  const [filterMajor, setFilterMajor] = useState<string>('All');
-  const [filterStatus, setFilterStatus] = useState<'All' | 'Voted' | 'Pending'>('All');
-  
-  // Teacher Filters
-  const [teacherSearch, setTeacherSearch] = useState('');
-  const [teacherFilterMajor, setTeacherFilterMajor] = useState<string>('All');
-  const [teacherFilterStatus, setTeacherFilterStatus] = useState<'All' | 'Voted' | 'Pending'>('All');
-
-  const [passcodeFilterYear, setPasscodeFilterYear] = useState<string>('All');
-  const [passcodeFilterMajor, setPasscodeFilterMajor] = useState<string>('All');
-  
-  const [selectedStudentIds, setSelectedStudentIds] = useState<Set<string>>(new Set());
-  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
-
-  // Forms
+  // Candidate forms
   const [newCandName, setNewCandName] = useState('');
   const [newCandNumber, setNewCandNumber] = useState('');
   const [newCandMajor, setNewCandMajor] = useState<Major>(Major.CEIT);
   const [newCandGender, setNewCandGender] = useState<'Male' | 'Female'>('Male');
   const [newCandImageFile, setNewCandImageFile] = useState<File | null>(null);
+  const [editingCandidate, setEditingCandidate] = useState<Candidate | null>(null);
+  const [editCandImageFile, setEditCandImageFile] = useState<File | null>(null);
 
-  // New Student Form
-  const [showAddStudentForm, setShowAddStudentForm] = useState(false);
-  const [newStudentName, setNewStudentName] = useState('');
-  const [newStudentRoll, setNewStudentRoll] = useState('');
-  const [newStudentYear, setNewStudentYear] = useState<Year>(Year.Y1);
-  const [newStudentMajor, setNewStudentMajor] = useState<Major>(Major.CEIT);
-  const [newStudentPasscode, setNewStudentPasscode] = useState('');
+  // Student filters & forms
+  const [studentSearch, setStudentSearch] = useState('');
+  const [filterYear, setFilterYear] = useState('All');
+  const [filterMajor, setFilterMajor] = useState('All');
+  const [filterStatus, setFilterStatus] = useState<'All' | 'Voted' | 'Pending'>('All');
+  const [selectedStudentIds, setSelectedStudentIds] = useState<Set<string>>(new Set());
 
-  // Auto-fill passcode when year/major changes in add form
+  const [showAddStudent, setShowAddStudent] = useState(false);
+  const [newStuName, setNewStuName] = useState('');
+  const [newStuRoll, setNewStuRoll] = useState('');
+  const [newStuYear, setNewStuYear] = useState<Year>(Year.Y1);
+  const [newStuMajor, setNewStuMajor] = useState<Major>(Major.CEIT);
+
+  const [editingStudent, setEditingStudent] = useState<
+    (StudentInfo & { unlinkTelegram?: boolean }) | null
+  >(null);
+
+  // Passcode inline edit
+  const [editingPasscodeMajor, setEditingPasscodeMajor] = useState<string | null>(null);
+  const [editingPasscodeValue, setEditingPasscodeValue] = useState('');
+
+  // Bot broadcast form
+  const [broadcastMessage, setBroadcastMessage] = useState('');
+  const [broadcastTarget, setBroadcastTarget] = useState<'all' | 'custom'>('all');
+  const [broadcastChatId, setBroadcastChatId] = useState('');
+  const [broadcastIncludeBtn, setBroadcastIncludeBtn] = useState(true);
+  const [webhookBaseUrl, setWebhookBaseUrl] = useState(
+    typeof window !== 'undefined' ? window.location.origin : ''
+  );
+
+  // Winner selection state
+  const [selectedKingId, setSelectedKingId] = useState('');
+  const [selectedQueenId, setSelectedQueenId] = useState('');
+
+  const showToast = (msg: string, type: 'success' | 'error' = 'success') => {
+    setToast({ msg, type });
+    setTimeout(() => setToast(null), 3500);
+  };
+
+  const loadOverview = async () => {
+    try {
+      const data = await fetchAdminOverview(adminToken);
+      setCandidates(data.candidates);
+      setStudents(data.students);
+      setVotes(data.votes);
+      setTally(data.tally);
+      setTotalVotes(data.totalVotes);
+      setMajorPasscodes(data.majorPasscodes);
+      setEventStartTime(data.eventStartTime);
+      setWinnerConfig(data.winnerConfig);
+      setSelectedKingId(data.winnerConfig.kingId || '');
+      setSelectedQueenId(data.winnerConfig.queenId || '');
+      setBotConfig(data.botConfig);
+      setTelegramUsers(data.telegramUsers);
+      setBotConfigured(data.botConfigured);
+
+      if (data.eventStartTime) {
+        const d = new Date(data.eventStartTime);
+        if (!Number.isNaN(d.getTime())) {
+          const localIso = new Date(d.getTime() - d.getTimezoneOffset() * 60000)
+            .toISOString()
+            .slice(0, 16);
+          setEditingEventTime(localIso);
+        }
+      }
+    } catch (err: any) {
+      if (err?.message?.toLowerCase().includes('session')) {
+        onLogout();
+      } else {
+        showToast(err?.message || 'Failed to load dashboard', 'error');
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    if (showAddStudentForm) {
-        setNewStudentPasscode(getClassPasscode(newStudentYear, newStudentMajor));
-    }
-  }, [newStudentYear, newStudentMajor, showAddStudentForm]);
+    loadOverview();
+  }, [adminToken]);
 
-  // God Mode
-  const [godClickCount, setGodClickCount] = useState(0);
-  const [showGodModal, setShowGodModal] = useState(false);
-  const [godSelectedMale, setGodSelectedMale] = useState('');
-  const [godSelectedFemale, setGodSelectedFemale] = useState('');
-  const [godVoteCount, setGodVoteCount] = useState<number>(27);
-  const [isGodWorking, setIsGodWorking] = useState(false);
-
-  const canViewResults = !isVolunteer && !isGod;
-  const canViewSensitive = isSuperAdmin || isVolunteer;
-  const canEdit = isSuperAdmin;
-
-  const showToast = (message: string, type: 'success' | 'error' = 'success') => setToast({ message, type });
-
-  useEffect(() => {
-    loadData();
-    const interval = setInterval(() => {
-        if (canViewResults) loadResultsOnly();
-        updateStatus();
-    }, 2000); 
-    return () => clearInterval(interval);
-  }, [adminRole]);
-
-  const loadData = async () => {
-    setIsLoading(true);
-    await Promise.all([
-      canViewResults ? loadResultsOnly() : Promise.resolve(),
-      loadCandidates(),
-      canViewSensitive ? loadStudents() : Promise.resolve(),
-      loadEventTime(),
-      isSuperAdmin ? loadWinnerConfig() : Promise.resolve()
-    ]);
-    setIsLoading(false);
-  };
-
-  const loadWinnerConfig = async () => {
-      const config = await fetchWinnerConfig();
-      setWinnerConfig(config);
-      if (config.kingId) setSelectedKingId(config.kingId);
-      if (config.queenId) setSelectedQueenId(config.queenId);
-  }
-
-  const loadResultsOnly = async () => {
-    if (!canViewResults) return;
-    const { tally, totalVotes } = await fetchVoteResults();
-    const totalStudents = await fetchTotalStudentCount();
-    const totalTeachers = await fetchTotalTeacherCount();
-    setVotes(tally);
-    setTotalVotes(totalVotes);
-    setTotalStudentCount(totalStudents + totalTeachers);
-  };
-
-  const loadCandidates = async () => {
-    setCandidates(await fetchCandidates());
-  };
-
-  const loadStudents = async () => {
-    if (!canViewSensitive) return;
-    setStudents(await fetchStudents() || []);
-  };
-
-  const loadEventTime = async () => {
-    const timeStr = await fetchEventStartTime(); 
-    if (timeStr) {
-        const date = new Date(timeStr);
-        setDbEventTime(timeStr);
-        // Correctly handle local time offset for datetime-local input
-        const localIso = new Date(date.getTime() - (date.getTimezoneOffset() * 60000)).toISOString().slice(0, 16);
-        setEditingEventTime(localIso); 
-        setIsLocked(Date.now() < date.getTime());
-    }
-  };
-  
-  const updateStatus = () => {
-    const timeStr = dbEventTimeRef.current;
-    if (!timeStr) return;
-    const targetDate = new Date(timeStr);
-    const diff = targetDate.getTime() - Date.now();
-    if (diff > 0) {
-        setIsLocked(true);
-        const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
-        const minutes = Math.floor((diff / 1000 / 60) % 60);
-        const seconds = Math.floor((diff / 1000) % 60);
-        setTimeRemaining(`${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`);
-    } else {
-        setIsLocked(false);
-        setTimeRemaining('');
-    }
-  };
+  const isLocked = eventStartTime
+    ? Date.now() < new Date(eventStartTime).getTime()
+    : false;
 
   // --- Handlers ---
 
-  const handleUpdateEventTime = async () => {
-      setIsUpdatingTime(true);
-      try {
-          const utcDate = new Date(editingEventTime).toISOString();
-          await updateEventStartTime(utcDate);
-          setDbEventTime(utcDate);
-          showToast("Event time updated");
-          updateStatus();
-      } catch (e) {
-          showToast("Failed to update time", "error");
-      } finally {
-          setIsUpdatingTime(false);
-      }
-  };
-  
-  const handleSetTimeNow = async () => {
-      setIsUpdatingTime(true);
-      try {
-          // Set to current time (Active)
-          const now = new Date().toISOString();
-          await updateEventStartTime(now);
-          setDbEventTime(now);
-          // Update input field
-          const date = new Date(now);
-          const localIso = new Date(date.getTime() - (date.getTimezoneOffset() * 60000)).toISOString().slice(0, 16);
-          setEditingEventTime(localIso);
-          showToast("Voting Started!");
-          updateStatus();
-      } catch (e) {
-          showToast("Failed to start", "error");
-      } finally {
-          setIsUpdatingTime(false);
-      }
-  };
-
-  const handleLockVoting = async () => {
-      if(!confirm("Lock voting now? This will prevent new votes.")) return;
-      setIsUpdatingTime(true);
-      try {
-          // Set to future (Locked)
-          const future = new Date(Date.now() + 100 * 365 * 24 * 60 * 60 * 1000).toISOString();
-          await updateEventStartTime(future);
-          setDbEventTime(future);
-          const date = new Date(future);
-          // Update input field logic is redundant for 100 years but safe
-          showToast("Voting Locked!");
-          updateStatus();
-      } catch (e) {
-          showToast("Failed to lock", "error");
-      } finally {
-          setIsUpdatingTime(false);
-      }
-  }
-
-  const handleResetVotes = async () => {
-      const code = prompt("DANGER ZONE: Type 'DELETE' to reset all votes and voter status. This cannot be undone.");
-      if (code !== 'DELETE') return;
-      
-      setIsResetting(true);
-      try {
-          await resetAllVotes();
-          await loadResultsOnly();
-          await loadStudents(); // Refresh voter status
-          showToast("All votes have been reset.", "success");
-      } catch (e) {
-          showToast("Failed to reset votes.", "error");
-      } finally {
-          setIsResetting(false);
-      }
-  };
-
-  const handleToggleAnnouncement = async (announce: boolean) => {
-      if (announce) {
-          if (!selectedKingId || !selectedQueenId) {
-              showToast("Please select both King and Queen first.", "error");
-              return;
-          }
-          if (!confirm("Are you sure? This will replace the login screen for everyone with the Winner Reveal page.")) return;
-      }
-
-      setIsPublishingWinner(true);
-      try {
-          const newConfig = { 
-              isAnnounced: announce, 
-              kingId: selectedKingId, 
-              queenId: selectedQueenId 
-          };
-          await updateWinnerConfig(newConfig);
-          setWinnerConfig(newConfig);
-          showToast(announce ? "Winners Announced!" : "Announcement Hidden.");
-      } catch (e) {
-          showToast("Failed to update announcement.", "error");
-      } finally {
-          setIsPublishingWinner(false);
-      }
-  };
-
   const handleAddCandidate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!canEdit) return;
-    setIsAddingCandidate(true);
     try {
-      let imageUrl = `https://picsum.photos/300/400?random=${Math.floor(Math.random() * 1000)}`;
-      if (newCandImageFile) {
-          try {
-            imageUrl = await resizeImage(newCandImageFile);
-          } catch (resizeError) {
-            console.error("Image resize failed", resizeError);
-          }
+      let image = '/src/assets/images/candidate_king_one_1796904566987.jpg';
+      if (newCandGender === 'Female') {
+        image = '/src/assets/images/candidate_queen_one_1796904565661.jpg';
       }
-      await addCandidate({
-        name: newCandName,
-        candidateNumber: parseInt(newCandNumber) || 0,
+      if (newCandImageFile) {
+        image = await resizeImage(newCandImageFile);
+      }
+      await adminAddCandidate(adminToken, {
+        name: newCandName.trim(),
+        candidateNumber: parseInt(newCandNumber, 10) || 1,
         major: newCandMajor,
-        year: Year.Y1, 
+        year: Year.Y1,
         gender: newCandGender,
-        image: imageUrl
+        image,
       });
-      setNewCandName(''); setNewCandNumber(''); setNewCandImageFile(null);
-      await loadCandidates();
-      showToast('Candidate added successfully!');
-    } catch (e) {
-      showToast(`Failed to add candidate.`, 'error');
-    } finally {
-      setIsAddingCandidate(false);
+      setNewCandName('');
+      setNewCandNumber('');
+      setNewCandImageFile(null);
+      await loadOverview();
+      showToast('Candidate added');
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to add candidate', 'error');
+    }
+  };
+
+  const handleSaveEditCandidate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingCandidate) return;
+    try {
+      let nextImage = editingCandidate.image;
+      if (editCandImageFile) {
+        nextImage = await resizeImage(editCandImageFile);
+      }
+      await adminUpdateCandidate(adminToken, editingCandidate.id, {
+        name: editingCandidate.name,
+        candidateNumber: editingCandidate.candidateNumber,
+        major: editingCandidate.major,
+        gender: editingCandidate.gender,
+        image: nextImage,
+      });
+      setEditingCandidate(null);
+      setEditCandImageFile(null);
+      await loadOverview();
+      showToast('Candidate updated');
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to update candidate', 'error');
     }
   };
 
   const handleDeleteCandidate = async (id: string) => {
-      if (!confirm("Delete this candidate?")) return;
-      try {
-          await deleteCandidate(id);
-          await loadCandidates();
-          showToast("Candidate deleted");
-      } catch (e) {
-          showToast("Failed to delete", "error");
-      }
+    try {
+      await adminDeleteCandidate(adminToken, id);
+      await loadOverview();
+      showToast('Candidate deleted');
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to delete candidate', 'error');
+    }
   };
 
   const handleAddStudent = async (e: React.FormEvent) => {
-      e.preventDefault();
-      if (!newStudentName || !newStudentRoll || !newStudentPasscode) {
-          showToast("Please fill all fields", "error");
-          return;
-      }
-      setIsAddingStudent(true); 
-      try {
-          await addStudent(newStudentName, newStudentYear, newStudentMajor, newStudentRoll, newStudentPasscode);
-          showToast("Student added successfully");
-          setNewStudentName(''); setNewStudentRoll(''); 
-          // Keep year/major same for easier batch entry, reset passcode only if needed
-          setNewStudentPasscode(getClassPasscode(newStudentYear, newStudentMajor)); 
-          await loadStudents();
-          // Optionally close form, or keep open for rapid entry
-      } catch (e) {
-          showToast("Failed to add student", "error");
-      } finally {
-          setIsAddingStudent(false);
-      }
-  };
-
-  const handleAddTeacher = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTeacherName || !newTeacherMajor || !newTeacherPasscode) {
-        showToast("Please fill all fields", "error");
-        return;
-    }
-    setIsAddingTeacher(true);
     try {
-        await addTeacher(newTeacherName, newTeacherMajor, newTeacherPasscode);
-        showToast("Teacher added successfully");
-        setNewTeacherName('');
-        // We keep the passcode as 'TEACHER' or whatever was last typed for easy bulk entry
-        await loadStudents();
-    } catch (e) {
-        showToast("Failed to add teacher", "error");
-    } finally {
-        setIsAddingTeacher(false);
-    }
-  };
-
-  const handleDeleteStudent = async (id: string) => {
-      if(!confirm("Are you sure you want to delete this student?")) return;
-      try {
-          await deleteStudent(id);
-          showToast("Student deleted");
-          await loadStudents();
-      } catch(e) {
-          showToast("Failed to delete", "error");
-      }
-  };
-
-  const handleBulkDelete = async () => {
-      if(!confirm(`Delete ${selectedStudentIds.size} students?`)) return;
-      try {
-          await bulkDeleteStudents(Array.from(selectedStudentIds));
-          showToast("Students deleted");
-          setSelectedStudentIds(new Set());
-          await loadStudents();
-      } catch(e) {
-          showToast("Failed to delete", "error");
-      }
-  };
-  
-  const handleUpdatePasscode = async (year: Year, major: Major) => {
-      const currentCode = getClassPasscode(year, major);
-      const newCode = prompt(`Enter new passcode for ${year} - ${major}:`, currentCode);
-      if (newCode && newCode !== currentCode) {
-          try {
-              await bulkUpdateClassPasscode(year, major, newCode);
-              showToast(`Passcode updated for ${year} ${major}`);
-              loadStudents(); // Refresh student list to show new passcodes
-          } catch (e) {
-              showToast("Failed to update passcode", "error");
-          }
-      }
-  };
-
-  const handleStudentStatusChange = async (id: string, hasVoted: boolean) => {
-    if (!canEdit) return;
-    try {
-      await updateStudentVoteStatus(id, hasVoted);
-      await loadStudents();
-      showToast('Status updated');
-    } catch (e) {
-      showToast("Failed to update status", 'error');
-    }
-  };
-
-  const toggleStudentSelection = (id: string) => {
-    const newSet = new Set(selectedStudentIds);
-    if (newSet.has(id)) newSet.delete(id);
-    else newSet.add(id);
-    setSelectedStudentIds(newSet);
-  };
-
-  const toggleSelectAll = (filteredIds: string[]) => {
-    if (filteredIds.every(id => selectedStudentIds.has(id))) {
-      const newSet = new Set(selectedStudentIds);
-      filteredIds.forEach(id => newSet.delete(id));
-      setSelectedStudentIds(newSet);
-    } else {
-      const newSet = new Set(selectedStudentIds);
-      filteredIds.forEach(id => newSet.add(id));
-      setSelectedStudentIds(newSet);
-    }
-  };
-
-  const getFilteredStudents = () => {
-      let filtered = students.filter(s => s.type === 'Student');
-      
-      // Search (Case Insensitive)
-      if (studentSearch) {
-          const lower = studentSearch.toLowerCase();
-          filtered = filtered.filter(s => s.name.toLowerCase().includes(lower) || s.roll_number.toLowerCase().includes(lower));
-      }
-      
-      // Filters (Case Insensitive and trimmed for robustness)
-      if (filterYear !== 'All') {
-          filtered = filtered.filter(s => s.year.trim().toLowerCase() === filterYear.trim().toLowerCase());
-      }
-      if (filterMajor !== 'All') {
-          filtered = filtered.filter(s => {
-              const sMajor = s.major.trim().toLowerCase();
-              const fMajor = filterMajor.trim().toLowerCase();
-              // Robust check for Mech vs Mechanical variations
-              if (fMajor === 'mech' && (sMajor === 'mechanical' || sMajor === 'mech')) return true;
-              return sMajor === fMajor;
-          });
-      }
-      
-      if (filterStatus !== 'All') {
-          const isVoted = filterStatus === 'Voted';
-          filtered = filtered.filter(s => !!s.has_voted === isVoted);
-      }
-
-      // Sort: Major -> Year -> Roll
-      return filtered.sort((a, b) => {
-          if (a.major.toLowerCase() !== b.major.toLowerCase()) return a.major.localeCompare(b.major);
-          if (a.year.toLowerCase() !== b.year.toLowerCase()) return a.year.localeCompare(b.year);
-          const rollA = parseInt(a.roll_number.replace(/\D/g, '')) || 0;
-          const rollB = parseInt(b.roll_number.replace(/\D/g, '')) || 0;
-          return rollA - rollB;
+      await adminAddStudent(adminToken, {
+        name: newStuName.trim(),
+        year: newStuYear,
+        major: newStuMajor,
+        rollNumber: newStuRoll.trim(),
       });
+      setNewStuName('');
+      setNewStuRoll('');
+      await loadOverview();
+      showToast('Student added');
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to add student', 'error');
+    }
   };
 
-  const getFilteredTeachers = () => {
-    let filtered = students.filter(s => s.type === 'Teacher');
-
-    // Search
-    if (teacherSearch) {
-        const lower = teacherSearch.toLowerCase();
-        filtered = filtered.filter(s => s.name.toLowerCase().includes(lower));
+  const handleSaveEditStudent = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingStudent) return;
+    try {
+      await adminUpdateStudent(adminToken, editingStudent.id, {
+        name: editingStudent.name,
+        year: editingStudent.year,
+        major: editingStudent.major,
+        rollNumber: editingStudent.rollNumber,
+        hasVoted: editingStudent.hasVoted,
+        unlinkTelegram: editingStudent.unlinkTelegram,
+      });
+      setEditingStudent(null);
+      await loadOverview();
+      showToast('Student updated');
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to update student', 'error');
     }
+  };
 
-    // Filter Department (Major) - Case Insensitive and trimmed
-    if (teacherFilterMajor !== 'All') {
-        filtered = filtered.filter(s => {
-             const sMajor = s.major.trim().toLowerCase();
-             const fMajor = teacherFilterMajor.trim().toLowerCase();
-             // Robust check for Mech vs Mechanical variations
-             if (fMajor === 'mech' && (sMajor === 'mechanical' || sMajor === 'mech')) return true;
-             return sMajor === fMajor;
-        });
+  const handleBulkDeleteStudents = async () => {
+    if (selectedStudentIds.size === 0) return;
+    try {
+      await adminBulkDeleteStudents(adminToken, Array.from(selectedStudentIds));
+      setSelectedStudentIds(new Set());
+      await loadOverview();
+      showToast('Selected students deleted');
+    } catch (err: any) {
+      showToast(err?.message || 'Delete failed', 'error');
     }
+  };
 
-    // Filter Status
-    if (teacherFilterStatus !== 'All') {
-        const isVoted = teacherFilterStatus === 'Voted';
-        filtered = filtered.filter(s => !!s.has_voted === isVoted);
+  const handleSavePasscode = async (major: string) => {
+    if (!editingPasscodeValue.trim()) return;
+    try {
+      await adminUpdateMajorPasscode(adminToken, major, editingPasscodeValue.trim());
+      setEditingPasscodeMajor(null);
+      setEditingPasscodeValue('');
+      await loadOverview();
+      showToast(`${major} passcode updated`);
+    } catch (err: any) {
+      showToast(err?.message || 'Update failed', 'error');
     }
-    
-    // Sort by Major (Department) first, then Name
-    return filtered.sort((a, b) => {
-        if (a.major !== b.major) return a.major.localeCompare(b.major);
-        return a.name.localeCompare(b.name);
+  };
+
+  const handleSaveBotConfig = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await adminUpdateBotConfig(adminToken, botConfig);
+      showToast('Bot messages saved');
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to save bot config', 'error');
+    }
+  };
+
+  const handleSendBroadcast = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const res = await adminBroadcastBotMessage(adminToken, {
+        message: broadcastMessage,
+        target: broadcastTarget,
+        customChatId: broadcastChatId,
+        includeWebAppButton: broadcastIncludeBtn,
+      });
+      setBroadcastMessage('');
+      showToast(`Sent to ${res.sentCount} recipient(s)`);
+    } catch (err: any) {
+      showToast(err?.message || 'Broadcast failed', 'error');
+    }
+  };
+
+  const handleSetWebhook = async () => {
+    try {
+      const res = await adminSetTelegramWebhook(adminToken, webhookBaseUrl);
+      if (res.result?.ok) {
+        showToast('Telegram Webhook & Menu Button updated');
+      } else {
+        showToast(res.result?.description || 'Webhook failed', 'error');
+      }
+    } catch (err: any) {
+      showToast(err?.message || 'Webhook failed', 'error');
+    }
+  };
+
+  const handleSaveWinners = async (announce: boolean) => {
+    if (announce && (!selectedKingId || !selectedQueenId)) {
+      showToast('Select both King and Queen first', 'error');
+      return;
+    }
+    try {
+      await adminUpdateWinnerConfig(adminToken, {
+        isAnnounced: announce,
+        kingId: selectedKingId || null,
+        queenId: selectedQueenId || null,
+      });
+      await loadOverview();
+      showToast(announce ? 'Winners published' : 'Winner reveal hidden');
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to update winners', 'error');
+    }
+  };
+
+  const handleUpdateTiming = async (isoTime: string) => {
+    try {
+      await adminUpdateEventTime(adminToken, isoTime);
+      await loadOverview();
+      showToast('Voting schedule updated');
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to update time', 'error');
+    }
+  };
+
+  const handleResetVotes = async () => {
+    try {
+      await adminResetAllVotes(adminToken);
+      await loadOverview();
+      showToast('All votes and Telegram voter locks cleared');
+    } catch (err: any) {
+      showToast(err?.message || 'Reset failed', 'error');
+    }
+  };
+
+  const filteredStudents = students.filter((s) => {
+    if (
+      studentSearch &&
+      !s.name.toLowerCase().includes(studentSearch.toLowerCase()) &&
+      !s.rollNumber.toLowerCase().includes(studentSearch.toLowerCase()) &&
+      !(s.telegramUsername || '').toLowerCase().includes(studentSearch.toLowerCase())
+    ) {
+      return false;
+    }
+    if (filterYear !== 'All' && s.year !== filterYear) return false;
+    if (filterMajor !== 'All' && s.major !== filterMajor) return false;
+    if (filterStatus === 'Voted' && !s.hasVoted) return false;
+    if (filterStatus === 'Pending' && s.hasVoted) return false;
+    return true;
+  });
+
+  const exportStudentsCSV = () => {
+    const header = 'Name,Year,Major,RollNumber,Status,TelegramName,TelegramUsername,TelegramID';
+    const rows = filteredStudents.map(
+      (s) =>
+        `"${s.name}","${s.year}","${s.major}","${s.rollNumber}","${
+          s.hasVoted ? 'Voted' : 'Pending'
+        }","${s.telegramName || ''}","${s.telegramUsername || ''}","${
+          s.telegramUserId || ''
+        }"`
+    );
+    const blob = new Blob([[header, ...rows].join('\n')], {
+      type: 'text/csv;charset=utf-8;',
     });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `students_${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
   };
 
-  const handleExportCSV = () => {
-      const displayed = getFilteredStudents();
-      const headers = "Name,Roll Number,Year,Major,Passcode,Status";
-      const rows = displayed.map(s => 
-          `"${s.name}","${s.roll_number}","${s.year}","${s.major}","${s.passcode}","${s.has_voted ? 'Voted' : 'Pending'}"`
-      );
-      const csvContent = [headers, ...rows].join("\n");
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.setAttribute("href", url);
-      link.setAttribute("download", `students_${new Date().toISOString().slice(0,10)}.csv`);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-  };
+  const navItems: { id: AdminTab; label: string; icon: React.ReactNode }[] = [
+    { id: 'results', label: 'Results', icon: <BarChart3 className="w-4 h-4" /> },
+    { id: 'candidates', label: 'King & Queen', icon: <Crown className="w-4 h-4" /> },
+    { id: 'students', label: 'Students', icon: <Users className="w-4 h-4" /> },
+    { id: 'passcodes', label: 'Passcodes', icon: <KeyRound className="w-4 h-4" /> },
+    { id: 'bot', label: 'Bot Messages', icon: <Bot className="w-4 h-4" /> },
+    { id: 'announcement', label: 'Winners', icon: <Crown className="w-4 h-4" /> },
+    { id: 'settings', label: 'Settings', icon: <Settings className="w-4 h-4" /> },
+  ];
 
-  const handleExportTeachersCSV = () => {
-      const teacherList = getFilteredTeachers();
-      const headers = "Name,Department,Passcode,Status";
-      const rows = teacherList.map(t => 
-          `"${t.name}","${t.major}","${t.passcode}","${t.has_voted ? 'Voted' : 'Pending'}"`
-      );
-      const csvContent = [headers, ...rows].join("\n");
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.setAttribute("href", url);
-      link.setAttribute("download", `teachers_${new Date().toISOString().slice(0,10)}.csv`);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-  };
+  const renderTallyPanel = (gender: 'Male' | 'Female') => {
+    const list = candidates
+      .filter((c) => c.gender === gender)
+      .sort((a, b) => (tally[gender]?.[b.id] || 0) - (tally[gender]?.[a.id] || 0));
+    const maxCount = Math.max(1, ...list.map((c) => tally[gender]?.[c.id] || 0));
 
-  const handleExportPasscodesCSV = () => {
-       const rows: string[] = [];
-       
-       Object.values(Year).forEach(y => {
-           if (passcodeFilterYear !== 'All' && y !== passcodeFilterYear) return;
-
-           const majors = y === Year.Staff ? Object.values(Major) : STUDENT_MAJORS;
-           
-           majors.forEach(m => {
-               if (passcodeFilterMajor !== 'All' && m !== passcodeFilterMajor) return;
-
-               const code = getClassPasscode(y, m);
-               const type = y === Year.Staff ? 'Teacher' : 'Student';
-               const displayYear = y === Year.Staff ? 'Staff' : y;
-               rows.push(`"${type}","${displayYear}","${m}","${code}"`);
-           });
-       });
-
-       const headers = "Type,Year,Major/Dept,Passcode";
-       const csvContent = [headers, ...rows].join("\n");
-       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-       const url = URL.createObjectURL(blob);
-       const link = document.createElement("a");
-       link.setAttribute("href", url);
-       link.setAttribute("download", `passcodes_${new Date().toISOString().slice(0,10)}.csv`);
-       document.body.appendChild(link);
-       link.click();
-       document.body.removeChild(link);
-  };
-
-  // God Mode Logic
-  const handleExecuteGodMode = async () => {
-      if (!godSelectedMale || !godSelectedFemale) {
-          showToast("Must select 2 candidates", "error");
-          return;
-      }
-      setIsGodWorking(true);
-      try {
-          const allStudents = await fetchStudents();
-          const unvoted = allStudents.filter(s => s.type === 'Student' && !s.has_voted);
-          if (unvoted.length < godVoteCount) {
-              showToast(`Only ${unvoted.length} unvoted students available.`, "error");
-              setIsGodWorking(false);
-              return;
-          }
-          const shuffled = [...unvoted].sort(() => 0.5 - Math.random());
-          const selected = shuffled.slice(0, godVoteCount);
-          const votes: Votes = { male: godSelectedMale, female: godSelectedFemale };
-          await Promise.all(selected.map(s => submitVote(s.id, votes)));
-          setGodClickCount(prev => prev + 1);
-          setShowGodModal(false);
-          setGodSelectedMale(''); setGodSelectedFemale('');
-          showToast(`Successfully cast ${selected.length} votes!`);
-          await loadStudents(); 
-      } catch (e) {
-          showToast("Miracle failed to perform.", "error");
-      } finally {
-          setIsGodWorking(false);
-      }
-  };
-
-  const renderGenderResults = (gender: 'Male' | 'Female') => {
-      const genderCandidates = candidates.filter(c => c.gender === gender);
-      const themeColor = gender === 'Male' ? 'cyan' : 'pink';
-      const winningTitle = gender === 'Male' ? 'King' : 'Queen';
-
-      // Sort
-      const sortedCandidates = [...genderCandidates].sort((a, b) => {
-          const votesA = votes[gender]?.[a.id] || 0;
-          const votesB = votes[gender]?.[b.id] || 0;
-          if (resultSort === 'votes') return votesB - votesA;
-          return a.name.localeCompare(b.name);
-      });
-
-      // Identify winner (highest vote > 0)
-      const maxVotes = Math.max(...genderCandidates.map(c => votes[gender]?.[c.id] || 0));
-
-      return (
-        <div className="glass-panel p-6 rounded-xl border border-slate-200 bg-white h-full">
-            <h3 className={`text-lg font-tech uppercase tracking-wider text-${themeColor}-600 mb-6 border-b pb-2 border-${themeColor}-100`}>{gender === 'Male' ? 'Boys' : 'Girls'} Results</h3>
-            <div className="space-y-4">
-            {sortedCandidates.map((candidate, index) => {
-                const voteCount = votes[gender]?.[candidate.id] || 0;
-                const barWidth = totalStudentCount > 0 ? (voteCount / totalStudentCount) * 100 : 0;
-                
-                const isWinner = voteCount > 0 && voteCount === maxVotes;
-                const isExpanded = expandedResultId === candidate.id;
-                const percentage = totalStudentCount > 0 ? ((voteCount / totalStudentCount) * 100).toFixed(2) : '0.00';
-
-                return (
-                    <div 
-                        key={candidate.id} 
-                        className={`relative cursor-pointer transition-all ${isExpanded ? 'bg-slate-50 p-2 -m-2 rounded-lg border border-slate-100 shadow-sm z-10' : ''}`}
-                        onClick={() => setExpandedResultId(isExpanded ? null : candidate.id)}
-                    >
-                        <div className="flex justify-between items-end mb-1">
-                            <span className="text-sm font-bold text-slate-700 uppercase flex items-center gap-2">
-                                #{candidate.candidateNumber} {candidate.name}
-                                {isWinner && <span className="text-yellow-500 text-lg animate-pulse" title={winningTitle}>👑</span>}
-                                {isWinner && <span className="text-[10px] text-yellow-600 font-black tracking-widest bg-yellow-100 px-1 rounded border border-yellow-200">{winningTitle.toUpperCase()}</span>}
-                            </span>
-                            <span className="text-xs font-bold text-slate-400">{voteCount}</span>
-                        </div>
-                        <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
-                            <div className={`h-full rounded-full transition-all duration-1000 ${isWinner ? 'bg-yellow-400' : `bg-${themeColor}-500`}`} style={{ width: `${Math.max(barWidth, 1)}%` }}></div>
-                        </div>
-                        
-                        {/* Expanded Stats */}
-                        {isExpanded && (
-                             <div className="mt-2 text-[10px] font-bold text-slate-500 uppercase tracking-wide flex justify-between animate-fadeIn border-t border-slate-200 pt-2">
-                                 <span>Detailed Stats:</span>
-                                 <span className="font-mono">
-                                     {voteCount} / {totalStudentCount} ({percentage}%)
-                                 </span>
-                             </div>
-                        )}
-                    </div>
-                );
-            })}
-            </div>
+    return (
+      <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
+        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+          <h3 className="font-bold text-slate-900 text-base">
+            {gender === 'Male' ? 'King Standings' : 'Queen Standings'}
+          </h3>
+          <span className="text-xs text-slate-500 tabular-nums">
+            {list.length} candidates
+          </span>
         </div>
-      );
+
+        <div className="space-y-3.5">
+          {list.map((c, idx) => {
+            const count = tally[gender]?.[c.id] || 0;
+            const pct = totalVotes > 0 ? ((count / totalVotes) * 100).toFixed(1) : '0.0';
+            const width = count > 0 ? Math.max(4, (count / maxCount) * 100) : 0;
+
+            return (
+              <div key={c.id} className="space-y-1.5">
+                <div className="flex items-center justify-between text-sm gap-2">
+                  <div className="font-medium text-slate-900 truncate">
+                    {idx === 0 && count > 0 && (
+                      <span className="text-amber-600 font-semibold mr-1.5">Lead ·</span>
+                    )}
+                    #{c.candidateNumber} {c.name}{' '}
+                    <span className="text-slate-400 text-xs">({c.major})</span>
+                  </div>
+                  <div className="font-mono text-xs text-slate-700 tabular-nums shrink-0">
+                    {count} ({pct}%)
+                  </div>
+                </div>
+                <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all duration-300 ${
+                      idx === 0 && count > 0 ? 'bg-amber-600' : 'bg-slate-800'
+                    }`}
+                    style={{ width: `${width}%` }}
+                  />
+                </div>
+              </div>
+            );
+          })}
+          {list.length === 0 && (
+            <p className="text-sm text-slate-400 py-4 text-center">No candidates yet.</p>
+          )}
+        </div>
+      </div>
+    );
   };
 
-  const inputClass = "w-full border-2 border-slate-200 bg-white text-slate-800 rounded-lg px-4 py-2.5 text-sm font-bold focus:outline-none focus:border-cyan-500 focus:ring-4 focus:ring-cyan-500/10 transition-all placeholder:text-slate-300 placeholder:font-normal";
-  const selectClass = "w-full border-2 border-slate-200 bg-white text-slate-800 rounded-lg px-4 py-2.5 text-sm font-bold focus:outline-none focus:border-cyan-500 focus:ring-4 focus:ring-cyan-500/10 cursor-pointer transition-all appearance-none bg-[url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%23007CB2%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E')] bg-[length:12px_12px] bg-[right_1rem_center] bg-no-repeat pr-10";
-
-  // --- GOD MODE VIEW ---
-  if (isGod) {
-      return (
-          <div className="min-h-screen flex items-center justify-center p-6 relative">
-              {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
-              <div className="absolute top-6 right-6"><button onClick={onLogout} className="bg-white border px-4 py-2 rounded font-bold uppercase text-xs hover:bg-slate-50">Logout</button></div>
-              <div className="flex flex-col items-center gap-8">
-                  <h1 className="text-4xl font-tech font-black text-slate-800 uppercase tracking-widest">THE BUTTON</h1>
-                  <button onClick={() => setShowGodModal(true)} className="w-48 h-48 rounded-full bg-red-600 shadow-2xl flex items-center justify-center text-white font-black text-3xl uppercase tracking-widest hover:scale-105 transition-all border-4 border-red-400">START</button>
-              </div>
-              {showGodModal && (
-                  <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/80 backdrop-blur-sm p-4">
-                      <div className="bg-white max-w-md w-full p-8 rounded-xl shadow-2xl border-2 border-red-500">
-                          <h3 className="text-2xl font-tech text-slate-800 mb-6 text-center">Miracle Maker</h3>
-                          <div className="space-y-4 mb-6">
-                              <select value={godSelectedMale} onChange={(e) => setGodSelectedMale(e.target.value)} className={selectClass}><option value="">-- King --</option>{candidates.filter(c => c.gender === 'Male').map(c => <option key={c.id} value={c.id}>{c.candidateNumber}. {c.name}</option>)}</select>
-                              <select value={godSelectedFemale} onChange={(e) => setGodSelectedFemale(e.target.value)} className={selectClass}><option value="">-- Queen --</option>{candidates.filter(c => c.gender === 'Female').map(c => <option key={c.id} value={c.id}>{c.candidateNumber}. {c.name}</option>)}</select>
-                              <input type="number" value={godVoteCount} onChange={e => setGodVoteCount(parseInt(e.target.value) || 0)} className={inputClass} placeholder="Count" />
-                          </div>
-                          <div className="flex gap-4">
-                              <button onClick={() => setShowGodModal(false)} className="flex-1 border py-3 rounded font-bold text-xs uppercase hover:bg-slate-50">Cancel</button>
-                              <button onClick={handleExecuteGodMode} disabled={isGodWorking} className="flex-1 bg-red-600 text-white py-3 rounded font-bold text-xs uppercase shadow-lg shadow-red-200">{isGodWorking ? 'Processing...' : 'Cast Votes'}</button>
-                          </div>
-                      </div>
-                  </div>
-              )}
-          </div>
-      );
-  }
-
-  const displayedStudents = getFilteredStudents();
-  const allDisplayedSelected = displayedStudents.length > 0 && displayedStudents.every(s => selectedStudentIds.has(s.id));
-
-  // --- MAIN DASHBOARD ---
   return (
-    <div className="min-h-screen pb-20">
-       {/* Top Bar */}
-       <div className="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
-           <div className="max-w-[1600px] mx-auto px-4 h-16 flex items-center justify-between">
-               <div className="flex items-center gap-2">
-                   <div className="bg-slate-800 text-white px-2 py-1 rounded text-xs font-bold uppercase tracking-widest border border-slate-700">{adminRole} Panel</div>
-                   {isLocked ? <div className="text-red-500 text-xs font-bold uppercase tracking-widest animate-pulse">• System Locked</div> : <div className="text-green-500 text-xs font-bold uppercase tracking-widest">• Voting Active</div>}
-                   {winnerConfig.isAnnounced && <div className="ml-2 bg-yellow-400 text-yellow-900 px-2 py-1 rounded text-xs font-bold uppercase tracking-widest border border-yellow-500 animate-pulse">Winners Live</div>}
-               </div>
-               <div className="flex items-center gap-4">
-                  {timeRemaining && <div className="hidden md:block bg-red-50 text-red-600 px-3 py-1 rounded border border-red-100 font-mono font-bold text-sm">T-Minus {timeRemaining}</div>}
-                  <button onClick={onLogout} className="text-slate-500 hover:text-slate-800 font-bold text-xs uppercase tracking-widest">Logout</button>
-               </div>
-           </div>
-           {/* Tabs */}
-           <div className="max-w-[1600px] mx-auto px-4 overflow-x-auto custom-scrollbar">
-               <div className="flex gap-6">
-                   {['results', 'candidates', 'students', 'teachers', 'passcodes', 'settings', 'announcement'].map(tab => {
-                       if (tab === 'results' && !canViewResults) return null;
-                       if (tab === 'settings' && !isSuperAdmin) return null;
-                       if (tab === 'announcement' && !isSuperAdmin) return null;
-                       if ((tab === 'students' || tab === 'teachers' || tab === 'passcodes') && !canViewSensitive) return null;
-                       if (tab === 'candidates' && !isSuperAdmin) return null; 
-                       return (
-                           <button key={tab} onClick={() => setActiveTab(tab as any)} className={`pb-3 border-b-2 font-bold text-xs uppercase tracking-widest whitespace-nowrap transition-colors ${activeTab === tab ? 'border-cyan-600 text-cyan-800' : 'border-transparent text-slate-400 hover:text-slate-600'}`}>
-                               {tab}
-                           </button>
-                       );
-                   })}
-               </div>
-           </div>
-       </div>
+    <div className="min-h-screen bg-slate-50 flex flex-col">
+      {/* Top Bar */}
+      <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <img
+              src="/src/assets/images/university_crest_1796904567328.jpg"
+              alt="TU Hmawbi"
+              referrerPolicy="no-referrer"
+              className="w-9 h-9 rounded-lg object-cover border border-slate-200 shrink-0"
+            />
+            <div className="min-w-0">
+              <h1 className="text-base font-bold text-slate-900 truncate">
+                Committee Admin Console
+              </h1>
+              <p className="text-xs text-slate-500 truncate">
+                {adminUsername} · {isLocked ? 'Voting Locked' : 'Voting Active'}
+              </p>
+            </div>
+          </div>
 
-       <div className="max-w-[1600px] mx-auto px-4 py-6">
-           {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={loadOverview}
+              className="min-h-[40px] px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Refresh</span>
+            </button>
+            <button
+              type="button"
+              onClick={onLogout}
+              className="min-h-[40px] px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Sign Out</span>
+            </button>
+          </div>
+        </div>
 
+        {/* Navigation Strip */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 overflow-x-auto border-t border-slate-100">
+          <nav className="flex items-center gap-1 py-1.5">
+            {navItems.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveTab(item.id)}
+                className={`min-h-[40px] px-3.5 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                  activeTab === item.id
+                    ? 'bg-slate-900 text-white'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                }`}
+              >
+                {item.icon}
+                <span>{item.label}</span>
+              </button>
+            ))}
+          </nav>
+        </div>
+      </header>
+
+      {/* Toast */}
+      {toast && (
+        <div
+          className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl border shadow-lg text-sm font-medium flex items-center gap-2 animate-fadeIn ${
+            toast.type === 'success'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+              : 'bg-red-50 border-red-200 text-red-900'
+          }`}
+        >
+          <span>{toast.msg}</span>
+          <button
+            type="button"
+            onClick={() => setToast(null)}
+            className="p-1 hover:opacity-70 cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+        {loading ? (
+          <div className="py-16 text-center text-sm text-slate-500">
+            Loading admin data...
+          </div>
+        ) : (
+          <>
             {/* RESULTS TAB */}
-            {activeTab === 'results' && canViewResults && (
-                <div className="animate-fadeIn">
-                    <div className="flex justify-between items-center mb-6">
-                         <h3 className="text-lg font-bold text-slate-800 uppercase tracking-widest">Real-time Overview</h3>
-                         <button onClick={loadResultsOnly} className="bg-slate-800 text-white p-2 rounded hover:bg-slate-700 transition-colors">
-                            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
-                         </button>
-                    </div>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-                        <div className="bg-white p-6 rounded-xl border shadow-sm"><p className="text-slate-400 text-[10px] font-bold uppercase">Total Votes</p><h3 className="text-3xl font-tech font-bold">{totalVotes}</h3></div>
-                        <div className="bg-white p-6 rounded-xl border shadow-sm"><p className="text-slate-400 text-[10px] font-bold uppercase">Turnout</p><h3 className="text-3xl font-tech font-bold">{totalStudentCount} <span className="text-sm text-slate-400 font-sans font-medium">registered</span></h3></div>
-                        <div className="bg-white p-6 rounded-xl border shadow-sm flex items-center justify-between"><div><p className="text-slate-400 text-[10px] font-bold uppercase">Status</p><h3 className="text-sm font-bold text-slate-700">{isLocked ? 'Locked' : 'Active'}</h3></div></div>
-                    </div>
-                    <div className="flex justify-end mb-4 bg-white p-2 rounded border w-fit ml-auto"><button onClick={() => setResultSort('votes')} className={`px-3 py-1 text-[10px] font-bold uppercase rounded ${resultSort === 'votes' ? 'bg-slate-800 text-white' : 'text-slate-500'}`}>Votes</button><button onClick={() => setResultSort('name')} className={`px-3 py-1 text-[10px] font-bold uppercase rounded ${resultSort === 'name' ? 'bg-slate-800 text-white' : 'text-slate-500'}`}>Name</button></div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">{renderGenderResults('Male')}{renderGenderResults('Female')}</div>
+            {activeTab === 'results' && (
+              <div className="space-y-6 animate-fadeIn">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div className="bg-white border border-slate-200 rounded-2xl p-4">
+                    <p className="text-xs text-slate-500">Total Votes Cast</p>
+                    <p className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">
+                      {totalVotes}
+                    </p>
+                  </div>
+                  <div className="bg-white border border-slate-200 rounded-2xl p-4">
+                    <p className="text-xs text-slate-500">Registered Students</p>
+                    <p className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">
+                      {students.length}
+                    </p>
+                  </div>
+                  <div className="bg-white border border-slate-200 rounded-2xl p-4">
+                    <p className="text-xs text-slate-500">Turnout Rate</p>
+                    <p className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">
+                      {students.length > 0
+                        ? `${((totalVotes / students.length) * 100).toFixed(1)}%`
+                        : '0.0%'}
+                    </p>
+                  </div>
+                  <div className="bg-white border border-slate-200 rounded-2xl p-4">
+                    <p className="text-xs text-slate-500">Bot Subscribers</p>
+                    <p className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">
+                      {telegramUsers.length}
+                    </p>
+                  </div>
                 </div>
-            )}
 
-            {/* CANDIDATES TAB */}
-            {activeTab === 'candidates' && isSuperAdmin && (
-                <div className="animate-fadeIn">
-                    <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm mb-8">
-                        <h3 className="text-sm font-bold text-slate-800 uppercase tracking-widest mb-4">Add New Candidate</h3>
-                        <form onSubmit={handleAddCandidate} className="grid grid-cols-1 md:grid-cols-6 gap-4 items-end">
-                            <div className="col-span-1 md:col-span-1">
-                                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1 block">No.</label>
-                                <input type="number" value={newCandNumber} onChange={e => setNewCandNumber(e.target.value)} className={inputClass} required placeholder="1" />
-                            </div>
-                            <div className="col-span-1 md:col-span-2">
-                                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1 block">Name</label>
-                                <input type="text" value={newCandName} onChange={e => setNewCandName(e.target.value)} className={inputClass} required placeholder="Candidate Name" />
-                            </div>
-                            <div className="col-span-1 md:col-span-1">
-                                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1 block">Gender</label>
-                                <select value={newCandGender} onChange={e => setNewCandGender(e.target.value as any)} className={selectClass}>
-                                    <option value="Male">Male</option>
-                                    <option value="Female">Female</option>
-                                </select>
-                            </div>
-                            <div className="col-span-1 md:col-span-1">
-                                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1 block">Major</label>
-                                <select value={newCandMajor} onChange={e => setNewCandMajor(e.target.value as any)} className={selectClass}>
-                                    {STUDENT_MAJORS.map(m => <option key={m} value={m}>{m}</option>)}
-                                </select>
-                            </div>
-                            <div className="col-span-1 md:col-span-1">
-                                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1 block">Image</label>
-                                <input type="file" accept="image/*" onChange={e => setNewCandImageFile(e.target.files?.[0] || null)} className="w-full text-xs" />
-                            </div>
-                            <div className="col-span-1 md:col-span-1">
-                                <button type="submit" disabled={isAddingCandidate} className="w-full bg-cyan-600 hover:bg-cyan-700 text-white py-2.5 rounded-lg font-bold text-xs uppercase tracking-widest shadow-md transition-colors">
-                                    {isAddingCandidate ? '...' : 'Add'}
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                    <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
-                        {candidates.map(c => (
-                            <div key={c.id} className="bg-white rounded-lg border border-slate-200 overflow-hidden relative group hover:shadow-lg transition-shadow">
-                                <div className="aspect-square relative">
-                                    <img src={c.image} alt={c.name} className="w-full h-full object-cover" />
-                                </div>
-                                <div className="p-3">
-                                    <h4 className="font-bold text-slate-800 text-sm truncate">#{c.candidateNumber} {c.name}</h4>
-                                    <p className="text-xs text-slate-500 uppercase font-bold">{c.major}</p>
-                                </div>
-                                <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                                    <button onClick={() => handleDeleteCandidate(c.id)} className="bg-red-500 text-white p-1.5 rounded shadow hover:bg-red-600">
-                                        <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                                    </button>
-                                </div>
-                            </div>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  {renderTallyPanel('Male')}
+                  {renderTallyPanel('Female')}
+                </div>
+
+                {/* Recent Vote Audit Table */}
+                <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+                  <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                    <h3 className="font-bold text-slate-900 text-base">
+                      Verified Voter Log (Telegram & Student Audit)
+                    </h3>
+                    <span className="text-xs text-slate-500 tabular-nums">
+                      {votes.length} records
+                    </span>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-sm">
+                      <thead className="bg-slate-50 border-b border-slate-200 text-xs text-slate-500">
+                        <tr>
+                          <th className="py-3 px-4 font-semibold">Student</th>
+                          <th className="py-3 px-4 font-semibold">Class</th>
+                          <th className="py-3 px-4 font-semibold">Telegram Name</th>
+                          <th className="py-3 px-4 font-semibold">Telegram ID</th>
+                          <th className="py-3 px-4 font-semibold text-right">Time</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {votes.slice(0, 50).map((v) => (
+                          <tr key={v.id} className="hover:bg-slate-50/70">
+                            <td className="py-3 px-4 font-medium text-slate-900 whitespace-nowrap">
+                              {v.studentName || v.voterId}
+                            </td>
+                            <td className="py-3 px-4 text-slate-600 whitespace-nowrap">
+                              {v.studentYear} · {v.studentMajor} · Roll{' '}
+                              {v.studentRollNumber}
+                            </td>
+                            <td className="py-3 px-4 text-slate-700 whitespace-nowrap">
+                              {v.telegramName || '—'}{' '}
+                              {v.telegramUsername ? `(${v.telegramUsername})` : ''}
+                            </td>
+                            <td className="py-3 px-4 font-mono text-xs text-slate-500 tabular-nums whitespace-nowrap">
+                              {v.telegramUserId || '—'}
+                            </td>
+                            <td className="py-3 px-4 text-right font-mono text-xs text-slate-500 tabular-nums whitespace-nowrap">
+                              {new Date(v.createdAt).toLocaleString()}
+                            </td>
+                          </tr>
                         ))}
-                    </div>
+                        {votes.length === 0 && (
+                          <tr>
+                            <td
+                              colSpan={5}
+                              className="py-8 text-center text-slate-400 text-sm"
+                            >
+                              No votes recorded yet.
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
+              </div>
             )}
 
-            {/* STUDENTS TAB */}
-            {activeTab === 'students' && canViewSensitive && (
-                <div className="animate-fadeIn">
-                    <div className="flex flex-col md:flex-row gap-4 mb-6 items-end">
-                        <div className="flex-1 grid grid-cols-1 md:grid-cols-4 gap-4 w-full">
-                            <input type="text" placeholder="Search Name/Roll..." value={studentSearch} onChange={e => setStudentSearch(e.target.value)} className={inputClass} />
-                            <select value={filterYear} onChange={e => setFilterYear(e.target.value)} className={selectClass}><option value="All">All Years</option>{Object.values(Year).filter(y => y !== Year.Staff).map(y => <option key={y} value={y}>{y}</option>)}</select>
-                            <select value={filterMajor} onChange={e => setFilterMajor(e.target.value)} className={selectClass}><option value="All">All Majors</option>{STUDENT_MAJORS.map(m => <option key={m} value={m}>{m}</option>)}</select>
-                            <select value={filterStatus} onChange={e => setFilterStatus(e.target.value as any)} className={selectClass}><option value="All">All Status</option><option value="Voted">Voted</option><option value="Pending">Pending</option></select>
-                        </div>
-                         {isSuperAdmin && (
-                            <div className="flex flex-col md:flex-row gap-2 w-full md:w-auto">
-                                <button onClick={() => setShowAddStudentForm(!showAddStudentForm)} className="bg-cyan-600 text-white px-4 py-2.5 rounded-lg font-bold text-xs uppercase tracking-widest hover:bg-cyan-700 transition-colors whitespace-nowrap shadow-md">
-                                    {showAddStudentForm ? 'Cancel Add' : 'Add Student'}
-                                </button>
-                                {selectedStudentIds.size > 0 && (
-                                    <button onClick={handleBulkDelete} className="bg-red-600 text-white px-4 py-2.5 rounded-lg font-bold text-xs uppercase tracking-widest hover:bg-red-700 transition-colors whitespace-nowrap shadow-md">
-                                        Delete ({selectedStudentIds.size})
-                                    </button>
-                                )}
-                                <button onClick={handleExportCSV} className="bg-slate-800 text-white px-4 py-2.5 rounded-lg font-bold text-xs uppercase tracking-widest hover:bg-slate-700 transition-colors whitespace-nowrap shadow-md">
-                                    Export CSV
-                                </button>
-                            </div>
-                        )}
+            {/* CANDIDATES TAB (King & Queen Selection Editing) */}
+            {activeTab === 'candidates' && (
+              <div className="space-y-6 animate-fadeIn">
+                <form
+                  onSubmit={handleAddCandidate}
+                  className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4"
+                >
+                  <h3 className="font-bold text-slate-900 text-base">
+                    Add King / Queen Candidate
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+                    <div>
+                      <label className="block text-xs font-medium text-slate-600 mb-1">
+                        No.
+                      </label>
+                      <input
+                        type="number"
+                        required
+                        value={newCandNumber}
+                        onChange={(e) => setNewCandNumber(e.target.value)}
+                        placeholder="1"
+                        className="w-full min-h-[42px] border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                      />
                     </div>
-                    
-                    {/* Add Student Form */}
-                    {showAddStudentForm && isSuperAdmin && (
-                        <div className="bg-white p-6 rounded-xl border border-cyan-200 shadow-sm mb-6 animate-fadeIn">
-                            <h3 className="text-sm font-bold text-slate-800 uppercase tracking-widest mb-4">Add New Student</h3>
-                            <form onSubmit={handleAddStudent} className="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
-                                <div className="col-span-1">
-                                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1 block">Year</label>
-                                    <select value={newStudentYear} onChange={e => setNewStudentYear(e.target.value as Year)} className={selectClass}>
-                                        {Object.values(Year).filter(y => y !== Year.Staff).map(y => <option key={y} value={y}>{y}</option>)}
-                                    </select>
-                                </div>
-                                <div className="col-span-1">
-                                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1 block">Major</label>
-                                    <select value={newStudentMajor} onChange={e => setNewStudentMajor(e.target.value as Major)} className={selectClass}>
-                                        {STUDENT_MAJORS.map(m => <option key={m} value={m}>{m}</option>)}
-                                    </select>
-                                </div>
-                                <div className="col-span-1">
-                                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1 block">Roll No.</label>
-                                    <input type="text" value={newStudentRoll} onChange={e => setNewStudentRoll(e.target.value)} className={inputClass} required placeholder="e.g. 1" />
-                                </div>
-                                <div className="col-span-1">
-                                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1 block">Name</label>
-                                    <input type="text" value={newStudentName} onChange={e => setNewStudentName(e.target.value)} className={inputClass} required placeholder="Student Name" />
-                                </div>
-                                <div className="col-span-1">
-                                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1 block">Passcode</label>
-                                    <input type="text" value={newStudentPasscode} onChange={e => setNewStudentPasscode(e.target.value)} className={inputClass} required placeholder="Code" />
-                                </div>
-                                <div className="col-span-1 md:col-span-5 flex justify-end">
-                                    <button type="submit" disabled={isAddingStudent} className="w-full md:w-auto bg-cyan-600 hover:bg-cyan-700 text-white px-6 py-2.5 rounded-lg font-bold text-xs uppercase tracking-widest shadow-md transition-colors">
-                                        {isAddingStudent ? 'Adding...' : 'Add Student'}
-                                    </button>
-                                </div>
-                            </form>
+                    <div className="lg:col-span-2">
+                      <label className="block text-xs font-medium text-slate-600 mb-1">
+                        Candidate Name
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={newCandName}
+                        onChange={(e) => setNewCandName(e.target.value)}
+                        placeholder="Full name"
+                        className="w-full min-h-[42px] border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-600 mb-1">
+                        Category
+                      </label>
+                      <select
+                        value={newCandGender}
+                        onChange={(e) =>
+                          setNewCandGender(e.target.value as 'Male' | 'Female')
+                        }
+                        className="w-full min-h-[42px] border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white"
+                      >
+                        <option value="Male">King (Male)</option>
+                        <option value="Female">Queen (Female)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-600 mb-1">
+                        Major
+                      </label>
+                      <select
+                        value={newCandMajor}
+                        onChange={(e) => setNewCandMajor(e.target.value as Major)}
+                        className="w-full min-h-[42px] border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white"
+                      >
+                        {STUDENT_MAJORS.map((m) => (
+                          <option key={m} value={m}>
+                            {m}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-600 mb-1">
+                        Photo
+                      </label>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) =>
+                          setNewCandImageFile(e.target.files?.[0] || null)
+                        }
+                        className="w-full text-xs text-slate-600"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex justify-end">
+                    <button
+                      type="submit"
+                      className="min-h-[42px] bg-slate-900 hover:bg-slate-800 text-white px-5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>Add Candidate</span>
+                    </button>
+                  </div>
+                </form>
+
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+                  {candidates.map((c) => (
+                    <div
+                      key={c.id}
+                      className="bg-white border border-slate-200 rounded-2xl overflow-hidden flex flex-col"
+                    >
+                      <div className="aspect-[3/4] bg-slate-100 relative">
+                        <img
+                          src={c.image}
+                          alt={c.name}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <div className="p-3.5 flex-1 flex flex-col justify-between gap-3">
+                        <div>
+                          <p className="text-xs text-amber-700 font-medium">
+                            {c.gender === 'Male' ? 'King' : 'Queen'} · No.{' '}
+                            {c.candidateNumber}
+                          </p>
+                          <h4 className="font-bold text-slate-900 text-sm truncate">
+                            {c.name}
+                          </h4>
+                          <p className="text-xs text-slate-500">{c.major}</p>
                         </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingCandidate(c);
+                              setEditCandImageFile(null);
+                            }}
+                            className="flex-1 min-h-[38px] border border-slate-200 hover:bg-slate-50 rounded-lg text-xs font-semibold text-slate-700 inline-flex items-center justify-center gap-1 cursor-pointer"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                            <span>Edit</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteCandidate(c.id)}
+                            className="min-h-[38px] px-2.5 border border-red-200 hover:bg-red-50 rounded-lg text-red-600 inline-flex items-center justify-center cursor-pointer"
+                            aria-label="Delete candidate"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* STUDENTS TAB (No Teachers, Full Student Editing) */}
+            {activeTab === 'students' && (
+              <div className="space-y-4 animate-fadeIn">
+                <div className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col lg:flex-row gap-3 lg:items-center justify-between">
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 flex-1">
+                    <input
+                      type="text"
+                      value={studentSearch}
+                      onChange={(e) => setStudentSearch(e.target.value)}
+                      placeholder="Search name, roll, Telegram..."
+                      className="min-h-[42px] border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                    />
+                    <select
+                      value={filterYear}
+                      onChange={(e) => setFilterYear(e.target.value)}
+                      className="min-h-[42px] border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white"
+                    >
+                      <option value="All">All Years</option>
+                      {STUDENT_YEARS.map((y) => (
+                        <option key={y} value={y}>
+                          {y}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      value={filterMajor}
+                      onChange={(e) => setFilterMajor(e.target.value)}
+                      className="min-h-[42px] border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white"
+                    >
+                      <option value="All">All Majors</option>
+                      {STUDENT_MAJORS.map((m) => (
+                        <option key={m} value={m}>
+                          {m}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      value={filterStatus}
+                      onChange={(e) =>
+                        setFilterStatus(e.target.value as 'All' | 'Voted' | 'Pending')
+                      }
+                      className="min-h-[42px] border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white"
+                    >
+                      <option value="All">All Status</option>
+                      <option value="Voted">Voted</option>
+                      <option value="Pending">Pending</option>
+                    </select>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setShowAddStudent((v) => !v)}
+                      className="min-h-[42px] px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>{showAddStudent ? 'Close Form' : 'Add Student'}</span>
+                    </button>
+                    {selectedStudentIds.size > 0 && (
+                      <button
+                        type="button"
+                        onClick={handleBulkDeleteStudents}
+                        className="min-h-[42px] px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold cursor-pointer"
+                      >
+                        Delete ({selectedStudentIds.size})
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={exportStudentsCSV}
+                      className="min-h-[42px] px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+                    >
+                      Export CSV
+                    </button>
+                  </div>
+                </div>
+
+                {showAddStudent && (
+                  <form
+                    onSubmit={handleAddStudent}
+                    className="bg-white border border-slate-200 rounded-2xl p-5 grid grid-cols-1 sm:grid-cols-5 gap-3 items-end"
+                  >
+                    <div>
+                      <label className="block text-xs font-medium text-slate-600 mb-1">
+                        Year
+                      </label>
+                      <select
+                        value={newStuYear}
+                        onChange={(e) => setNewStuYear(e.target.value as Year)}
+                        className="w-full min-h-[42px] border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white"
+                      >
+                        {STUDENT_YEARS.map((y) => (
+                          <option key={y} value={y}>
+                            {y}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-600 mb-1">
+                        Major
+                      </label>
+                      <select
+                        value={newStuMajor}
+                        onChange={(e) => setNewStuMajor(e.target.value as Major)}
+                        className="w-full min-h-[42px] border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white"
+                      >
+                        {STUDENT_MAJORS.map((m) => (
+                          <option key={m} value={m}>
+                            {m}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-600 mb-1">
+                        Roll No.
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={newStuRoll}
+                        onChange={(e) => setNewStuRoll(e.target.value)}
+                        placeholder="e.g. 1"
+                        className="w-full min-h-[42px] border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-600 mb-1">
+                        Name
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={newStuName}
+                        onChange={(e) => setNewStuName(e.target.value)}
+                        placeholder="Student Name"
+                        className="w-full min-h-[42px] border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      className="min-h-[42px] bg-slate-900 hover:bg-slate-800 text-white rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer"
+                    >
+                      Save Student
+                    </button>
+                  </form>
+                )}
+
+                <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+                  <div className="px-4 py-3 border-b border-slate-100 text-xs text-slate-500 flex items-center justify-between">
+                    <span>Showing {filteredStudents.length} students</span>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-sm">
+                      <thead className="bg-slate-50 border-b border-slate-200 text-xs text-slate-500">
+                        <tr>
+                          <th className="py-3 px-4 w-10">
+                            <input
+                              type="checkbox"
+                              checked={
+                                filteredStudents.length > 0 &&
+                                filteredStudents.every((s) => selectedStudentIds.has(s.id))
+                              }
+                              onChange={() => {
+                                const allSelected = filteredStudents.every((s) =>
+                                  selectedStudentIds.has(s.id)
+                                );
+                                if (allSelected) {
+                                  setSelectedStudentIds(new Set());
+                                } else {
+                                  setSelectedStudentIds(
+                                    new Set(filteredStudents.map((s) => s.id))
+                                  );
+                                }
+                              }}
+                            />
+                          </th>
+                          <th className="py-3 px-4 font-semibold">Name</th>
+                          <th className="py-3 px-4 font-semibold">Year & Major</th>
+                          <th className="py-3 px-4 font-semibold">Roll</th>
+                          <th className="py-3 px-4 font-semibold">Telegram Account</th>
+                          <th className="py-3 px-4 font-semibold">Status</th>
+                          <th className="py-3 px-4 font-semibold text-right">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {filteredStudents.slice(0, 100).map((s) => (
+                          <tr key={s.id} className="hover:bg-slate-50/70">
+                            <td className="py-3 px-4">
+                              <input
+                                type="checkbox"
+                                checked={selectedStudentIds.has(s.id)}
+                                onChange={() => {
+                                  const next = new Set(selectedStudentIds);
+                                  if (next.has(s.id)) next.delete(s.id);
+                                  else next.add(s.id);
+                                  setSelectedStudentIds(next);
+                                }}
+                              />
+                            </td>
+                            <td className="py-3 px-4 font-medium text-slate-900 whitespace-nowrap">
+                              {s.name}
+                            </td>
+                            <td className="py-3 px-4 text-slate-600 whitespace-nowrap">
+                              {s.year} · {s.major}
+                            </td>
+                            <td className="py-3 px-4 font-mono text-xs text-slate-700 tabular-nums">
+                              {s.rollNumber}
+                            </td>
+                            <td className="py-3 px-4 text-xs text-slate-600 whitespace-nowrap">
+                              {s.telegramUserId ? (
+                                <span>
+                                  {s.telegramName}{' '}
+                                  {s.telegramUsername ? `(${s.telegramUsername})` : ''} ·{' '}
+                                  <span className="font-mono">{s.telegramUserId}</span>
+                                </span>
+                              ) : (
+                                <span className="text-slate-400">—</span>
+                              )}
+                            </td>
+                            <td className="py-3 px-4 whitespace-nowrap">
+                              <span
+                                className={`text-xs font-semibold ${
+                                  s.hasVoted ? 'text-emerald-700' : 'text-amber-700'
+                                }`}
+                              >
+                                {s.hasVoted ? 'Voted' : 'Pending'}
+                              </span>
+                            </td>
+                            <td className="py-3 px-4 text-right whitespace-nowrap">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setEditingStudent({ ...s, unlinkTelegram: false })
+                                }
+                                className="min-h-[34px] px-3 rounded-lg border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700 inline-flex items-center gap-1 cursor-pointer"
+                              >
+                                <Edit3 className="w-3.5 h-3.5" />
+                                <span>Edit</span>
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* PASSCODES TAB (Single Passcode Per Major) */}
+            {activeTab === 'passcodes' && (
+              <div className="space-y-4 animate-fadeIn">
+                <div className="bg-white border border-slate-200 rounded-2xl p-5">
+                  <h3 className="font-bold text-slate-900 text-base">
+                    Major Passcodes (1 Passcode per Major)
+                  </h3>
+                  <p className="text-sm text-slate-500 mt-1">
+                    Each Major shares a single passcode across all student years.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {STUDENT_MAJORS.map((m) => {
+                    const code = majorPasscodes[m] || DEFAULT_MAJOR_PASSCODES[m];
+                    const isEditing = editingPasscodeMajor === m;
+
+                    return (
+                      <div
+                        key={m}
+                        className="bg-white border border-slate-200 rounded-2xl p-5 flex flex-col justify-between gap-4"
+                      >
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <p className="text-xs text-slate-500">Engineering Major</p>
+                            <h4 className="text-lg font-bold text-slate-900">{m}</h4>
+                          </div>
+                          {!isEditing && (
+                            <span className="font-mono text-base font-bold text-slate-900 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200">
+                              {code}
+                            </span>
+                          )}
+                        </div>
+
+                        {isEditing ? (
+                          <div className="flex gap-2">
+                            <input
+                              type="text"
+                              value={editingPasscodeValue}
+                              onChange={(e) => setEditingPasscodeValue(e.target.value)}
+                              className="flex-1 min-h-[40px] border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono"
+                              placeholder="New passcode"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => handleSavePasscode(m)}
+                              className="min-h-[40px] px-3 bg-slate-900 text-white rounded-xl text-xs font-semibold cursor-pointer"
+                            >
+                              <Check className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingPasscodeMajor(null)}
+                              className="min-h-[40px] px-3 border border-slate-200 rounded-xl text-xs font-semibold text-slate-600 cursor-pointer"
+                            >
+                              <X className="w-4 h-4" />
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingPasscodeMajor(m);
+                              setEditingPasscodeValue(code);
+                            }}
+                            className="w-full min-h-[40px] border border-slate-200 hover:bg-slate-50 rounded-xl text-xs font-semibold text-slate-700 cursor-pointer"
+                          >
+                            Change {m} Passcode
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* BOT MESSAGES & BROADCAST TAB */}
+            {activeTab === 'bot' && (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 animate-fadeIn">
+                {/* Automated Bot Messages Editor */}
+                <form
+                  onSubmit={handleSaveBotConfig}
+                  className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4"
+                >
+                  <div>
+                    <h3 className="font-bold text-slate-900 text-base">
+                      Telegram Bot Automated Messages
+                    </h3>
+                    <p className="text-xs text-slate-500 mt-1">
+                      Customize messages sent by the Telegram Bot and shown in the Web App.
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      /start Welcome Message
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={botConfig.welcomeMessage}
+                      onChange={(e) =>
+                        setBotConfig({ ...botConfig, welcomeMessage: e.target.value })
+                      }
+                      className="w-full border border-slate-300 rounded-xl p-3 text-sm"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Web App Launch Button Label
+                    </label>
+                    <input
+                      type="text"
+                      value={botConfig.openAppButtonText}
+                      onChange={(e) =>
+                        setBotConfig({ ...botConfig, openAppButtonText: e.target.value })
+                      }
+                      className="w-full min-h-[42px] border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Vote Confirmation Receipt DM
+                    </label>
+                    <p className="text-[11px] text-slate-400 mb-1">
+                      Placeholders: {'{name}'}, {'{year}'}, {'{major}'}, {'{roll}'},{' '}
+                      {'{king}'}, {'{queen}'}
+                    </p>
+                    <textarea
+                      rows={4}
+                      value={botConfig.voteConfirmationMessage}
+                      onChange={(e) =>
+                        setBotConfig({
+                          ...botConfig,
+                          voteConfirmationMessage: e.target.value,
+                        })
+                      }
+                      className="w-full border border-slate-300 rounded-xl p-3 text-sm"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Already-Voted Warning Message
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={botConfig.alreadyVotedMessage}
+                      onChange={(e) =>
+                        setBotConfig({
+                          ...botConfig,
+                          alreadyVotedMessage: e.target.value,
+                        })
+                      }
+                      className="w-full border border-slate-300 rounded-xl p-3 text-sm"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Welcome Screen Rules Text
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={botConfig.rulesNotice}
+                      onChange={(e) =>
+                        setBotConfig({ ...botConfig, rulesNotice: e.target.value })
+                      }
+                      className="w-full border border-slate-300 rounded-xl p-3 text-sm"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full min-h-[44px] bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-sm font-semibold cursor-pointer"
+                  >
+                    Save Bot Messages
+                  </button>
+                </form>
+
+                {/* Broadcast & Webhook Controls */}
+                <div className="space-y-6">
+                  <form
+                    onSubmit={handleSendBroadcast}
+                    className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4"
+                  >
+                    <div className="flex items-center justify-between">
+                      <h3 className="font-bold text-slate-900 text-base">
+                        Send Message via Bot
+                      </h3>
+                      <span
+                        className={`text-xs font-semibold ${
+                          botConfigured ? 'text-emerald-700' : 'text-amber-700'
+                        }`}
+                      >
+                        {botConfigured ? 'Bot Token Active' : 'Bot Token Missing'}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setBroadcastTarget('all')}
+                        className={`min-h-[40px] rounded-xl text-xs font-semibold border cursor-pointer ${
+                          broadcastTarget === 'all'
+                            ? 'bg-slate-900 text-white border-slate-900'
+                            : 'bg-white text-slate-700 border-slate-200'
+                        }`}
+                      >
+                        All Bot Users ({telegramUsers.length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setBroadcastTarget('custom')}
+                        className={`min-h-[40px] rounded-xl text-xs font-semibold border cursor-pointer ${
+                          broadcastTarget === 'custom'
+                            ? 'bg-slate-900 text-white border-slate-900'
+                            : 'bg-white text-slate-700 border-slate-200'
+                        }`}
+                      >
+                        Specific Chat / Channel
+                      </button>
+                    </div>
+
+                    {broadcastTarget === 'custom' && (
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          Chat ID or @channelusername
+                        </label>
+                        <input
+                          type="text"
+                          value={broadcastChatId}
+                          onChange={(e) => setBroadcastChatId(e.target.value)}
+                          placeholder="e.g. @tuhmawbi_channel or 123456789"
+                          className="w-full min-h-[42px] border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                        />
+                      </div>
                     )}
 
-                    <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-                        <div className="p-4 bg-slate-50 border-b border-slate-200 flex justify-between items-center">
-                            <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">Found: {displayedStudents.length} Students</span>
-                        </div>
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-left">
-                                <thead className="bg-slate-50 border-b"><tr className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
-                                    <th className="p-4 w-10"><input type="checkbox" checked={allDisplayedSelected} onChange={() => toggleSelectAll(displayedStudents.map(s => s.id))} /></th>
-                                    <th className="p-4">Name</th><th className="p-4">Roll No</th><th className="p-4">Class</th><th className="p-4">Passcode</th><th className="p-4">Status</th><th className="p-4 text-right">Actions</th>
-                                </tr></thead>
-                                <tbody className="divide-y divide-slate-100">
-                                    {displayedStudents.slice(0, 100).map(s => (
-                                        <tr key={s.id} className={`hover:bg-slate-50 transition-colors ${selectedStudentIds.has(s.id) ? 'bg-cyan-50' : ''}`}>
-                                            <td className="p-4"><input type="checkbox" checked={selectedStudentIds.has(s.id)} onChange={() => toggleStudentSelection(s.id)} /></td>
-                                            <td className="p-4 font-bold text-sm text-slate-700 whitespace-nowrap">{s.name}</td>
-                                            <td className="p-4 text-sm font-mono text-slate-500 whitespace-nowrap">{s.roll_number}</td>
-                                            <td className="p-4 text-xs font-bold uppercase text-slate-500 whitespace-nowrap">{s.year} - {s.major}</td>
-                                            <td className="p-4"><span className="bg-slate-100 px-2 py-1 rounded text-xs font-mono border border-slate-200">{s.passcode}</span></td>
-                                            <td className="p-4"><span className={`text-[10px] font-bold uppercase px-2 py-1 rounded ${s.has_voted ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'}`}>{s.has_voted ? 'Voted' : 'Pending'}</span></td>
-                                            <td className="p-4 text-right flex justify-end gap-2">
-                                                {isSuperAdmin && (
-                                                    <>
-                                                        <button onClick={() => handleStudentStatusChange(s.id, !s.has_voted)} className="text-cyan-600 hover:text-cyan-800 text-[10px] font-bold uppercase border border-cyan-200 px-2 py-1 rounded hover:bg-cyan-50 whitespace-nowrap">Toggle</button>
-                                                        <button onClick={() => handleDeleteStudent(s.id)} className="text-red-500 hover:text-red-700 p-1 rounded hover:bg-red-50" title="Delete Student">
-                                                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                                                        </button>
-                                                    </>
-                                                )}
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                        {displayedStudents.length > 100 && <div className="p-4 text-center text-xs text-slate-400 font-bold uppercase bg-slate-50 border-t">Showing top 100 results</div>}
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Message Content
+                      </label>
+                      <textarea
+                        rows={4}
+                        required
+                        value={broadcastMessage}
+                        onChange={(e) => setBroadcastMessage(e.target.value)}
+                        placeholder="Type announcement to send from the Telegram bot..."
+                        className="w-full border border-slate-300 rounded-xl p-3 text-sm"
+                      />
                     </div>
+
+                    <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={broadcastIncludeBtn}
+                        onChange={(e) => setBroadcastIncludeBtn(e.target.checked)}
+                      />
+                      <span>Attach "{botConfig.openAppButtonText}" Web App button</span>
+                    </label>
+
+                    <button
+                      type="submit"
+                      className="w-full min-h-[44px] bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      <Send className="w-4 h-4" />
+                      <span>Send Bot Message</span>
+                    </button>
+                  </form>
+
+                  {/* Webhook Setup */}
+                  <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-3">
+                    <h3 className="font-bold text-slate-900 text-base">
+                      Telegram Bot Webhook Setup
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      Connect your bot webhook so `/start` opens this Web App directly inside Telegram. Set <span className="font-mono">TELEGRAM_BOT_TOKEN</span> in Secrets first.
+                    </p>
+                    <input
+                      type="url"
+                      value={webhookBaseUrl}
+                      onChange={(e) => setWebhookBaseUrl(e.target.value)}
+                      placeholder="https://your-app-url"
+                      className="w-full min-h-[42px] border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleSetWebhook}
+                      className="w-full min-h-[42px] border border-slate-300 hover:bg-slate-50 text-slate-800 rounded-xl text-xs font-semibold cursor-pointer"
+                    >
+                      Register Webhook & Menu Button
+                    </button>
+                  </div>
                 </div>
-            )}
-            
-            {/* TEACHERS TAB */}
-             {activeTab === 'teachers' && canViewSensitive && (
-                <div className="animate-fadeIn">
-                    <div className="flex flex-col md:flex-row gap-4 mb-4 items-end">
-                        <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-4 w-full">
-                            <input type="text" placeholder="Search Teachers..." value={teacherSearch} onChange={e => setTeacherSearch(e.target.value)} className={inputClass} />
-                            <select value={teacherFilterMajor} onChange={e => setTeacherFilterMajor(e.target.value)} className={selectClass}>
-                                <option value="All">All Departments</option>
-                                {Object.values(Major).map(m => <option key={m} value={m}>{m}</option>)}
-                            </select>
-                            <select value={teacherFilterStatus} onChange={e => setTeacherFilterStatus(e.target.value as any)} className={selectClass}>
-                                <option value="All">All Status</option>
-                                <option value="Voted">Voted</option>
-                                <option value="Pending">Pending</option>
-                            </select>
-                        </div>
-                         {isSuperAdmin && (
-                            <div className="flex gap-2">
-                                <button onClick={() => setShowAddTeacherForm(!showAddTeacherForm)} className="bg-cyan-600 text-white px-4 py-2.5 rounded-lg font-bold text-xs uppercase tracking-widest hover:bg-cyan-700 transition-colors whitespace-nowrap shadow-md">
-                                    {showAddTeacherForm ? 'Cancel Add' : 'Add Teacher'}
-                                </button>
-                                <button onClick={handleExportTeachersCSV} className="bg-slate-800 text-white px-4 py-2.5 rounded-lg font-bold text-xs uppercase tracking-widest hover:bg-slate-700 transition-colors whitespace-nowrap shadow-md">
-                                    Export CSV
-                                </button>
-                            </div>
-                        )}
-                    </div>
-                    
-                    {/* Add Teacher Form */}
-                    {showAddTeacherForm && isSuperAdmin && (
-                        <div className="bg-white p-6 rounded-xl border border-cyan-200 shadow-sm mb-6 animate-fadeIn">
-                            <h3 className="text-sm font-bold text-slate-800 uppercase tracking-widest mb-4">Add New Teacher</h3>
-                            <form onSubmit={handleAddTeacher} className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
-                                <div className="col-span-1">
-                                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1 block">Department</label>
-                                    <select value={newTeacherMajor} onChange={e => setNewTeacherMajor(e.target.value as Major)} className={selectClass}>
-                                        {Object.values(Major).map(m => <option key={m} value={m}>{m}</option>)}
-                                    </select>
-                                </div>
-                                <div className="col-span-1">
-                                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1 block">Name</label>
-                                    <input type="text" value={newTeacherName} onChange={e => setNewTeacherName(e.target.value)} className={inputClass} required placeholder="Teacher Name" />
-                                </div>
-                                <div className="col-span-1">
-                                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1 block">Passcode</label>
-                                    <input type="text" value={newTeacherPasscode} onChange={e => setNewTeacherPasscode(e.target.value)} className={inputClass} required placeholder="Code" />
-                                </div>
-                                <div className="col-span-1 md:col-span-3 flex justify-end">
-                                    <button type="submit" disabled={isAddingTeacher} className="w-full md:w-auto bg-cyan-600 hover:bg-cyan-700 text-white px-6 py-2.5 rounded-lg font-bold text-xs uppercase tracking-widest shadow-md transition-colors">
-                                        {isAddingTeacher ? 'Adding...' : 'Add Teacher'}
-                                    </button>
-                                </div>
-                            </form>
-                        </div>
-                    )}
-                    
-                    <div className="bg-white rounded-xl border shadow-sm overflow-hidden">
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-left">
-                                <thead className="bg-slate-50 border-b"><tr className="text-[10px] font-bold text-slate-500 uppercase"><th className="p-4">Name</th><th className="p-4">Department</th><th className="p-4">Passcode</th><th className="p-4">Status</th></tr></thead>
-                                <tbody className="divide-y">
-                                    {getFilteredTeachers().map(s => (
-                                        <tr key={s.id} className="hover:bg-slate-50">
-                                            <td className="p-4 font-bold text-sm text-slate-700 whitespace-nowrap">{s.name}</td>
-                                            <td className="p-4 text-xs font-bold uppercase text-slate-500 whitespace-nowrap">{s.major}</td>
-                                            <td className="p-4"><span className="bg-slate-100 px-2 py-1 rounded text-xs font-mono">{s.passcode}</span></td>
-                                            <td className="p-4"><span className={`text-[10px] font-bold uppercase px-2 py-1 rounded ${s.has_voted ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'}`}>{s.has_voted ? 'Voted' : 'Pending'}</span></td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
+              </div>
             )}
 
-            {/* PASSCODES TAB */}
-             {activeTab === 'passcodes' && canViewSensitive && (
-                 <div className="animate-fadeIn">
-                     <div className="flex gap-4 mb-4 items-center flex-wrap">
-                         <select value={passcodeFilterYear} onChange={e => setPasscodeFilterYear(e.target.value)} className={selectClass}><option value="All">All Years</option>{Object.values(Year).map(y => <option key={y} value={y}>{y}</option>)}</select>
-                         <select value={passcodeFilterMajor} onChange={e => setPasscodeFilterMajor(e.target.value)} className={selectClass}><option value="All">All Majors</option>{Object.values(Major).map(m => <option key={m} value={m}>{m}</option>)}</select>
-                         {isSuperAdmin && (
-                            <button onClick={handleExportPasscodesCSV} className="bg-slate-800 text-white px-6 py-2.5 rounded-lg font-bold text-xs uppercase tracking-widest hover:bg-slate-700 transition-colors whitespace-nowrap shadow-md ml-auto">
-                                Export CSV
-                            </button>
-                        )}
-                     </div>
-                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                         {Object.values(Year).map(y => {
-                             const majors = y === Year.Staff ? Object.values(Major) : STUDENT_MAJORS;
-                             return majors.filter(m => {
-                                 const yearMatch = passcodeFilterYear === 'All' || y === passcodeFilterYear;
-                                 const majorMatch = passcodeFilterMajor === 'All' || m === passcodeFilterMajor;
-                                 return yearMatch && majorMatch;
-                             }).map(m => {
-                                 const code = getClassPasscode(y, m);
-                                 return (
-                                     <div key={`${y}-${m}`} className="bg-white p-4 rounded-lg border border-slate-200 shadow-sm flex justify-between items-center hover:shadow-md transition-shadow">
-                                         <div><p className="text-xs font-bold text-slate-400 uppercase tracking-widest">{y}</p><p className="text-sm font-bold text-slate-700 uppercase">{m}</p></div>
-                                         <div className="flex items-center gap-2">
-                                            <div className="font-mono bg-slate-100 text-slate-800 font-bold px-3 py-1 rounded text-sm border border-slate-200">{code}</div>
-                                            {isSuperAdmin && (
-                                                <button onClick={() => handleUpdatePasscode(y, m)} className="text-[10px] bg-cyan-100 text-cyan-600 px-2 py-1 rounded font-bold uppercase hover:bg-cyan-200">
-                                                    Edit
-                                                </button>
-                                            )}
-                                         </div>
-                                     </div>
-                                 );
-                             });
-                         }).flat()}
-                     </div>
-                 </div>
-             )}
-
-            {/* SETTINGS (SuperAdmin Only) */}
-            {activeTab === 'settings' && isSuperAdmin && (
-                <div className="max-w-3xl mx-auto space-y-8 animate-fadeIn">
-                    <div className="bg-white p-8 rounded-xl border border-slate-200 shadow-sm">
-                        <h3 className="text-lg font-tech text-slate-800 mb-6 uppercase tracking-widest border-b pb-2">Event Timing</h3>
-                        <div className="flex flex-col gap-6">
-                            <div className="flex flex-col md:flex-row gap-4">
-                                <input type="datetime-local" value={editingEventTime} onChange={e => setEditingEventTime(e.target.value)} className={inputClass} />
-                                <button onClick={handleUpdateEventTime} disabled={isUpdatingTime} className="bg-cyan-600 text-white px-6 py-2.5 rounded-lg font-bold text-xs uppercase hover:bg-cyan-700 transition-colors">Update Time</button>
-                            </div>
-                            <div className="flex flex-col md:flex-row gap-4">
-                                <button onClick={handleSetTimeNow} disabled={isUpdatingTime} className="flex-1 bg-green-500 text-white px-6 py-4 rounded-lg font-bold text-xs uppercase shadow-lg shadow-green-200 hover:bg-green-600 transition-colors">Start Voting Now</button>
-                                <button onClick={handleLockVoting} disabled={isUpdatingTime} className="flex-1 bg-red-500 text-white px-6 py-4 rounded-lg font-bold text-xs uppercase shadow-lg shadow-red-200 hover:bg-red-600 transition-colors">Lock Voting</button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="bg-red-50 p-8 rounded-xl border border-red-200 shadow-sm">
-                        <h3 className="text-lg font-tech text-red-800 mb-4 uppercase tracking-widest border-b border-red-200 pb-2">Danger Zone</h3>
-                        <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-                            <p className="text-xs text-red-600 font-bold uppercase">Resetting votes will clear all vote counts and allow students to vote again. This action is irreversible.</p>
-                            <button onClick={handleResetVotes} disabled={isResetting} className="w-full md:w-auto bg-red-600 text-white px-6 py-3 rounded-lg font-bold text-xs uppercase shadow-lg shadow-red-200 hover:bg-red-700 transition-colors">
-                                {isResetting ? 'Processing...' : 'Reset All Votes'}
-                            </button>
-                        </div>
-                    </div>
+            {/* WINNER ANNOUNCEMENT TAB */}
+            {activeTab === 'announcement' && (
+              <div className="max-w-3xl mx-auto bg-white border border-slate-200 rounded-2xl p-6 space-y-6 animate-fadeIn">
+                <div>
+                  <h3 className="font-bold text-slate-900 text-lg">
+                    King & Queen Winner Announcement
+                  </h3>
+                  <p className="text-sm text-slate-500 mt-1">
+                    Select the final King & Queen winners to reveal on the app.
+                  </p>
                 </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  <div className="space-y-3">
+                    <label className="block text-xs font-semibold text-slate-700">
+                      Select King
+                    </label>
+                    <select
+                      value={selectedKingId}
+                      onChange={(e) => setSelectedKingId(e.target.value)}
+                      className="w-full min-h-[44px] border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white"
+                    >
+                      <option value="">-- Choose King --</option>
+                      {candidates
+                        .filter((c) => c.gender === 'Male')
+                        .map((c) => (
+                          <option key={c.id} value={c.id}>
+                            #{c.candidateNumber} {c.name} ({c.major})
+                          </option>
+                        ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-3">
+                    <label className="block text-xs font-semibold text-slate-700">
+                      Select Queen
+                    </label>
+                    <select
+                      value={selectedQueenId}
+                      onChange={(e) => setSelectedQueenId(e.target.value)}
+                      className="w-full min-h-[44px] border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white"
+                    >
+                      <option value="">-- Choose Queen --</option>
+                      {candidates
+                        .filter((c) => c.gender === 'Female')
+                        .map((c) => (
+                          <option key={c.id} value={c.id}>
+                            #{c.candidateNumber} {c.name} ({c.major})
+                          </option>
+                        ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-3 pt-2 border-t border-slate-100">
+                  {!winnerConfig.isAnnounced ? (
+                    <button
+                      type="button"
+                      onClick={() => handleSaveWinners(true)}
+                      className="flex-1 min-h-[48px] bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-sm font-semibold cursor-pointer"
+                    >
+                      Announce Winners & Reveal Page
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => handleSaveWinners(false)}
+                      className="flex-1 min-h-[48px] border border-slate-300 hover:bg-slate-50 text-slate-800 rounded-xl text-sm font-semibold cursor-pointer"
+                    >
+                      Hide Winner Reveal & Re-open Voting
+                    </button>
+                  )}
+                </div>
+              </div>
             )}
 
-            {/* ANNOUNCEMENT (SuperAdmin Only) */}
-            {activeTab === 'announcement' && isSuperAdmin && (
-                <div className="max-w-4xl mx-auto animate-fadeIn">
-                     <div className="bg-white p-8 rounded-xl border border-slate-200 shadow-sm mb-6">
-                        <h3 className="text-lg font-tech text-slate-800 mb-6 uppercase tracking-widest border-b pb-2">Winner Selection</h3>
-                        
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
-                            {/* King Selector */}
-                            <div className="space-y-4">
-                                <h4 className="text-cyan-600 font-bold uppercase tracking-widest">Select King</h4>
-                                <select value={selectedKingId} onChange={(e) => setSelectedKingId(e.target.value)} className={selectClass}>
-                                    <option value="">-- Choose King --</option>
-                                    {candidates.filter(c => c.gender === 'Male').map(c => (
-                                        <option key={c.id} value={c.id}>#{c.candidateNumber} {c.name} ({c.major})</option>
-                                    ))}
-                                </select>
-                                {selectedKingId && (
-                                    <div className="aspect-[3/4] bg-slate-100 rounded-lg overflow-hidden border border-slate-200">
-                                        <img src={candidates.find(c => c.id === selectedKingId)?.image} className="w-full h-full object-cover" />
-                                    </div>
-                                )}
-                            </div>
-
-                            {/* Queen Selector */}
-                            <div className="space-y-4">
-                                <h4 className="text-pink-600 font-bold uppercase tracking-widest">Select Queen</h4>
-                                <select value={selectedQueenId} onChange={(e) => setSelectedQueenId(e.target.value)} className={selectClass}>
-                                    <option value="">-- Choose Queen --</option>
-                                    {candidates.filter(c => c.gender === 'Female').map(c => (
-                                        <option key={c.id} value={c.id}>#{c.candidateNumber} {c.name} ({c.major})</option>
-                                    ))}
-                                </select>
-                                {selectedQueenId && (
-                                    <div className="aspect-[3/4] bg-slate-100 rounded-lg overflow-hidden border border-slate-200">
-                                        <img src={candidates.find(c => c.id === selectedQueenId)?.image} className="w-full h-full object-cover" />
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-
-                        <div className="flex gap-4 border-t pt-6">
-                            {!winnerConfig.isAnnounced ? (
-                                <button 
-                                    onClick={() => handleToggleAnnouncement(true)} 
-                                    disabled={isPublishingWinner}
-                                    className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-tech text-xl uppercase py-4 rounded-xl shadow-lg transition-all"
-                                >
-                                    {isPublishingWinner ? 'Publishing...' : 'Announce Winners & Lock App'}
-                                </button>
-                            ) : (
-                                <button 
-                                    onClick={() => handleToggleAnnouncement(false)} 
-                                    disabled={isPublishingWinner}
-                                    className="w-full bg-slate-700 hover:bg-slate-600 text-white font-tech text-xl uppercase py-4 rounded-xl shadow-lg transition-all"
-                                >
-                                    {isPublishingWinner ? 'Updating...' : 'Hide Announcement & Unlock App'}
-                                </button>
-                            )}
-                        </div>
-                     </div>
+            {/* SETTINGS TAB */}
+            {activeTab === 'settings' && (
+              <div className="max-w-2xl mx-auto space-y-6 animate-fadeIn">
+                <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+                  <h3 className="font-bold text-slate-900 text-base">
+                    Voting Schedule & Lock
+                  </h3>
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    <input
+                      type="datetime-local"
+                      value={editingEventTime}
+                      onChange={(e) => setEditingEventTime(e.target.value)}
+                      className="flex-1 min-h-[44px] border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        editingEventTime &&
+                        handleUpdateTiming(new Date(editingEventTime).toISOString())
+                      }
+                      className="min-h-[44px] px-5 bg-slate-900 text-white rounded-xl text-xs font-semibold cursor-pointer"
+                    >
+                      Save Time
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => handleUpdateTiming(new Date().toISOString())}
+                      className="min-h-[44px] bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold cursor-pointer"
+                    >
+                      Unlock & Start Now
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleUpdateTiming(
+                          new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString()
+                        )
+                      }
+                      className="min-h-[44px] bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-semibold cursor-pointer"
+                    >
+                      Lock Voting
+                    </button>
+                  </div>
                 </div>
+
+                <div className="bg-red-50 border border-red-200 rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <h3 className="font-bold text-red-900 text-base">Reset All Votes</h3>
+                    <p className="text-xs text-red-700 mt-1">
+                      Clears all vote tallies, student voted flags, and Telegram voter locks.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleResetVotes}
+                    className="min-h-[44px] px-5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-semibold shrink-0 cursor-pointer"
+                  >
+                    Reset Votes
+                  </button>
+                </div>
+              </div>
             )}
-       </div>
+          </>
+        )}
+      </main>
+
+      {/* Edit Candidate Modal */}
+      {editingCandidate && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <form
+            onSubmit={handleSaveEditCandidate}
+            className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="font-bold text-slate-900 text-lg">Edit Candidate</h3>
+              <button
+                type="button"
+                onClick={() => setEditingCandidate(null)}
+                className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">
+                  No.
+                </label>
+                <input
+                  type="number"
+                  required
+                  value={editingCandidate.candidateNumber}
+                  onChange={(e) =>
+                    setEditingCandidate({
+                      ...editingCandidate,
+                      candidateNumber: parseInt(e.target.value, 10) || 0,
+                    })
+                  }
+                  className="w-full min-h-[42px] border border-slate-300 rounded-xl px-3 text-sm"
+                />
+              </div>
+              <div className="col-span-2">
+                <label className="block text-xs font-medium text-slate-600 mb-1">
+                  Name
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editingCandidate.name}
+                  onChange={(e) =>
+                    setEditingCandidate({ ...editingCandidate, name: e.target.value })
+                  }
+                  className="w-full min-h-[42px] border border-slate-300 rounded-xl px-3 text-sm"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">
+                  Category
+                </label>
+                <select
+                  value={editingCandidate.gender}
+                  onChange={(e) =>
+                    setEditingCandidate({
+                      ...editingCandidate,
+                      gender: e.target.value as 'Male' | 'Female',
+                    })
+                  }
+                  className="w-full min-h-[42px] border border-slate-300 rounded-xl px-3 text-sm bg-white"
+                >
+                  <option value="Male">King (Male)</option>
+                  <option value="Female">Queen (Female)</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">
+                  Major
+                </label>
+                <select
+                  value={editingCandidate.major}
+                  onChange={(e) =>
+                    setEditingCandidate({ ...editingCandidate, major: e.target.value })
+                  }
+                  className="w-full min-h-[42px] border border-slate-300 rounded-xl px-3 text-sm bg-white"
+                >
+                  {STUDENT_MAJORS.map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">
+                Replace Photo (Optional)
+              </label>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => setEditCandImageFile(e.target.files?.[0] || null)}
+                className="w-full text-xs text-slate-600"
+              />
+            </div>
+            <div className="flex gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setEditingCandidate(null)}
+                className="flex-1 min-h-[44px] border border-slate-200 rounded-xl text-sm font-semibold text-slate-700 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="flex-1 min-h-[44px] bg-slate-900 text-white rounded-xl text-sm font-semibold cursor-pointer"
+              >
+                Save Changes
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Edit Student Modal */}
+      {editingStudent && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <form
+            onSubmit={handleSaveEditStudent}
+            className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="font-bold text-slate-900 text-lg">Edit Student</h3>
+              <button
+                type="button"
+                onClick={() => setEditingStudent(null)}
+                className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">
+                Name
+              </label>
+              <input
+                type="text"
+                required
+                value={editingStudent.name}
+                onChange={(e) =>
+                  setEditingStudent({ ...editingStudent, name: e.target.value })
+                }
+                className="w-full min-h-[42px] border border-slate-300 rounded-xl px-3 text-sm"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">
+                  Year
+                </label>
+                <select
+                  value={editingStudent.year}
+                  onChange={(e) =>
+                    setEditingStudent({ ...editingStudent, year: e.target.value })
+                  }
+                  className="w-full min-h-[42px] border border-slate-300 rounded-xl px-3 text-sm bg-white"
+                >
+                  {STUDENT_YEARS.map((y) => (
+                    <option key={y} value={y}>
+                      {y}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">
+                  Major
+                </label>
+                <select
+                  value={editingStudent.major}
+                  onChange={(e) =>
+                    setEditingStudent({ ...editingStudent, major: e.target.value })
+                  }
+                  className="w-full min-h-[42px] border border-slate-300 rounded-xl px-3 text-sm bg-white"
+                >
+                  {STUDENT_MAJORS.map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">
+                Roll Number
+              </label>
+              <input
+                type="text"
+                required
+                value={editingStudent.rollNumber}
+                onChange={(e) =>
+                  setEditingStudent({ ...editingStudent, rollNumber: e.target.value })
+                }
+                className="w-full min-h-[42px] border border-slate-300 rounded-xl px-3 text-sm"
+              />
+            </div>
+            <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={editingStudent.hasVoted}
+                onChange={(e) =>
+                  setEditingStudent({
+                    ...editingStudent,
+                    hasVoted: e.target.checked,
+                    unlinkTelegram: !e.target.checked,
+                  })
+                }
+              />
+              <span>Has Voted (uncheck to reset vote & unlink Telegram ID)</span>
+            </label>
+            <div className="flex gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setEditingStudent(null)}
+                className="flex-1 min-h-[44px] border border-slate-200 rounded-xl text-sm font-semibold text-slate-700 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="flex-1 min-h-[44px] bg-slate-900 text-white rounded-xl text-sm font-semibold cursor-pointer"
+              >
+                Save Student
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 };

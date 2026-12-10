@@ -1,5 +1,5 @@
-
-import React from 'react';
+import React, { useState } from 'react';
+import { Check, User } from 'lucide-react';
 import { Candidate } from '../types';
 
 interface CandidateCardProps {
@@ -9,86 +9,75 @@ interface CandidateCardProps {
   onSelect: (id: string) => void;
 }
 
-const CandidateCard: React.FC<CandidateCardProps> = ({ 
-  candidate, 
-  isSelected, 
-  isDisabled, 
-  onSelect
+const CandidateCard: React.FC<CandidateCardProps> = ({
+  candidate,
+  isSelected,
+  isDisabled,
+  onSelect,
 }) => {
+  const [imgError, setImgError] = useState(false);
   const isMale = candidate.gender === 'Male';
-  const themeColor = isMale ? 'cyan' : 'pink';
 
   return (
-    <div 
+    <button
+      type="button"
+      disabled={isDisabled}
       onClick={() => !isDisabled && onSelect(candidate.id)}
-      className={`
-        relative group cursor-pointer transition-all duration-300 touch-manipulation select-none
-        ${isDisabled 
-          ? 'opacity-40 grayscale pointer-events-none' 
-          : 'hover:-translate-y-1'
-        }
-      `}
+      className={`text-left w-full group relative rounded-2xl overflow-hidden bg-white transition-all duration-150 touch-manipulation cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 ${
+        isDisabled ? 'opacity-50 cursor-not-allowed' : 'active:scale-[0.98]'
+      } ${
+        isSelected
+          ? 'ring-2 ring-amber-600 shadow-md'
+          : 'border border-slate-200 hover:border-slate-300 shadow-sm'
+      }`}
     >
-      <div className={`
-        relative overflow-hidden bg-white rounded-xl transition-all duration-300
-        ${isSelected 
-          ? `ring-4 ring-${themeColor}-500 shadow-xl shadow-${themeColor}-100 transform scale-[0.98]` 
-          : `border border-slate-200 hover:border-${themeColor}-300 hover:shadow-lg`
-        }
-      `}>
-        
-        {/* Selection Marker */}
-        <div className={`
-            absolute top-3 right-3 z-20 w-8 h-8 rounded-full flex items-center justify-center font-bold text-lg shadow-md transition-all duration-300
-            ${isSelected 
-                ? `${isMale ? 'bg-cyan-500' : 'bg-pink-500'} text-white opacity-100 scale-100` 
-                : 'bg-white/50 text-transparent opacity-0 scale-50'
-            }
-        `}>
-             ✓
-        </div>
+      {/* Selection Checkmark */}
+      <div
+        className={`absolute top-3 right-3 z-20 w-8 h-8 rounded-full flex items-center justify-center transition-all duration-150 ${
+          isSelected
+            ? 'bg-amber-600 text-white shadow-md scale-100'
+            : 'bg-slate-900/40 text-white/0 border border-white/50 scale-90'
+        }`}
+      >
+        <Check className="w-4 h-4 stroke-[3]" />
+      </div>
 
-        <div className="relative aspect-[3/4]">
-          <img 
-            src={candidate.image} 
-            alt={candidate.name} 
+      <div className="relative aspect-[3/4] bg-slate-100">
+        {!imgError && candidate.image ? (
+          <img
+            src={candidate.image}
+            alt={`${candidate.name} - ${candidate.major}`}
+            referrerPolicy="no-referrer"
             loading="lazy"
-            decoding="async"
-            className={`w-full h-full object-cover transition-all duration-500 ${isSelected ? 'saturate-125' : 'grayscale-[0.1] group-hover:grayscale-0'}`}
+            onError={() => setImgError(true)}
+            className="w-full h-full object-cover"
           />
-          
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-900/90 via-slate-900/20 to-transparent flex flex-col justify-end p-3">
-            <div>
-              <h3 className="text-sm md:text-lg font-bold text-white font-tech uppercase tracking-wide leading-tight mb-1 drop-shadow-md">
-                 <span className="opacity-80 text-xs md:text-sm mr-1">#{candidate.candidateNumber}</span>
-                 {candidate.name}
-              </h3>
-              <div className="flex items-center gap-2">
-                <p className={`${isMale ? 'text-cyan-300' : 'text-pink-300'} font-bold text-[10px] md:text-xs uppercase tracking-widest drop-shadow-sm`}>
-                    {candidate.major}
-                </p>
-              </div>
-            </div>
-          </div>
-          
-          {/* Subtle Hover Overlay */}
-          {!isSelected && !isDisabled && (
-            <div className={`absolute inset-0 bg-${themeColor}-500/0 group-hover:bg-${themeColor}-500/10 transition-colors duration-300`}></div>
-          )}
-          
-          {/* Selected Overlay */}
-          {isSelected && (
-              <div className={`absolute inset-0 bg-${themeColor}-500/20 mix-blend-overlay transition-colors`}></div>
-          )}
-        </div>
-
-        {isSelected && (
-          <div className={`${isMale ? 'bg-cyan-600' : 'bg-pink-600'} text-white text-center text-xs font-bold py-2 font-tech uppercase tracking-widest`}>
-            SELECTED
+        ) : (
+          <div className="w-full h-full flex flex-col items-center justify-center bg-slate-100 text-slate-400 p-4 text-center">
+            <User className="w-10 h-10 mb-2" />
+            <span className="text-xs font-medium text-slate-500">
+              #{candidate.candidateNumber} {candidate.name}
+            </span>
           </div>
         )}
+
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-900/25 to-transparent flex flex-col justify-end p-3.5">
+          <div className="text-xs font-medium text-amber-300 mb-0.5 tabular-nums">
+            {isMale ? 'King' : 'Queen'} · No. {candidate.candidateNumber}
+          </div>
+          <h3 className="text-sm sm:text-base font-bold text-white leading-snug truncate">
+            {candidate.name}
+          </h3>
+          <p className="text-xs text-slate-200 truncate">{candidate.major}</p>
+        </div>
       </div>
-    </div>
+
+      {isSelected && (
+        <div className="bg-amber-600 text-white text-center text-xs font-semibold py-2 tracking-wide">
+          Selected as {isMale ? 'King' : 'Queen'}
+        </div>
+      )}
+    </button>
   );
 };
 

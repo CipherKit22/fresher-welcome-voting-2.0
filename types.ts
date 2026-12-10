@@ -1,4 +1,3 @@
-
 export enum Year {
   Y1 = "1st year",
   Y2 = "2nd year",
@@ -8,8 +7,7 @@ export enum Year {
   Y5 = "5th year",
   Y6 = "6th year",
   Master1 = "Master 1st Year",
-  Master2 = "Master 2nd Year",
-  Staff = "Teacher"
+  Master2 = "Master 2nd Year"
 }
 
 export enum Major {
@@ -19,38 +17,41 @@ export enum Major {
   EC = "EC",
   CEIT = "CEIT",
   Mech = "Mech",
-  MC = "MC",
-  Myanmar = "Myanmar",
-  English = "English",
-  Math = "Engineering Mathematics",
-  Chem = "Engineering Chemistry",
-  Phys = "Engineering Physics"
+  MC = "MC"
 }
 
 export enum AdminRole {
   SuperAdmin = "SuperAdmin",
-  Admin = "Admin",
-  Volunteer = "Volunteer",
-  God = "God"
+  Admin = "Admin"
+}
+
+export interface TelegramUserInfo {
+  telegramUserId: string;
+  telegramUsername: string;
+  telegramName: string;
+  isTelegramWebApp: boolean;
 }
 
 export interface StudentInfo {
-  id?: string; // Database UUID
-  name?: string;
-  type?: 'Student' | 'Teacher' | 'Guest';
+  id: string;
+  name: string;
   year: Year | string;
   major: Major | string;
   rollNumber: string;
-  hasVoted?: boolean;
+  hasVoted: boolean;
   passcode?: string;
+  telegramUserId?: string | null;
+  telegramUsername?: string | null;
+  telegramName?: string | null;
+  votedAt?: string | null;
 }
 
 export interface Candidate {
   id: string;
   name: string;
   candidateNumber: number;
-  major: Major;
-  year?: string; 
+  major: Major | string;
+  year?: string;
   gender: 'Male' | 'Female';
   image: string;
 }
@@ -60,15 +61,39 @@ export interface Votes {
   female: string | null;
 }
 
-export enum VotingRole {
-  King = "King",
-  Queen = "Queen",
-  Prince = "Prince",
-  Princess = "Princess"
+export interface WinnerConfig {
+  isAnnounced: boolean;
+  kingId: string | null;
+  queenId: string | null;
 }
 
-export interface ChatMessage {
-  role: 'user' | 'model';
-  text: string;
-  isError?: boolean;
+export interface BotConfig {
+  welcomeMessage: string;
+  openAppButtonText: string;
+  voteConfirmationMessage: string;
+  alreadyVotedMessage: string;
+  rulesNotice: string;
+}
+
+export interface TelegramBotUser {
+  telegramUserId: string;
+  telegramUsername: string;
+  telegramName: string;
+  lastSeenAt: string;
+  hasVoted: boolean;
+}
+
+export interface VoteRecord {
+  id: string;
+  voterId: string;
+  kingId: string | null;
+  queenId: string | null;
+  telegramUserId: string | null;
+  telegramUsername: string | null;
+  telegramName: string | null;
+  studentName?: string;
+  studentYear?: string;
+  studentMajor?: string;
+  studentRollNumber?: string;
+  createdAt: string;
 }

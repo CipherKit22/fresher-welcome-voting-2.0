@@ -1,204 +1,216 @@
-
-import React, { useState, useEffect } from 'react';
-import Login from './components/Login';
+import React, { useEffect, useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
+import WelcomeScreen from './components/WelcomeScreen';
 import Ballot from './components/Ballot';
-import VotingAssistant from './components/VotingAssistant';
+import IdentityWizard from './components/IdentityWizard';
+import VoteReceipt from './components/VoteReceipt';
 import AdminLogin from './components/AdminLogin';
 import AdminDashboard from './components/AdminDashboard';
 import WinnerReveal from './components/WinnerReveal';
-import { StudentInfo, Votes, AdminRole } from './types';
-import { submitVote, fetchWinnerConfig, WinnerConfig } from './services/supabaseService';
+import {
+  AdminRole,
+  Candidate,
+  TelegramUserInfo,
+  Votes,
+  WinnerConfig,
+} from './types';
+import { DEFAULT_BOT_CONFIG } from './constants';
+import {
+  fetchPublicBootstrap,
+  initTelegramSession,
+  SubmitVoteReceipt,
+} from './services/apiService';
+import { getTelegramContext } from './src/utils/telegram';
 
-type AppView = 'student-login' | 'student-voting' | 'student-voted' | 'admin-login' | 'admin-dashboard' | 'winner-reveal';
+type AppView =
+  | 'welcome'
+  | 'ballot'
+  | 'verify'
+  | 'receipt'
+  | 'winner-reveal'
+  | 'admin-login'
+  | 'admin-dashboard';
 
 const App: React.FC = () => {
-  const [view, setView] = useState<AppView>('student-login');
-  const [currentStudent, setCurrentStudent] = useState<StudentInfo | null>(null);
-  const [adminRole, setAdminRole] = useState<AdminRole>(AdminRole.Admin);
-  const [isPageLoading, setIsPageLoading] = useState(false);
-  const [showReminder, setShowReminder] = useState(true);
-  
-  // Winner Config State
-  const [winnerConfig, setWinnerConfig] = useState<WinnerConfig>({ isAnnounced: false, kingId: null, queenId: null });
+  const [view, setView] = useState<AppView>('welcome');
+  const [loading, setLoading] = useState(true);
 
-  // Initial Checks
-  useEffect(() => {
-    // Check for saved admin session
-    const savedRole = localStorage.getItem('adminRole');
-    if (savedRole) {
-      setAdminRole(savedRole as AdminRole);
-      setView('admin-dashboard');
-      setShowReminder(false); // No reminder for admin
-    } else {
-        checkWinnerStatus();
+  const [candidates, setCandidates] = useState<Candidate[]>([]);
+  const [eventStartTime, setEventStartTime] = useState<string>('');
+  const [rulesNotice, setRulesNotice] = useState<string>(DEFAULT_BOT_CONFIG.rulesNotice);
+  const [winnerConfig, setWinnerConfig] = useState<WinnerConfig>({
+    isAnnounced: false,
+    kingId: null,
+    queenId: null,
+  });
+
+  const [telegramUser, setTelegramUser] = useState<TelegramUserInfo>(
+    () => getTelegramContext().telegramUser
+  );
+  const [selectedVotes, setSelectedVotes] = useState<Votes>({
+    male: null,
+    female: null,
+  });
+  const [receipt, setReceipt] = useState<SubmitVoteReceipt | null>(null);
+
+  const [adminSession, setAdminSession] = useState<{
+    token: string;
+    role: AdminRole;
+    username: string;
+  } | null>(null);
+
+  const loadBootstrap = async () => {
+    try {
+      const data = await fetchPublicBootstrap();
+      setCandidates(data.candidates);
+      setEventStartTime(data.eventStartTime);
+      setWinnerConfig(data.winnerConfig);
+      if (data.rulesNotice) setRulesNotice(data.rulesNotice);
+
+      if (data.winnerConfig.isAnnounced) {
+        setView((prev) =>
+          prev === 'admin-login' || prev === 'admin-dashboard' ? prev : 'winner-reveal'
+        );
+      } else {
+        setView((prev) => (prev === 'winner-reveal' ? 'welcome' : prev));
+      }
+    } catch {
+      // Keep current state on transient network errors
+    } finally {
+      setLoading(false);
     }
+  };
 
-    // Polling for winner announcement
-    const interval = setInterval(checkWinnerStatus, 5000);
+  useEffect(() => {
+    loadBootstrap();
+    initTelegramSession()
+      .then((res) => {
+        if (res.telegramUser) {
+          setTelegramUser(res.telegramUser);
+        }
+      })
+      .catch(() => {});
+
+    const interval = setInterval(loadBootstrap, 8000);
     return () => clearInterval(interval);
   }, []);
 
-  const checkWinnerStatus = async () => {
-      // Don't override if user is already in admin flow
-      const savedRole = localStorage.getItem('adminRole');
-      if (savedRole) return;
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center text-sm text-slate-500">
+        Loading TU Hmawbi Voting App...
+      </div>
+    );
+  }
 
-      const config = await fetchWinnerConfig();
-      setWinnerConfig(config);
-      
-      // If announced and user is not admin, force reveal page
-      if (config.isAnnounced) {
-          setView(prev => (prev === 'admin-login' || prev === 'admin-dashboard') ? prev : 'winner-reveal');
-      } else {
-          // If announcement turned off, revert to login if currently on reveal
-          setView(prev => prev === 'winner-reveal' ? 'student-login' : prev);
-      }
-  };
+  if (view === 'admin-dashboard' && adminSession) {
+    return (
+      <AdminDashboard
+        adminToken={adminSession.token}
+        adminRole={adminSession.role}
+        adminUsername={adminSession.username}
+        onLogout={() => {
+          setAdminSession(null);
+          setView(winnerConfig.isAnnounced ? 'winner-reveal' : 'welcome');
+        }}
+      />
+    );
+  }
 
-  const changeView = (newView: AppView) => {
-    setIsPageLoading(true);
-    setTimeout(() => {
-      setView(newView);
-      setIsPageLoading(false);
-    }, 500);
-  };
+  if (view === 'admin-login') {
+    return (
+      <AdminLogin
+        onLoginSuccess={(session) => {
+          setAdminSession(session);
+          setView('admin-dashboard');
+        }}
+        onBack={() =>
+          setView(winnerConfig.isAnnounced ? 'winner-reveal' : 'welcome')
+        }
+      />
+    );
+  }
 
-  const handleLogin = (student: StudentInfo) => {
-    setCurrentStudent(student);
-    if (student.hasVoted) {
-      changeView('student-voted');
-    } else {
-      changeView('student-voting');
-    }
-  };
+  if (view === 'winner-reveal') {
+    return (
+      <WinnerReveal
+        candidates={candidates}
+        kingId={winnerConfig.kingId}
+        queenId={winnerConfig.queenId}
+        onAdminLogin={() => setView('admin-login')}
+      />
+    );
+  }
 
-  const handleGuestLogin = () => {
-    const guestUser: StudentInfo = { name: "Guest", type: 'Guest', year: "Guest", major: "Guest", rollNumber: "0", hasVoted: false };
-    setCurrentStudent(guestUser);
-    changeView('student-voting');
-  };
-
-  const handleSubmitVotes = async (votes: Votes) => {
-    if (!currentStudent || !currentStudent.id) return;
-    try {
-      await submitVote(currentStudent.id, votes);
-      changeView('student-voted');
-    } catch (e) {
-      alert("Error submitting vote. Please try again.");
-    }
-  };
-
-  const handleLogout = () => {
-    setCurrentStudent(null);
-    changeView('student-login');
-  };
-
-  const handleAdminLogout = () => {
-    localStorage.removeItem('adminRole');
-    changeView('student-login');
-    setShowReminder(true);
-    // Re-check winner status immediately to potentially show reveal page
-    checkWinnerStatus();
-  };
-
-  const handleAdminLoginSuccess = (role: AdminRole) => {
-    setAdminRole(role);
-    localStorage.setItem('adminRole', role);
-    changeView('admin-dashboard');
-    setShowReminder(false);
-  };
-
-  const showHeader = view !== 'student-login' && view !== 'admin-login' && view !== 'winner-reveal';
+  if (view === 'welcome') {
+    return (
+      <WelcomeScreen
+        telegramUser={telegramUser}
+        rulesNotice={rulesNotice}
+        onStartVoting={() => setView('ballot')}
+        onAdminClick={() => setView('admin-login')}
+      />
+    );
+  }
 
   return (
-    <div className="min-h-screen text-slate-800 overflow-hidden relative">
-      
-      {/* Reminder Modal */}
-      {showReminder && view !== 'admin-dashboard' && view !== 'admin-login' && view !== 'winner-reveal' && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-slate-900/80 backdrop-blur-sm animate-fadeIn">
-            <div className="bg-white max-w-lg w-full rounded-2xl p-8 shadow-2xl relative overflow-hidden border border-slate-200">
-                <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-cyan-500 to-blue-600"></div>
-                <div className="text-center mb-6">
-                    <div className="w-16 h-16 bg-cyan-100 rounded-full flex items-center justify-center mx-auto mb-4 text-cyan-600">
-                        <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                    </div>
-                    <h2 className="text-xl font-tech font-bold uppercase tracking-widest text-slate-800">Voting Rules</h2>
-                </div>
-                <p className="text-slate-600 text-center leading-relaxed font-medium mb-8 whitespace-pre-line">
-                    ပါမောက္ခချုပ်ဆရာမကြီးနှင့် ဒုတိယပါမောက္ခချုပ်ဆရာမကြီးပါဝင်သော ဒိုင်အဖွဲ့၏ အမှတ်ပေးရွေးချယ်မှု 50%
-                    <br/><br/>
-                    မှတ်ချက်။  ။ voting resultများကို ကော်မတီအဖွဲဝင် ၇ ဦးက မျှတစွာဆောင်ရွက်သွားပါမည်ဖြစ်ပါသည်။
-                </p>
-                <button 
-                  onClick={() => setShowReminder(false)}
-                  className="w-full bg-slate-800 text-white font-bold py-3 rounded-xl uppercase tracking-widest text-sm hover:bg-slate-700 transition-colors shadow-lg"
-                >
-                   Got it
-                </button>
-            </div>
+    <div className="min-h-screen bg-slate-50 flex flex-col">
+      {/* Compact Top Bar */}
+      <header className="bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30">
+        <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-4">
+          <button
+            type="button"
+            onClick={() => {
+              if (view === 'verify') setView('ballot');
+              else setView('welcome');
+            }}
+            className="min-h-[40px] inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>{view === 'verify' ? 'Candidates' : 'Welcome'}</span>
+          </button>
+
+          <span className="font-bold text-sm text-slate-900 truncate">
+            TU Hmawbi · King & Queen
+          </span>
+
+          <span className="text-xs text-slate-500 truncate max-w-[120px] shrink-0">
+            {telegramUser.telegramUsername || telegramUser.telegramName}
+          </span>
         </div>
-      )}
+      </header>
 
-      {/* Global Page Loader */}
-      {isPageLoading && (
-        <div className="cyber-loader-container">
-          <div className="cyber-spinner"></div>
-          <p className="mt-4 font-tech text-slate-600 uppercase tracking-widest animate-pulse">Initializing System...</p>
-        </div>
-      )}
+      <main className="flex-1">
+        {view === 'ballot' && (
+          <Ballot
+            candidates={candidates}
+            eventStartTime={eventStartTime}
+            initialVotes={selectedVotes}
+            onProceedToVerify={(votes) => {
+              setSelectedVotes(votes);
+              setView('verify');
+            }}
+          />
+        )}
 
-      {/* Background */}
-      <div className="fixed inset-0 z-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-0 left-1/4 w-72 h-72 bg-purple-300 rounded-full mix-blend-multiply filter blur-xl opacity-30 animate-blob"></div>
-        <div className="absolute top-0 right-1/4 w-72 h-72 bg-cyan-300 rounded-full mix-blend-multiply filter blur-xl opacity-30 animate-blob animation-delay-2000"></div>
-      </div>
+        {view === 'verify' && (
+          <IdentityWizard
+            votes={selectedVotes}
+            candidates={candidates}
+            telegramUser={telegramUser}
+            onBackToBallot={() => setView('ballot')}
+            onVoteSuccess={(r) => {
+              setReceipt(r);
+              setSelectedVotes({ male: null, female: null });
+              setView('receipt');
+            }}
+          />
+        )}
 
-      {showHeader && (
-        <header className="relative z-10 border-b border-slate-200 bg-white/80 backdrop-blur-md sticky top-0">
-          <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
-            <div className="flex items-center gap-3 cursor-pointer" onClick={() => changeView('student-login')}>
-              <img src="https://hbtu.edu.mm/img/Hmawbi-logo.png" alt="Logo" className="h-10 w-auto object-contain"/>
-              <div className="flex flex-col">
-                <span className="font-tech text-lg font-bold tracking-widest text-slate-800 uppercase">TU HMAWBI</span>
-                <span className="text-[10px] tracking-[0.2em] text-slate-500 font-bold uppercase">Freshers Welcome</span>
-              </div>
-            </div>
-            
-            {currentStudent && view === 'student-voting' && (
-              <div className="flex items-center gap-4">
-                <div className="text-right hidden sm:block">
-                  <div className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">{currentStudent.type}</div>
-                  <div className="text-sm font-bold text-slate-700 uppercase tracking-wider">{currentStudent.name}</div>
-                </div>
-                <button onClick={handleLogout} className="text-xs bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-600 px-4 py-2 rounded border border-slate-200 transition-colors uppercase tracking-widest font-bold">Log Out</button>
-              </div>
-            )}
-          </div>
-        </header>
-      )}
-
-      <main className={`relative z-10 flex flex-col items-center justify-center p-4 ${showHeader ? 'min-h-[calc(100vh-64px)]' : 'min-h-screen'}`}>
-        {view === 'winner-reveal' && <WinnerReveal kingId={winnerConfig.kingId} queenId={winnerConfig.queenId} onAdminLogin={() => changeView('admin-login')} />}
-        {view === 'student-login' && <Login onLogin={handleLogin} onAdminClick={() => changeView('admin-login')} onGuestClick={handleGuestLogin} />}
-        {view === 'admin-login' && <AdminLogin onLoginSuccess={handleAdminLoginSuccess} onBack={() => {
-            if (winnerConfig.isAnnounced) changeView('winner-reveal');
-            else changeView('student-login');
-        }} />}
-        {view === 'admin-dashboard' && <AdminDashboard adminRole={adminRole} onLogout={handleAdminLogout} />}
-        {view === 'student-voting' && <Ballot onSubmit={handleSubmitVotes} isGuest={currentStudent?.type === 'Guest'} onLoginRequest={handleLogout} />}
-        {view === 'student-voted' && (
-          <div className="text-center animate-fadeIn max-w-lg w-full glass-panel p-10 rounded-xl shadow-2xl relative overflow-hidden border-t-4 border-green-500">
-            <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6 shadow-inner">
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-10 w-10 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
-            </div>
-            <h2 className="text-3xl font-tech text-slate-800 mb-2 uppercase tracking-widest">Votes Cast</h2>
-            <p className="text-slate-500 text-sm mb-8 leading-relaxed font-medium uppercase tracking-wide">Your selections have been recorded securely.<br/>Thank you for participating.</p>
-            <button onClick={handleLogout} className="bg-slate-800 text-white font-tech text-xs tracking-widest uppercase py-3 px-8 rounded hover:bg-slate-700 transition-colors shadow-lg">Return to Login</button>
-          </div>
+        {view === 'receipt' && receipt && (
+          <VoteReceipt receipt={receipt} onBackHome={() => setView('welcome')} />
         )}
       </main>
-
-      {(view === 'student-login' || view === 'student-voting') && <VotingAssistant />}
     </div>
   );
 };
