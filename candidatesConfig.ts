@@ -7,14 +7,14 @@ export interface CodeCandidate {
   gender: 'Male' | 'Female';
   /**
    * Place King & Queen images inside /public/images/
-   * Kings: 1_king.jpg, 2_king.jpg, 3_king.jpg, 4_king.jpg
-   * Queens: 1_queen.jpg, 2_queen.jpg, 3_queen.jpg, 4_queen.jpg
+   * Kings: 1_king.jpg .. 7_king.jpg
+   * Queens: 1_queen.jpg .. 7_queen.jpg
    */
   image: string;
 }
 
 export const CODE_CANDIDATES: CodeCandidate[] = [
-  // --- KING CANDIDATES (Male) ---
+  // --- KING CANDIDATES (Male 1..7) ---
   {
     id: 'king-1',
     name: 'Kyaw Zin Htet',
@@ -51,8 +51,35 @@ export const CODE_CANDIDATES: CodeCandidate[] = [
     gender: 'Male',
     image: '/images/4_king.jpg',
   },
+  {
+    id: 'king-5',
+    name: 'Thura Aung',
+    candidateNumber: 5,
+    major: 'CEIT',
+    year: '1st year',
+    gender: 'Male',
+    image: '/images/5_king.jpg',
+  },
+  {
+    id: 'king-6',
+    name: 'Zay Yar Min',
+    candidateNumber: 6,
+    major: 'CEIT',
+    year: '1st year',
+    gender: 'Male',
+    image: '/images/6_king.jpg',
+  },
+  {
+    id: 'king-7',
+    name: 'Phyo Wai Yan',
+    candidateNumber: 7,
+    major: 'CEIT',
+    year: '1st year',
+    gender: 'Male',
+    image: '/images/7_king.jpg',
+  },
 
-  // --- QUEEN CANDIDATES (Female) ---
+  // --- QUEEN CANDIDATES (Female 1..7) ---
   {
     id: 'queen-1',
     name: 'Su Myat Noe',
@@ -88,5 +115,32 @@ export const CODE_CANDIDATES: CodeCandidate[] = [
     year: '1st year',
     gender: 'Female',
     image: '/images/4_queen.jpg',
+  },
+  {
+    id: 'queen-5',
+    name: 'Hsu Myat Htet',
+    candidateNumber: 5,
+    major: 'CEIT',
+    year: '1st year',
+    gender: 'Female',
+    image: '/images/5_queen.jpg',
+  },
+  {
+    id: 'queen-6',
+    name: 'Khin Yadanar Oo',
+    candidateNumber: 6,
+    major: 'CEIT',
+    year: '1st year',
+    gender: 'Female',
+    image: '/images/6_queen.jpg',
+  },
+  {
+    id: 'queen-7',
+    name: 'May Myat Thu',
+    candidateNumber: 7,
+    major: 'CEIT',
+    year: '1st year',
+    gender: 'Female',
+    image: '/images/7_queen.jpg',
   },
 ];
