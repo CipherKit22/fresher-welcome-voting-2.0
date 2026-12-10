@@ -98,6 +98,11 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [botConfig, setBotConfig] = useState<BotConfig>(DEFAULT_BOT_CONFIG);
   const [telegramUsers, setTelegramUsers] = useState<TelegramBotUser[]>([]);
   const [botConfigured, setBotConfigured] = useState(false);
+  const [webhookInfo, setWebhookInfo] = useState<{
+    url: string;
+    pendingUpdateCount: number;
+    lastErrorMessage?: string;
+  } | null>(null);
 
   // Student filters & forms
   const [studentSearch, setStudentSearch] = useState('');
@@ -158,6 +163,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
       setBotConfig(data.botConfig);
       setTelegramUsers(data.telegramUsers);
       setBotConfigured(data.botConfigured);
+      setWebhookInfo(data.webhookInfo || null);
 
       if (data.eventStartTime) {
         const d = new Date(data.eventStartTime);
@@ -290,7 +296,12 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
     try {
       const res = await adminSetTelegramWebhook(adminToken, webhookBaseUrl);
       if (res.result?.ok) {
-        showToast('Telegram Webhook, Commands & Menu Button updated');
+        await loadOverview();
+        const syncedNote =
+          res.syncedUsersCount && res.syncedUsersCount > 0
+            ? ` & synced ${res.syncedUsersCount} user(s)`
+            : '';
+        showToast(`Telegram Webhook, Commands & Menu Button updated${syncedNote}`);
       } else {
         showToast(res.result?.description || 'Webhook failed', 'error');
       }
@@ -1252,9 +1263,33 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   </form>
 
                   <div className="bg-white/95 border border-sky-200/80 rounded-3xl p-5 sm:p-6 space-y-3">
-                    <h3 className="font-bold text-slate-900 text-base">
-                      Telegram Bot Webhook & Menu Setup
-                    </h3>
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="font-bold text-slate-900 text-base">
+                        Telegram Bot Webhook & Menu Setup
+                      </h3>
+                      <span
+                        className={`text-xs font-semibold ${
+                          webhookInfo?.url ? 'text-emerald-700' : 'text-amber-700'
+                        }`}
+                      >
+                        {webhookInfo?.url ? 'Webhook Active' : 'Not Registered'}
+                      </span>
+                    </div>
+                    {webhookInfo && !webhookInfo.url && (
+                      <div className="rounded-2xl bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-900">
+                        Webhook is not registered yet, so Telegram is not forwarding <span className="font-mono">/start</span> messages to your server. Click the button below to connect it.
+                      </div>
+                    )}
+                    {webhookInfo?.url && (
+                      <p className="text-[11px] text-slate-500 font-mono break-all">
+                        Current: {webhookInfo.url}
+                      </p>
+                    )}
+                    {webhookInfo?.lastErrorMessage && (
+                      <div className="rounded-2xl bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-800">
+                        Last Telegram delivery error: {webhookInfo.lastErrorMessage}
+                      </div>
+                    )}
                     <p className="text-xs text-slate-500 leading-relaxed">
                       Registers the webhook, interactive bot commands (
                       <span className="font-mono">/start</span>,{' '}

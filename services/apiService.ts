@@ -141,6 +141,11 @@ export interface AdminOverviewResponse {
   botConfig: BotConfig;
   telegramUsers: TelegramBotUser[];
   botConfigured: boolean;
+  webhookInfo?: {
+    url: string;
+    pendingUpdateCount: number;
+    lastErrorMessage?: string;
+  };
 }
 
 export const fetchAdminOverview = (token: string) =>
@@ -236,7 +241,12 @@ export const adminBroadcastBotMessage = (
   );
 
 export const adminSetTelegramWebhook = (token: string, baseUrl?: string) =>
-  requestJson<{ result: any; commandsResult?: any; webhookUrl: string }>(
+  requestJson<{
+    result: any;
+    commandsResult?: any;
+    webhookUrl: string;
+    syncedUsersCount?: number;
+  }>(
     '/api/admin/bot/set-webhook',
     { method: 'POST', body: JSON.stringify({ baseUrl }) },
     token

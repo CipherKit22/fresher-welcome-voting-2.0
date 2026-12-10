@@ -692,8 +692,9 @@ async function upsertTelegramBotUser(user: {
     return;
   }
 
+  let tableOk = false;
   try {
-    await supabase.from('telegram_users').upsert(
+    const { error } = await supabase.from('telegram_users').upsert(
       {
         telegram_user_id: user.telegramUserId,
         telegram_username: user.telegramUsername,
@@ -703,33 +704,84 @@ async function upsertTelegramBotUser(user: {
       },
       { onConflict: 'telegram_user_id' }
     );
+    if (!error) tableOk = true;
   } catch {
-    // Table optional before SQL migration is run
+    // Fallback below
+  }
+
+  if (!tableOk) {
+    try {
+      const current = await getAppConfigValue<TelegramBotUserRecord[]>('bot_users', []);
+      const list = Array.isArray(current) ? [...current] : [];
+      const idx = list.findIndex((u) => u.telegramUserId === user.telegramUserId);
+      if (idx >= 0) {
+        list[idx] = {
+          ...list[idx],
+          telegramUsername: user.telegramUsername || list[idx].telegramUsername,
+          telegramName: user.telegramName || list[idx].telegramName,
+          lastSeenAt: now,
+          ...(user.hasVoted !== undefined ? { hasVoted: user.hasVoted } : {}),
+        };
+      } else {
+        list.unshift({
+          telegramUserId: user.telegramUserId,
+          telegramUsername: user.telegramUsername,
+          telegramName: user.telegramName,
+          lastSeenAt: now,
+          hasVoted: Boolean(user.hasVoted),
+        });
+      }
+      await setAppConfigValue('bot_users', list);
+    } catch {
+      // ignore if app_config is unavailable
+    }
   }
 }
 
 async function listTelegramBotUsers(): Promise<TelegramBotUserRecord[]> {
   const userMap = new Map<string, TelegramBotUserRecord>();
 
+  const mergeUser = (entry: TelegramBotUserRecord) => {
+    if (!entry.telegramUserId) return;
+    const existing = userMap.get(entry.telegramUserId);
+    if (!existing) {
+      userMap.set(entry.telegramUserId, { ...entry });
+      return;
+    }
+    const existingTs = new Date(existing.lastSeenAt || 0).getTime();
+    const entryTs = new Date(entry.lastSeenAt || 0).getTime();
+    userMap.set(entry.telegramUserId, {
+      telegramUserId: entry.telegramUserId,
+      telegramUsername: entry.telegramUsername || existing.telegramUsername,
+      telegramName: entry.telegramName || existing.telegramName,
+      lastSeenAt: entryTs > existingTs ? entry.lastSeenAt : existing.lastSeenAt,
+      hasVoted: existing.hasVoted || entry.hasVoted,
+    });
+  };
+
   if (!supabase) {
     const store = readLocalStore();
-    for (const u of store.telegramUsers) {
-      if (u.telegramUserId) userMap.set(u.telegramUserId, { ...u });
+    for (const u of store.telegramUsers) mergeUser(u);
+    for (const s of store.students) {
+      if (s.telegramUserId && /^\d+$/.test(s.telegramUserId)) {
+        mergeUser({
+          telegramUserId: s.telegramUserId,
+          telegramUsername: s.telegramUsername || '',
+          telegramName: s.telegramName || s.name || `User ${s.telegramUserId}`,
+          lastSeenAt: s.votedAt || s.createdAt,
+          hasVoted: Boolean(s.hasVoted),
+        });
+      }
     }
     for (const v of store.votes) {
       if (v.telegramUserId && /^\d+$/.test(v.telegramUserId)) {
-        const existing = userMap.get(v.telegramUserId);
-        if (existing) {
-          existing.hasVoted = true;
-        } else {
-          userMap.set(v.telegramUserId, {
-            telegramUserId: v.telegramUserId,
-            telegramUsername: v.telegramUsername || '',
-            telegramName: v.telegramName || `User ${v.telegramUserId}`,
-            lastSeenAt: v.createdAt,
-            hasVoted: true,
-          });
-        }
+        mergeUser({
+          telegramUserId: v.telegramUserId,
+          telegramUsername: v.telegramUsername || '',
+          telegramName: v.telegramName || `User ${v.telegramUserId}`,
+          lastSeenAt: v.createdAt,
+          hasVoted: true,
+        });
       }
     }
     return Array.from(userMap.values()).sort(
@@ -744,9 +796,8 @@ async function listTelegramBotUsers(): Promise<TelegramBotUserRecord[]> {
       .order('last_seen_at', { ascending: false });
     if (!error && data) {
       for (const u of data) {
-        const tgId = String(u.telegram_user_id);
-        userMap.set(tgId, {
-          telegramUserId: tgId,
+        mergeUser({
+          telegramUserId: String(u.telegram_user_id),
           telegramUsername: u.telegram_username || '',
           telegramName: u.telegram_name || '',
           lastSeenAt: u.last_seen_at,
@@ -759,6 +810,38 @@ async function listTelegramBotUsers(): Promise<TelegramBotUserRecord[]> {
   }
 
   try {
+    const fallbackUsers = await getAppConfigValue<TelegramBotUserRecord[]>('bot_users', []);
+    if (Array.isArray(fallbackUsers)) {
+      for (const u of fallbackUsers) {
+        if (u?.telegramUserId) mergeUser(u);
+      }
+    }
+  } catch {
+    // ignore
+  }
+
+  try {
+    const { data: stuRows } = await supabase
+      .from('students')
+      .select('name, telegram_user_id, telegram_username, telegram_name, has_voted, voted_at, created_at')
+      .not('telegram_user_id', 'is', null);
+    for (const s of stuRows || []) {
+      const tgId = s.telegram_user_id ? String(s.telegram_user_id) : '';
+      if (tgId && /^\d+$/.test(tgId)) {
+        mergeUser({
+          telegramUserId: tgId,
+          telegramUsername: s.telegram_username || '',
+          telegramName: s.telegram_name || s.name || `User ${tgId}`,
+          lastSeenAt: s.voted_at || s.created_at || new Date().toISOString(),
+          hasVoted: Boolean(s.has_voted),
+        });
+      }
+    }
+  } catch {
+    // ignore
+  }
+
+  try {
     const { data: voteRows } = await supabase
       .from('votes')
       .select('telegram_user_id, telegram_username, telegram_name, created_at')
@@ -766,18 +849,13 @@ async function listTelegramBotUsers(): Promise<TelegramBotUserRecord[]> {
     for (const v of voteRows || []) {
       const tgId = v.telegram_user_id ? String(v.telegram_user_id) : '';
       if (tgId && /^\d+$/.test(tgId)) {
-        const existing = userMap.get(tgId);
-        if (existing) {
-          existing.hasVoted = true;
-        } else {
-          userMap.set(tgId, {
-            telegramUserId: tgId,
-            telegramUsername: v.telegram_username || '',
-            telegramName: v.telegram_name || `User ${tgId}`,
-            lastSeenAt: v.created_at,
-            hasVoted: true,
-          });
-        }
+        mergeUser({
+          telegramUserId: tgId,
+          telegramUsername: v.telegram_username || '',
+          telegramName: v.telegram_name || `User ${tgId}`,
+          lastSeenAt: v.created_at,
+          hasVoted: true,
+        });
       }
     }
   } catch {
@@ -909,6 +987,25 @@ async function callTelegramApi(method: string, payload: Record<string, unknown>)
     body: JSON.stringify(payload),
   });
   return resp.json();
+}
+
+function getTelegramWebhookSecretToken(): string | undefined {
+  const raw = (process.env.TELEGRAM_WEBHOOK_SECRET || '').trim();
+  if (!raw) return undefined;
+  if (/^[A-Za-z0-9_-]{1,256}$/.test(raw)) return raw;
+  return crypto
+    .createHmac('sha256', 'tu-hmawbi-tg-webhook')
+    .update(raw)
+    .digest('hex');
+}
+
+function isValidWebhookSecretHeader(headerVal: unknown): boolean {
+  const raw = (process.env.TELEGRAM_WEBHOOK_SECRET || '').trim();
+  if (!raw) return true;
+  const header = typeof headerVal === 'string' ? headerVal.trim() : '';
+  if (!header) return false;
+  const derived = getTelegramWebhookSecretToken();
+  return header === raw || (Boolean(derived) && header === derived);
 }
 
 function getWebAppBaseUrl(req: Request): string {
@@ -1667,41 +1764,32 @@ export function createApiApp() {
 
   // --- Telegram Bot Webhook ---
 
-  app.post('/api/telegram/webhook', async (req: Request, res: Response) => {
-    try {
-      const secretHeader = req.headers['x-telegram-bot-api-secret-token'];
-      if (
-        process.env.TELEGRAM_WEBHOOK_SECRET &&
-        secretHeader !== process.env.TELEGRAM_WEBHOOK_SECRET
-      ) {
-        res.status(401).json({ ok: false });
-        return;
-      }
+  async function processBotUpdate(update: any, webAppUrl: string, sendReply = true): Promise<string | null> {
+    if (!update || typeof update !== 'object') return null;
 
-      const update = req.body;
-      const webAppUrl = getWebAppBaseUrl(req);
+    const recordFromUser = async (from: any): Promise<{ tgId: string; tgName: string } | null> => {
+      if (!from || from.is_bot || !from.id) return null;
+      const tgId = String(from.id);
+      const tgUsername = from.username ? `@${from.username}` : '';
+      const tgName =
+        [from.first_name, from.last_name].filter(Boolean).join(' ').trim() ||
+        tgUsername ||
+        `User ${tgId}`;
+      const voted = await hasTelegramUserVoted(tgId);
+      await upsertTelegramBotUser({
+        telegramUserId: tgId,
+        telegramUsername: tgUsername,
+        telegramName: tgName,
+        hasVoted: voted,
+      });
+      return { tgId, tgName };
+    };
 
-      // 1. Handle inline button callbacks
-      const cb = update?.callback_query;
-      if (cb?.from) {
-        const tgId = String(cb.from.id);
-        const tgUsername = cb.from.username ? `@${cb.from.username}` : '';
-        const tgName =
-          [cb.from.first_name, cb.from.last_name]
-            .filter(Boolean)
-            .join(' ')
-            .trim() ||
-          tgUsername ||
-          `User ${tgId}`;
-
-        const voted = await hasTelegramUserVoted(tgId);
-        await upsertTelegramBotUser({
-          telegramUserId: tgId,
-          telegramUsername: tgUsername,
-          telegramName: tgName,
-          hasVoted: voted,
-        });
-
+    // 1. Handle inline button callbacks
+    const cb = update?.callback_query;
+    if (cb?.from) {
+      const user = await recordFromUser(cb.from);
+      if (sendReply && user) {
         await callTelegramApi('answerCallbackQuery', {
           callback_query_id: cb.id,
         }).catch(() => {});
@@ -1716,12 +1804,12 @@ export function createApiApp() {
         };
         const action = actionMap[dataStr] || 'menu';
         const reply = await buildInteractiveBotReply(action, {
-          tgId,
-          tgName,
+          tgId: user.tgId,
+          tgName: user.tgName,
           webAppUrl,
         });
 
-        const chatId = cb.message?.chat?.id || tgId;
+        const chatId = cb.message?.chat?.id || user.tgId;
         const messageId = cb.message?.message_id;
         if (messageId && chatId) {
           const editRes = await callTelegramApi('editMessageText', {
@@ -1749,32 +1837,15 @@ export function createApiApp() {
             reply_markup: reply.reply_markup,
           });
         }
-
-        res.json({ ok: true });
-        return;
       }
+      return user?.tgId || null;
+    }
 
-      // 2. Handle incoming messages & commands
-      const message = update?.message || update?.edited_message;
-      if (message?.from && message?.chat?.id && !message.from.is_bot) {
-        const tgId = String(message.from.id);
-        const tgUsername = message.from.username ? `@${message.from.username}` : '';
-        const tgName =
-          [message.from.first_name, message.from.last_name]
-            .filter(Boolean)
-            .join(' ')
-            .trim() ||
-          tgUsername ||
-          `User ${tgId}`;
-
-        const voted = await hasTelegramUserVoted(tgId);
-        await upsertTelegramBotUser({
-          telegramUserId: tgId,
-          telegramUsername: tgUsername,
-          telegramName: tgName,
-          hasVoted: voted,
-        });
-
+    // 2. Handle incoming messages & commands
+    const message = update?.message || update?.edited_message;
+    if (message?.from && message?.chat?.id && !message.from.is_bot) {
+      const user = await recordFromUser(message.from);
+      if (sendReply && user) {
         const text = String(message.text || '').trim();
         const commandToken = text.split(/\s+/)[0].split('@')[0].toLowerCase();
 
@@ -1786,8 +1857,8 @@ export function createApiApp() {
         else action = 'menu';
 
         const reply = await buildInteractiveBotReply(action, {
-          tgId,
-          tgName,
+          tgId: user.tgId,
+          tgName: user.tgName,
           webAppUrl,
         });
 
@@ -1797,7 +1868,60 @@ export function createApiApp() {
           reply_markup: reply.reply_markup,
         });
       }
+      return user?.tgId || null;
+    }
 
+    // 3. Handle bot start/unblock chat member status events
+    const member = update?.my_chat_member;
+    if (member?.from && !member.from.is_bot) {
+      const user = await recordFromUser(member.from);
+      return user?.tgId || null;
+    }
+
+    return null;
+  }
+
+  async function syncPendingTelegramUpdates(webAppUrl: string): Promise<number> {
+    if (!process.env.TELEGRAM_BOT_TOKEN) return 0;
+    const info = await callTelegramApi('getWebhookInfo', {}).catch(() => null);
+    if (info?.ok && info?.result?.url) {
+      // Cannot call getUpdates while a webhook URL is active
+      return 0;
+    }
+    const updatesRes = await callTelegramApi('getUpdates', {
+      limit: 100,
+      timeout: 0,
+      allowed_updates: ['message', 'edited_message', 'callback_query', 'my_chat_member'],
+    }).catch(() => null);
+    if (!updatesRes?.ok || !Array.isArray(updatesRes.result) || updatesRes.result.length === 0) {
+      return 0;
+    }
+    const recordedIds = new Set<string>();
+    let maxUpdateId = 0;
+    for (const upd of updatesRes.result) {
+      if (typeof upd.update_id === 'number' && upd.update_id > maxUpdateId) {
+        maxUpdateId = upd.update_id;
+      }
+      const tgId = await processBotUpdate(upd, webAppUrl, false);
+      if (tgId) recordedIds.add(tgId);
+    }
+    if (maxUpdateId > 0) {
+      await callTelegramApi('getUpdates', { offset: maxUpdateId + 1, limit: 1, timeout: 0 }).catch(
+        () => {}
+      );
+    }
+    return recordedIds.size;
+  }
+
+  app.post('/api/telegram/webhook', async (req: Request, res: Response) => {
+    try {
+      if (!isValidWebhookSecretHeader(req.headers['x-telegram-bot-api-secret-token'])) {
+        res.status(401).json({ ok: false });
+        return;
+      }
+
+      const webAppUrl = getWebAppBaseUrl(req);
+      await processBotUpdate(req.body, webAppUrl, true);
       res.json({ ok: true });
     } catch {
       res.json({ ok: true });
@@ -1809,7 +1933,7 @@ export function createApiApp() {
   app.get(
     '/api/admin/overview',
     requireAdminAuth,
-    async (_req: AuthenticatedRequest, res: Response) => {
+    async (req: AuthenticatedRequest, res: Response) => {
       try {
         const [
           candidates,
@@ -1819,7 +1943,7 @@ export function createApiApp() {
           eventStartTime,
           winnerConfig,
           botConfig,
-          telegramUsers,
+          rawWebhookInfo,
         ] = await Promise.all([
           listCandidates(),
           listStudents(),
@@ -1838,8 +1962,17 @@ export function createApiApp() {
             queenId: null,
           }),
           getAppConfigValue<BotConfigRecord>('bot_config', DEFAULT_BOT_CONFIG),
-          listTelegramBotUsers(),
+          process.env.TELEGRAM_BOT_TOKEN
+            ? callTelegramApi('getWebhookInfo', {}).catch(() => null)
+            : Promise.resolve(null),
         ]);
+
+        // If no webhook is registered yet, pull any pending /start updates automatically
+        if (rawWebhookInfo?.ok && !rawWebhookInfo?.result?.url) {
+          await syncPendingTelegramUpdates(getWebAppBaseUrl(req)).catch(() => 0);
+        }
+
+        const telegramUsers = await listTelegramBotUsers();
 
         const tally: { Male: Record<string, number>; Female: Record<string, number> } = {
           Male: {},
@@ -1849,6 +1982,16 @@ export function createApiApp() {
           if (v.kingId) tally.Male[v.kingId] = (tally.Male[v.kingId] || 0) + 1;
           if (v.queenId) tally.Female[v.queenId] = (tally.Female[v.queenId] || 0) + 1;
         }
+
+        const webhookInfo = rawWebhookInfo?.ok
+          ? {
+              url: String(rawWebhookInfo.result?.url || ''),
+              pendingUpdateCount: Number(rawWebhookInfo.result?.pending_update_count || 0),
+              lastErrorMessage: rawWebhookInfo.result?.last_error_message
+                ? String(rawWebhookInfo.result.last_error_message)
+                : '',
+            }
+          : undefined;
 
         res.json({
           candidates,
@@ -1862,6 +2005,7 @@ export function createApiApp() {
           botConfig,
           telegramUsers,
           botConfigured: Boolean(process.env.TELEGRAM_BOT_TOKEN),
+          webhookInfo,
         });
       } catch (err: any) {
         res.status(500).json({ error: err?.message || 'Failed to load admin overview' });
@@ -2202,13 +2346,17 @@ export function createApiApp() {
           return;
         }
 
+        // Pull any queued /start updates before activating the webhook
+        const syncedUsersCount = await syncPendingTelegramUpdates(baseUrl).catch(() => 0);
+
         const webhookUrl = `${baseUrl}/api/telegram/webhook`;
         const webhookPayload: Record<string, unknown> = {
           url: webhookUrl,
-          allowed_updates: ['message', 'edited_message', 'callback_query'],
+          allowed_updates: ['message', 'edited_message', 'callback_query', 'my_chat_member'],
         };
-        if (process.env.TELEGRAM_WEBHOOK_SECRET) {
-          webhookPayload.secret_token = process.env.TELEGRAM_WEBHOOK_SECRET;
+        const secretToken = getTelegramWebhookSecretToken();
+        if (secretToken) {
+          webhookPayload.secret_token = secretToken;
         }
         const result = await callTelegramApi('setWebhook', webhookPayload);
 
@@ -2235,7 +2383,7 @@ export function createApiApp() {
           },
         });
 
-        res.json({ result, commandsResult, webhookUrl });
+        res.json({ result, commandsResult, webhookUrl, syncedUsersCount });
       } catch (err: any) {
         res.status(500).json({ error: err?.message || 'Failed to register webhook' });
       }
