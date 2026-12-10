@@ -122,9 +122,12 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   // Bot broadcast form
   const [broadcastMessage, setBroadcastMessage] = useState('');
-  const [broadcastTarget, setBroadcastTarget] = useState<'all' | 'custom'>('all');
+  const [broadcastTarget, setBroadcastTarget] = useState<
+    'all' | 'not_voted' | 'voted' | 'custom'
+  >('all');
   const [broadcastChatId, setBroadcastChatId] = useState('');
   const [broadcastIncludeBtn, setBroadcastIncludeBtn] = useState(true);
+  const [broadcastSending, setBroadcastSending] = useState(false);
   const [webhookBaseUrl, setWebhookBaseUrl] = useState(
     typeof window !== 'undefined' ? window.location.origin : ''
   );
@@ -263,6 +266,8 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   const handleSendBroadcast = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (broadcastSending) return;
+    setBroadcastSending(true);
     try {
       const res = await adminBroadcastBotMessage(adminToken, {
         message: broadcastMessage,
@@ -271,9 +276,13 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
         includeWebAppButton: broadcastIncludeBtn,
       });
       setBroadcastMessage('');
-      showToast(`Sent to ${res.sentCount} recipient(s)`);
+      const failNote =
+        res.failedCount > 0 ? ` (${res.failedCount} failed)` : '';
+      showToast(`Sent to ${res.sentCount} recipient(s)${failNote}`);
     } catch (err: any) {
       showToast(err?.message || 'Broadcast failed', 'error');
+    } finally {
+      setBroadcastSending(false);
     }
   };
 
@@ -281,7 +290,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
     try {
       const res = await adminSetTelegramWebhook(adminToken, webhookBaseUrl);
       if (res.result?.ok) {
-        showToast('Telegram Webhook & Menu Button updated');
+        showToast('Telegram Webhook, Commands & Menu Button updated');
       } else {
         showToast(res.result?.description || 'Webhook failed', 'error');
       }
@@ -1119,9 +1128,14 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     className="bg-white/95 border border-sky-200/80 rounded-3xl p-5 sm:p-6 space-y-4"
                   >
                     <div className="flex items-center justify-between">
-                      <h3 className="font-bold text-slate-900 text-base">
-                        Send Message via Bot
-                      </h3>
+                      <div>
+                        <h3 className="font-bold text-slate-900 text-base">
+                          Send Message via Bot
+                        </h3>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          Broadcast any announcement to users who started the bot.
+                        </p>
+                      </div>
                       <span
                         className={`text-xs font-semibold ${
                           botConfigured ? 'text-emerald-700' : 'text-sky-700'
@@ -1131,30 +1145,61 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setBroadcastTarget('all')}
-                        className={`min-h-[40px] rounded-2xl text-xs font-semibold border cursor-pointer ${
-                          broadcastTarget === 'all'
-                            ? 'bg-sky-600 text-white border-sky-600'
-                            : 'bg-white text-slate-700 border-sky-200'
-                        }`}
-                      >
-                        All Bot Users ({telegramUsers.length})
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setBroadcastTarget('custom')}
-                        className={`min-h-[40px] rounded-2xl text-xs font-semibold border cursor-pointer ${
-                          broadcastTarget === 'custom'
-                            ? 'bg-sky-600 text-white border-sky-600'
-                            : 'bg-white text-slate-700 border-sky-200'
-                        }`}
-                      >
-                        Specific Chat / Channel
-                      </button>
-                    </div>
+                    {(() => {
+                      const validUsers = telegramUsers.filter((u) =>
+                        /^\d+$/.test(u.telegramUserId)
+                      );
+                      const notVotedCount = validUsers.filter((u) => !u.hasVoted).length;
+                      const votedCount = validUsers.filter((u) => u.hasVoted).length;
+                      return (
+                        <div className="grid grid-cols-2 gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setBroadcastTarget('all')}
+                            className={`min-h-[44px] rounded-2xl text-xs font-semibold border px-3 cursor-pointer tabular-nums ${
+                              broadcastTarget === 'all'
+                                ? 'bg-sky-600 text-white border-sky-600'
+                                : 'bg-white text-slate-700 border-sky-200 hover:bg-sky-50'
+                            }`}
+                          >
+                            All Started Users ({validUsers.length})
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setBroadcastTarget('not_voted')}
+                            className={`min-h-[44px] rounded-2xl text-xs font-semibold border px-3 cursor-pointer tabular-nums ${
+                              broadcastTarget === 'not_voted'
+                                ? 'bg-sky-600 text-white border-sky-600'
+                                : 'bg-white text-slate-700 border-sky-200 hover:bg-sky-50'
+                            }`}
+                          >
+                            Not Voted Yet ({notVotedCount})
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setBroadcastTarget('voted')}
+                            className={`min-h-[44px] rounded-2xl text-xs font-semibold border px-3 cursor-pointer tabular-nums ${
+                              broadcastTarget === 'voted'
+                                ? 'bg-sky-600 text-white border-sky-600'
+                                : 'bg-white text-slate-700 border-sky-200 hover:bg-sky-50'
+                            }`}
+                          >
+                            Already Voted ({votedCount})
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setBroadcastTarget('custom')}
+                            className={`min-h-[44px] rounded-2xl text-xs font-semibold border px-3 cursor-pointer ${
+                              broadcastTarget === 'custom'
+                                ? 'bg-sky-600 text-white border-sky-600'
+                                : 'bg-white text-slate-700 border-sky-200 hover:bg-sky-50'
+                            }`}
+                          >
+                            Specific Chat / Channel
+                          </button>
+                        </div>
+                      );
+                    })()}
 
                     {broadcastTarget === 'custom' && (
                       <div>
@@ -1166,7 +1211,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           value={broadcastChatId}
                           onChange={(e) => setBroadcastChatId(e.target.value)}
                           placeholder="e.g. @tuhmawbi_channel or 123456789"
-                          className="w-full min-h-[42px] border border-sky-200 rounded-2xl px-3 py-2 text-sm"
+                          className="w-full min-h-[44px] border border-sky-200 rounded-2xl px-3 py-2 text-sm"
                         />
                       </div>
                     )}
@@ -1185,7 +1230,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       />
                     </div>
 
-                    <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                    <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer min-h-[32px]">
                       <input
                         type="checkbox"
                         checked={broadcastIncludeBtn}
@@ -1196,34 +1241,97 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
                     <button
                       type="submit"
-                      className="w-full min-h-[44px] bg-sky-600 hover:bg-sky-700 text-white rounded-2xl text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+                      disabled={broadcastSending}
+                      className="w-full min-h-[44px] bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white rounded-2xl text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
                     >
                       <Send className="w-4 h-4" />
-                      <span>Send Bot Message</span>
+                      <span>
+                        {broadcastSending ? 'Sending Message...' : 'Send Bot Message'}
+                      </span>
                     </button>
                   </form>
 
                   <div className="bg-white/95 border border-sky-200/80 rounded-3xl p-5 sm:p-6 space-y-3">
                     <h3 className="font-bold text-slate-900 text-base">
-                      Telegram Bot Webhook Setup
+                      Telegram Bot Webhook & Menu Setup
                     </h3>
-                    <p className="text-xs text-slate-500">
-                      Connect your bot webhook so `/start` opens this Web App directly inside Telegram. Set <span className="font-mono">TELEGRAM_BOT_TOKEN</span> in Secrets first.
+                    <p className="text-xs text-slate-500 leading-relaxed">
+                      Registers the webhook, interactive bot commands (
+                      <span className="font-mono">/start</span>,{' '}
+                      <span className="font-mono">/vote</span>,{' '}
+                      <span className="font-mono">/candidates</span>,{' '}
+                      <span className="font-mono">/rules</span>,{' '}
+                      <span className="font-mono">/status</span>,{' '}
+                      <span className="font-mono">/help</span>), and Web App launch button.
                     </p>
                     <input
                       type="url"
                       value={webhookBaseUrl}
                       onChange={(e) => setWebhookBaseUrl(e.target.value)}
                       placeholder="https://your-app-url"
-                      className="w-full min-h-[42px] border border-sky-200 rounded-2xl px-3 py-2 text-sm font-mono"
+                      className="w-full min-h-[44px] border border-sky-200 rounded-2xl px-3 py-2 text-sm font-mono"
                     />
                     <button
                       type="button"
                       onClick={handleSetWebhook}
-                      className="w-full min-h-[42px] border border-sky-200 hover:bg-sky-50 text-sky-800 rounded-2xl text-xs font-semibold cursor-pointer"
+                      className="w-full min-h-[44px] border border-sky-200 hover:bg-sky-50 text-sky-800 rounded-2xl text-xs font-semibold cursor-pointer"
                     >
-                      Register Webhook & Menu Button
+                      Register Webhook, Commands & Menu Button
                     </button>
+                  </div>
+
+                  <div className="bg-white/95 border border-sky-200/80 rounded-3xl p-5 sm:p-6 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h3 className="font-bold text-slate-900 text-base">
+                        Bot Users ({telegramUsers.length})
+                      </h3>
+                      <span className="text-xs text-slate-500">
+                        Started bot or opened app
+                      </span>
+                    </div>
+                    {telegramUsers.length === 0 ? (
+                      <p className="text-xs text-slate-500 py-3">
+                        No users have started the bot yet. Once students send /start or open the Mini App, they appear here for broadcasts.
+                      </p>
+                    ) : (
+                      <div className="max-h-64 overflow-y-auto divide-y divide-sky-100 border border-sky-100 rounded-2xl">
+                        {telegramUsers.map((u) => (
+                          <div
+                            key={u.telegramUserId}
+                            className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs"
+                          >
+                            <div className="min-w-0">
+                              <p className="font-semibold text-slate-900 truncate">
+                                {u.telegramName || `User ${u.telegramUserId}`}
+                              </p>
+                              <p className="text-slate-500 font-mono truncate">
+                                {u.telegramUsername ? `${u.telegramUsername} · ` : ''}
+                                ID: {u.telegramUserId}
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <span
+                                className={`font-semibold ${
+                                  u.hasVoted ? 'text-emerald-700' : 'text-amber-700'
+                                }`}
+                              >
+                                {u.hasVoted ? 'Voted' : 'Not Voted'}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setBroadcastTarget('custom');
+                                  setBroadcastChatId(u.telegramUserId);
+                                }}
+                                className="min-h-[34px] px-2.5 border border-sky-200 hover:bg-sky-50 text-sky-800 rounded-xl font-semibold cursor-pointer"
+                              >
+                                Message
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>

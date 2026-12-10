@@ -709,25 +709,84 @@ async function upsertTelegramBotUser(user: {
 }
 
 async function listTelegramBotUsers(): Promise<TelegramBotUserRecord[]> {
+  const userMap = new Map<string, TelegramBotUserRecord>();
+
   if (!supabase) {
-    return readLocalStore().telegramUsers;
+    const store = readLocalStore();
+    for (const u of store.telegramUsers) {
+      if (u.telegramUserId) userMap.set(u.telegramUserId, { ...u });
+    }
+    for (const v of store.votes) {
+      if (v.telegramUserId && /^\d+$/.test(v.telegramUserId)) {
+        const existing = userMap.get(v.telegramUserId);
+        if (existing) {
+          existing.hasVoted = true;
+        } else {
+          userMap.set(v.telegramUserId, {
+            telegramUserId: v.telegramUserId,
+            telegramUsername: v.telegramUsername || '',
+            telegramName: v.telegramName || `User ${v.telegramUserId}`,
+            lastSeenAt: v.createdAt,
+            hasVoted: true,
+          });
+        }
+      }
+    }
+    return Array.from(userMap.values()).sort(
+      (a, b) => new Date(b.lastSeenAt).getTime() - new Date(a.lastSeenAt).getTime()
+    );
   }
+
   try {
     const { data, error } = await supabase
       .from('telegram_users')
       .select('*')
       .order('last_seen_at', { ascending: false });
-    if (error || !data) return [];
-    return data.map((u: any) => ({
-      telegramUserId: String(u.telegram_user_id),
-      telegramUsername: u.telegram_username || '',
-      telegramName: u.telegram_name || '',
-      lastSeenAt: u.last_seen_at,
-      hasVoted: Boolean(u.has_voted),
-    }));
+    if (!error && data) {
+      for (const u of data) {
+        const tgId = String(u.telegram_user_id);
+        userMap.set(tgId, {
+          telegramUserId: tgId,
+          telegramUsername: u.telegram_username || '',
+          telegramName: u.telegram_name || '',
+          lastSeenAt: u.last_seen_at,
+          hasVoted: Boolean(u.has_voted),
+        });
+      }
+    }
   } catch {
-    return [];
+    // optional before migration
   }
+
+  try {
+    const { data: voteRows } = await supabase
+      .from('votes')
+      .select('telegram_user_id, telegram_username, telegram_name, created_at')
+      .order('created_at', { ascending: false });
+    for (const v of voteRows || []) {
+      const tgId = v.telegram_user_id ? String(v.telegram_user_id) : '';
+      if (tgId && /^\d+$/.test(tgId)) {
+        const existing = userMap.get(tgId);
+        if (existing) {
+          existing.hasVoted = true;
+        } else {
+          userMap.set(tgId, {
+            telegramUserId: tgId,
+            telegramUsername: v.telegram_username || '',
+            telegramName: v.telegram_name || `User ${tgId}`,
+            lastSeenAt: v.created_at,
+            hasVoted: true,
+          });
+        }
+      }
+    }
+  } catch {
+    // ignore
+  }
+
+  return Array.from(userMap.values()).sort(
+    (a, b) => new Date(b.lastSeenAt).getTime() - new Date(a.lastSeenAt).getTime()
+  );
 }
 
 // ---------- Telegram Cryptographic Verification & Bot API ----------
@@ -850,6 +909,301 @@ async function callTelegramApi(method: string, payload: Record<string, unknown>)
     body: JSON.stringify(payload),
   });
   return resp.json();
+}
+
+function getWebAppBaseUrl(req: Request): string {
+  const host = req.headers['x-forwarded-host'] || req.headers.host;
+  const proto = req.headers['x-forwarded-proto'] || 'https';
+  const raw =
+    process.env.TELEGRAM_WEBAPP_URL || (host ? `${proto}://${host}` : '');
+  return String(raw || '').replace(/\/$/, '');
+}
+
+function buildBotKeyboard(
+  mode: 'main' | 'sub',
+  webAppUrl: string,
+  openAppButtonText: string
+) {
+  const rows: Array<Array<Record<string, unknown>>> = [];
+  if (webAppUrl.startsWith('https://')) {
+    rows.push([
+      {
+        text: `🗳 ${openAppButtonText || 'Open Voting Web App'}`,
+        web_app: { url: webAppUrl },
+      },
+    ]);
+  }
+  if (mode === 'main') {
+    rows.push([
+      { text: '👑 King & Queen', callback_data: 'bot:candidates' },
+      { text: '📜 Voting Rules', callback_data: 'bot:rules' },
+    ]);
+    rows.push([
+      { text: '✅ My Vote Status', callback_data: 'bot:status' },
+      { text: '❓ Help', callback_data: 'bot:help' },
+    ]);
+  } else {
+    rows.push([
+      { text: '⬅️ Main Menu', callback_data: 'bot:menu' },
+      { text: '✅ My Vote Status', callback_data: 'bot:status' },
+    ]);
+  }
+  return { inline_keyboard: rows };
+}
+
+async function getTelegramUserVoteSummary(telegramUserId: string): Promise<{
+  hasVoted: boolean;
+  studentName?: string;
+  studentYear?: string;
+  studentMajor?: string;
+  studentRollNumber?: string;
+  kingName?: string;
+  queenName?: string;
+  votedAt?: string;
+}> {
+  const candidates = await listCandidates();
+  const candMap = new Map(
+    candidates.map((c) => [c.id, `#${c.candidateNumber} ${c.name} (${c.major})`])
+  );
+
+  if (!supabase) {
+    const store = readLocalStore();
+    const vote = store.votes.find((v) => v.telegramUserId === telegramUserId);
+    if (vote) {
+      return {
+        hasVoted: true,
+        studentName: vote.studentName,
+        studentYear: vote.studentYear,
+        studentMajor: vote.studentMajor,
+        studentRollNumber: vote.studentRollNumber,
+        kingName: vote.kingId ? candMap.get(vote.kingId) || vote.kingId : undefined,
+        queenName: vote.queenId ? candMap.get(vote.queenId) || vote.queenId : undefined,
+        votedAt: vote.createdAt,
+      };
+    }
+    const stu = store.students.find(
+      (s) => s.hasVoted && s.telegramUserId === telegramUserId
+    );
+    if (stu) {
+      return {
+        hasVoted: true,
+        studentName: stu.name,
+        studentYear: stu.year,
+        studentMajor: stu.major,
+        studentRollNumber: stu.rollNumber,
+        votedAt: stu.votedAt || undefined,
+      };
+    }
+    return { hasVoted: false };
+  }
+
+  const { data: voteRow } = await supabase
+    .from('votes')
+    .select('*')
+    .eq('telegram_user_id', telegramUserId)
+    .limit(1)
+    .maybeSingle();
+
+  if (voteRow) {
+    return {
+      hasVoted: true,
+      studentName: voteRow.student_name || undefined,
+      studentYear: voteRow.student_year || undefined,
+      studentMajor: voteRow.student_major || undefined,
+      studentRollNumber: voteRow.student_roll_number || undefined,
+      kingName: voteRow.king_id ? candMap.get(String(voteRow.king_id)) : undefined,
+      queenName: voteRow.queen_id ? candMap.get(String(voteRow.queen_id)) : undefined,
+      votedAt: voteRow.created_at,
+    };
+  }
+
+  const { data: stuRow } = await supabase
+    .from('students')
+    .select('*')
+    .eq('telegram_user_id', telegramUserId)
+    .eq('has_voted', true)
+    .limit(1)
+    .maybeSingle();
+
+  if (stuRow) {
+    return {
+      hasVoted: true,
+      studentName: stuRow.name,
+      studentYear: stuRow.year,
+      studentMajor: normalizeMajor(stuRow.major),
+      studentRollNumber: String(stuRow.roll_number),
+      votedAt: stuRow.voted_at || undefined,
+    };
+  }
+
+  return { hasVoted: false };
+}
+
+async function buildInteractiveBotReply(
+  action: 'menu' | 'candidates' | 'rules' | 'status' | 'help',
+  ctx: {
+    tgId: string;
+    tgName: string;
+    webAppUrl: string;
+  }
+): Promise<{ text: string; reply_markup: Record<string, unknown> }> {
+  const [botConfig, candidates, eventStartTime, winnerConfig, voteSummary] =
+    await Promise.all([
+      getAppConfigValue<BotConfigRecord>('bot_config', DEFAULT_BOT_CONFIG),
+      listCandidates(),
+      getAppConfigValue<string>(
+        'event_start_time',
+        new Date(Date.now() - 60000).toISOString()
+      ),
+      getAppConfigValue<WinnerConfigRecord>('winner_config', {
+        isAnnounced: false,
+        kingId: null,
+        queenId: null,
+      }),
+      getTelegramUserVoteSummary(ctx.tgId),
+    ]);
+
+  const openAppText = botConfig.openAppButtonText || DEFAULT_BOT_CONFIG.openAppButtonText;
+  const isLocked = Date.now() < new Date(eventStartTime).getTime();
+
+  const statusLine = winnerConfig.isAnnounced
+    ? '🏆 Winners Announced — Open the Web App to view the official King & Queen!'
+    : isLocked
+    ? `⏳ Voting opens at: ${new Date(eventStartTime).toLocaleString('en-US', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      })}`
+    : '🟢 Voting is currently OPEN.';
+
+  if (action === 'candidates') {
+    const kings = candidates.filter((c) => c.gender === 'Male');
+    const queens = candidates.filter((c) => c.gender === 'Female');
+    const winnerKing = winnerConfig.isAnnounced
+      ? kings.find((c) => c.id === winnerConfig.kingId)
+      : null;
+    const winnerQueen = winnerConfig.isAnnounced
+      ? queens.find((c) => c.id === winnerConfig.queenId)
+      : null;
+
+    const lines = [
+      '👑 TU Hmawbi King & Queen Candidates',
+      '',
+      ...(winnerConfig.isAnnounced && (winnerKing || winnerQueen)
+        ? [
+            '🏆 Official Winners:',
+            winnerKing
+              ? `• King: #${winnerKing.candidateNumber} ${winnerKing.name} (${winnerKing.major})`
+              : '',
+            winnerQueen
+              ? `• Queen: #${winnerQueen.candidateNumber} ${winnerQueen.name} (${winnerQueen.major})`
+              : '',
+            '',
+          ].filter(Boolean)
+        : []),
+      '🤴 King Candidates:',
+      ...kings.map((k) => `  #${k.candidateNumber} ${k.name} — ${k.major}`),
+      '',
+      '👸 Queen Candidates:',
+      ...queens.map((q) => `  #${q.candidateNumber} ${q.name} — ${q.major}`),
+      '',
+      'Tap the button below to view photos and cast your vote.',
+    ];
+
+    return {
+      text: lines.join('\n'),
+      reply_markup: buildBotKeyboard('sub', ctx.webAppUrl, openAppText),
+    };
+  }
+
+  if (action === 'rules') {
+    const lines = [
+      '📜 Voting Rules & Schedule',
+      '',
+      botConfig.rulesNotice || DEFAULT_BOT_CONFIG.rulesNotice,
+      '',
+      '• One vote per verified engineering student and one vote per Telegram account.',
+      '• Verification requires Year, Major, Roll Number, and Major Passcode.',
+      '',
+      statusLine,
+    ];
+
+    return {
+      text: lines.join('\n'),
+      reply_markup: buildBotKeyboard('sub', ctx.webAppUrl, openAppText),
+    };
+  }
+
+  if (action === 'status') {
+    const lines = [
+      '✅ Your Voting Status',
+      '',
+      `👤 Account: ${ctx.tgName} (ID: ${ctx.tgId})`,
+      `📌 Status: ${voteSummary.hasVoted ? 'Already Voted ✅' : 'Not Voted Yet 🗳'}`,
+    ];
+
+    if (voteSummary.hasVoted) {
+      if (voteSummary.studentName) {
+        lines.push(
+          `🎓 Student: ${voteSummary.studentName} (${voteSummary.studentYear || ''} • ${voteSummary.studentMajor || ''} • Roll ${voteSummary.studentRollNumber || ''})`
+        );
+      }
+      if (voteSummary.kingName) lines.push(`👑 King Choice: ${voteSummary.kingName}`);
+      if (voteSummary.queenName) lines.push(`👑 Queen Choice: ${voteSummary.queenName}`);
+    } else {
+      lines.push('', statusLine, 'Tap "Open Voting Web App" below to cast your vote.');
+    }
+
+    return {
+      text: lines.join('\n'),
+      reply_markup: buildBotKeyboard('sub', ctx.webAppUrl, openAppText),
+    };
+  }
+
+  if (action === 'help') {
+    const lines = [
+      '❓ Bot Commands & Guide',
+      '',
+      '/start — Open welcome message & interactive menu',
+      '/vote — Launch the King & Queen Voting Web App',
+      '/candidates — View all 7 King & 7 Queen contestants',
+      '/rules — View voting rules & schedule',
+      '/status — Check whether your vote is recorded',
+      '/help — Show this help guide',
+      '',
+      'How to vote:',
+      '1. Tap "Open Voting Web App" below.',
+      '2. Choose 1 King & 1 Queen candidate.',
+      '3. Enter Year, Major, Roll Number & your Major Passcode.',
+      '4. Confirm your name and submit your vote.',
+    ];
+
+    return {
+      text: lines.join('\n'),
+      reply_markup: buildBotKeyboard('sub', ctx.webAppUrl, openAppText),
+    };
+  }
+
+  const welcomeBase =
+    botConfig.welcomeMessage || DEFAULT_BOT_CONFIG.welcomeMessage;
+  const userVoteNote = voteSummary.hasVoted
+    ? '✅ Your vote has already been recorded.'
+    : '🗳 You have not voted yet.';
+
+  const menuText = [
+    `👋 Hello, ${ctx.tgName}!`,
+    '',
+    welcomeBase,
+    '',
+    statusLine,
+    userVoteNote,
+    '',
+    'Use the buttons below to explore candidates, check rules, or open the voting app:',
+  ].join('\n');
+
+  return {
+    text: menuText,
+    reply_markup: buildBotKeyboard('main', ctx.webAppUrl, openAppText),
+  };
 }
 
 // ---------- Admin Auth Helpers (Telegram ID Auto-Recognition) ----------
@@ -1325,8 +1679,84 @@ export function createApiApp() {
       }
 
       const update = req.body;
+      const webAppUrl = getWebAppBaseUrl(req);
+
+      // 1. Handle inline button callbacks
+      const cb = update?.callback_query;
+      if (cb?.from) {
+        const tgId = String(cb.from.id);
+        const tgUsername = cb.from.username ? `@${cb.from.username}` : '';
+        const tgName =
+          [cb.from.first_name, cb.from.last_name]
+            .filter(Boolean)
+            .join(' ')
+            .trim() ||
+          tgUsername ||
+          `User ${tgId}`;
+
+        const voted = await hasTelegramUserVoted(tgId);
+        await upsertTelegramBotUser({
+          telegramUserId: tgId,
+          telegramUsername: tgUsername,
+          telegramName: tgName,
+          hasVoted: voted,
+        });
+
+        await callTelegramApi('answerCallbackQuery', {
+          callback_query_id: cb.id,
+        }).catch(() => {});
+
+        const dataStr = String(cb.data || 'bot:menu');
+        const actionMap: Record<string, 'menu' | 'candidates' | 'rules' | 'status' | 'help'> = {
+          'bot:menu': 'menu',
+          'bot:candidates': 'candidates',
+          'bot:rules': 'rules',
+          'bot:status': 'status',
+          'bot:help': 'help',
+        };
+        const action = actionMap[dataStr] || 'menu';
+        const reply = await buildInteractiveBotReply(action, {
+          tgId,
+          tgName,
+          webAppUrl,
+        });
+
+        const chatId = cb.message?.chat?.id || tgId;
+        const messageId = cb.message?.message_id;
+        if (messageId && chatId) {
+          const editRes = await callTelegramApi('editMessageText', {
+            chat_id: chatId,
+            message_id: messageId,
+            text: reply.text,
+            reply_markup: reply.reply_markup,
+          });
+          if (
+            !editRes?.ok &&
+            !String(editRes?.description || '')
+              .toLowerCase()
+              .includes('message is not modified')
+          ) {
+            await callTelegramApi('sendMessage', {
+              chat_id: chatId,
+              text: reply.text,
+              reply_markup: reply.reply_markup,
+            });
+          }
+        } else {
+          await callTelegramApi('sendMessage', {
+            chat_id: chatId,
+            text: reply.text,
+            reply_markup: reply.reply_markup,
+          });
+        }
+
+        res.json({ ok: true });
+        return;
+      }
+
+      // 2. Handle incoming messages & commands
       const message = update?.message || update?.edited_message;
-      if (message?.from && message?.chat?.id) {
+      if (message?.from && message?.chat?.id && !message.from.is_bot) {
         const tgId = String(message.from.id);
         const tgUsername = message.from.username ? `@${message.from.username}` : '';
         const tgName =
@@ -1346,34 +1776,26 @@ export function createApiApp() {
         });
 
         const text = String(message.text || '').trim();
-        if (text.startsWith('/start') || text.startsWith('/vote')) {
-          const botConfig = await getAppConfigValue<BotConfigRecord>(
-            'bot_config',
-            DEFAULT_BOT_CONFIG
-          );
-          const host = req.headers['x-forwarded-host'] || req.headers.host;
-          const proto = req.headers['x-forwarded-proto'] || 'https';
-          const webAppUrl =
-            process.env.TELEGRAM_WEBAPP_URL || (host ? `${proto}://${host}` : '');
+        const commandToken = text.split(/\s+/)[0].split('@')[0].toLowerCase();
 
-          const payload: Record<string, unknown> = {
-            chat_id: message.chat.id,
-            text: botConfig.welcomeMessage || DEFAULT_BOT_CONFIG.welcomeMessage,
-          };
-          if (webAppUrl) {
-            payload.reply_markup = {
-              inline_keyboard: [
-                [
-                  {
-                    text: botConfig.openAppButtonText || 'Open Voting Web App',
-                    web_app: { url: webAppUrl },
-                  },
-                ],
-              ],
-            };
-          }
-          await callTelegramApi('sendMessage', payload);
-        }
+        let action: 'menu' | 'candidates' | 'rules' | 'status' | 'help' = 'menu';
+        if (commandToken === '/candidates') action = 'candidates';
+        else if (commandToken === '/rules') action = 'rules';
+        else if (commandToken === '/status') action = 'status';
+        else if (commandToken === '/help') action = 'help';
+        else action = 'menu';
+
+        const reply = await buildInteractiveBotReply(action, {
+          tgId,
+          tgName,
+          webAppUrl,
+        });
+
+        await callTelegramApi('sendMessage', {
+          chat_id: message.chat.id,
+          text: reply.text,
+          reply_markup: reply.reply_markup,
+        });
       }
 
       res.json({ ok: true });
@@ -1683,18 +2105,15 @@ export function createApiApp() {
           'bot_config',
           DEFAULT_BOT_CONFIG
         );
-        const host = req.headers['x-forwarded-host'] || req.headers.host;
-        const proto = req.headers['x-forwarded-proto'] || 'https';
-        const webAppUrl =
-          process.env.TELEGRAM_WEBAPP_URL || (host ? `${proto}://${host}` : '');
+        const webAppUrl = getWebAppBaseUrl(req);
 
         const replyMarkup =
-          includeWebAppButton && webAppUrl
+          includeWebAppButton && webAppUrl.startsWith('https://')
             ? {
                 inline_keyboard: [
                   [
                     {
-                      text: botConfig.openAppButtonText || 'Open Voting Web App',
+                      text: `🗳 ${botConfig.openAppButtonText || 'Open Voting Web App'}`,
                       web_app: { url: webAppUrl },
                     },
                   ],
@@ -1711,31 +2130,46 @@ export function createApiApp() {
           chatIds = [customChatId];
         } else {
           const users = await listTelegramBotUsers();
-          chatIds = users
-            .map((u) => u.telegramUserId)
-            .filter((id) => /^\d+$/.test(id));
+          const filtered = users.filter((u) => {
+            if (!/^\d+$/.test(u.telegramUserId)) return false;
+            if (target === 'voted') return u.hasVoted;
+            if (target === 'not_voted') return !u.hasVoted;
+            return true;
+          });
+          chatIds = Array.from(new Set(filtered.map((u) => u.telegramUserId)));
         }
 
         if (chatIds.length === 0) {
           res.status(400).json({
-            error: 'No valid Telegram recipients found yet.',
+            error:
+              target === 'all'
+                ? 'No users have started the bot yet.'
+                : 'No matching recipients found for this filter.',
           });
           return;
         }
 
         let sentCount = 0;
         let failedCount = 0;
-        for (const chatId of chatIds) {
-          const result = await callTelegramApi('sendMessage', {
-            chat_id: chatId,
-            text: messageText,
-            ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
-          });
-          if (result?.ok) sentCount++;
-          else failedCount++;
+        const batchSize = 15;
+        for (let i = 0; i < chatIds.length; i += batchSize) {
+          const batch = chatIds.slice(i, i + batchSize);
+          const results = await Promise.all(
+            batch.map((chatId) =>
+              callTelegramApi('sendMessage', {
+                chat_id: chatId,
+                text: messageText,
+                ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
+              }).catch(() => ({ ok: false }))
+            )
+          );
+          for (const result of results) {
+            if (result?.ok) sentCount++;
+            else failedCount++;
+          }
         }
 
-        res.json({ sentCount, failedCount });
+        res.json({ sentCount, failedCount, totalTargets: chatIds.length });
       } catch (err: any) {
         res.status(500).json({ error: err?.message || 'Broadcast failed' });
       }
@@ -1769,11 +2203,25 @@ export function createApiApp() {
         }
 
         const webhookUrl = `${baseUrl}/api/telegram/webhook`;
-        const webhookPayload: Record<string, unknown> = { url: webhookUrl };
+        const webhookPayload: Record<string, unknown> = {
+          url: webhookUrl,
+          allowed_updates: ['message', 'edited_message', 'callback_query'],
+        };
         if (process.env.TELEGRAM_WEBHOOK_SECRET) {
           webhookPayload.secret_token = process.env.TELEGRAM_WEBHOOK_SECRET;
         }
         const result = await callTelegramApi('setWebhook', webhookPayload);
+
+        const commandsResult = await callTelegramApi('setMyCommands', {
+          commands: [
+            { command: 'start', description: 'Welcome & interactive voting menu' },
+            { command: 'vote', description: 'Open King & Queen voting Web App' },
+            { command: 'candidates', description: 'View King & Queen candidates' },
+            { command: 'rules', description: 'View voting rules & schedule' },
+            { command: 'status', description: 'Check your vote status' },
+            { command: 'help', description: 'Show bot commands & guide' },
+          ],
+        });
 
         const botConfig = await getAppConfigValue<BotConfigRecord>(
           'bot_config',
@@ -1787,7 +2235,7 @@ export function createApiApp() {
           },
         });
 
-        res.json({ result, webhookUrl });
+        res.json({ result, commandsResult, webhookUrl });
       } catch (err: any) {
         res.status(500).json({ error: err?.message || 'Failed to register webhook' });
       }

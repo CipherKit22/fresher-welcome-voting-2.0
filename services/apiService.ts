@@ -224,19 +224,19 @@ export const adminBroadcastBotMessage = (
   token: string,
   payload: {
     message: string;
-    target: 'all' | 'custom';
+    target: 'all' | 'not_voted' | 'voted' | 'custom';
     customChatId?: string;
     includeWebAppButton?: boolean;
   }
 ) =>
-  requestJson<{ sentCount: number; failedCount: number }>(
+  requestJson<{ sentCount: number; failedCount: number; totalTargets?: number }>(
     '/api/admin/bot/broadcast',
     { method: 'POST', body: JSON.stringify(payload) },
     token
   );
 
 export const adminSetTelegramWebhook = (token: string, baseUrl?: string) =>
-  requestJson<{ result: any; webhookUrl: string }>(
+  requestJson<{ result: any; commandsResult?: any; webhookUrl: string }>(
     '/api/admin/bot/set-webhook',
     { method: 'POST', body: JSON.stringify({ baseUrl }) },
     token
