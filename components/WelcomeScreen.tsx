@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ArrowRight, Info, ShieldCheck } from 'lucide-react';
 import { TelegramUserInfo } from '../types';
 import { APP_LOGO_PATH } from '../constants';
@@ -20,21 +20,25 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   onOpenAdmin,
   sessionError,
 }) => {
+  const [logoHidden, setLogoHidden] = useState(false);
+
   return (
     <div className="min-h-screen flex flex-col justify-between px-4 py-6 sm:px-6 lg:px-8 animate-fadeIn">
       <div className="max-w-3xl w-full mx-auto space-y-6 my-auto">
         <div className="bg-white/95 rounded-3xl border border-sky-200/80 shadow-sm shadow-sky-900/5 p-6 sm:p-10 space-y-7">
           {/* Single Logo Header */}
           <div className="flex flex-col items-center text-center space-y-4">
-            <div className="p-2 rounded-3xl bg-sky-50 border border-sky-100">
+            {!logoHidden && (
+              <div className="p-2 rounded-3xl bg-sky-50 border border-sky-100">
               <img
                 src={APP_LOGO_PATH}
                 alt="TU Hmawbi Logo"
                 referrerPolicy="no-referrer"
-                onError={(e) => e.currentTarget.classList.add('hidden')}
+                onError={() => setLogoHidden(true)}
                 className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover bg-white"
               />
-            </div>
+              </div>
+            )}
             <div className="space-y-1.5">
               <p className="text-xs font-semibold text-sky-700 tracking-wide">
                 TU Hmawbi · Telegram Voting App

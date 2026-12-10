@@ -21,6 +21,7 @@ const WinnerReveal: React.FC<WinnerRevealProps> = ({
   sessionError,
 }) => {
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+  const [logoHidden, setLogoHidden] = useState(false);
 
   const king = candidates.find((c) => c.id === kingId) || null;
   const queen = candidates.find((c) => c.id === queenId) || null;
@@ -92,15 +93,17 @@ const WinnerReveal: React.FC<WinnerRevealProps> = ({
     <div className="min-h-screen px-4 py-10 flex flex-col items-center justify-center animate-fadeIn">
       <div className="max-w-4xl w-full space-y-8 text-center">
         <div>
-          <div className="inline-block rounded-3xl overflow-hidden border border-sky-200 bg-white p-1.5 mb-4 shadow-xs">
-            <img
-              src={APP_LOGO_PATH}
-              alt="TU Hmawbi Logo"
-              referrerPolicy="no-referrer"
-              onError={(e) => e.currentTarget.classList.add('hidden')}
-              className="w-16 h-16 rounded-2xl object-cover bg-white"
-            />
-          </div>
+          {!logoHidden && (
+            <div className="inline-block rounded-3xl overflow-hidden border border-sky-200 bg-white p-1.5 mb-4 shadow-xs">
+              <img
+                src={APP_LOGO_PATH}
+                alt="TU Hmawbi Logo"
+                referrerPolicy="no-referrer"
+                onError={() => setLogoHidden(true)}
+                className="w-16 h-16 rounded-2xl object-cover bg-white"
+              />
+            </div>
+          )}
           <p className="text-xs font-semibold text-sky-700 tracking-wide">
             TU Hmawbi Fresher Welcome Ceremony
           </p>

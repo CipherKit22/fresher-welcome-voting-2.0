@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import express from 'express';
 import type { Request, Response, NextFunction } from 'express';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { CODE_CANDIDATES } from '../candidatesConfig';
+import { CODE_CANDIDATES } from '../candidatesConfig.js';
 
 // ---------- Types (type-only for Node 22 strip-types compatibility) ----------
 
