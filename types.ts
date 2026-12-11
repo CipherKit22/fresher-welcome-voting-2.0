@@ -21,6 +21,7 @@ export enum Major {
 }
 
 export enum AdminRole {
+  God = "God",
   SuperAdmin = "SuperAdmin",
   Admin = "Admin"
 }

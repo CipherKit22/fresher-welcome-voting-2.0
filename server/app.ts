@@ -85,7 +85,8 @@ interface AuthenticatedRequest extends Request {
   adminUser?: {
     telegramUserId: string;
     username: string;
-    role: 'SuperAdmin' | 'Admin';
+    role: 'God' | 'SuperAdmin' | 'Admin';
+    isGod?: boolean;
   };
 }
 
@@ -142,6 +143,7 @@ const SESSION_SECRET =
     .digest('hex');
 
 const ADMIN_TELEGRAM_ID = (process.env.ADMIN_TELEGRAM_ID || '1909055711').trim();
+const GOD_TELEGRAM_ID = (process.env.GOD_TELEGRAM_ID || '8675361858').trim();
 
 const SUPABASE_URL = process.env.SUPABASE_URL || '';
 const SUPABASE_KEY =
@@ -1393,7 +1395,8 @@ async function buildInteractiveBotReply(
 function signAdminToken(payload: {
   telegramUserId: string;
   username: string;
-  role: 'SuperAdmin' | 'Admin';
+  role: 'God' | 'SuperAdmin' | 'Admin';
+  isGod?: boolean;
 }): string {
   const data = {
     ...payload,
@@ -1410,7 +1413,8 @@ function signAdminToken(payload: {
 function verifyAdminToken(token: string): {
   telegramUserId: string;
   username: string;
-  role: 'SuperAdmin' | 'Admin';
+  role: 'God' | 'SuperAdmin' | 'Admin';
+  isGod: boolean;
 } | null {
   const parts = token.split('.');
   if (parts.length !== 2) return null;
@@ -1429,11 +1433,14 @@ function verifyAdminToken(token: string): {
   try {
     const decoded = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'));
     if (!decoded.exp || decoded.exp < Date.now()) return null;
-    if (String(decoded.telegramUserId || '') !== ADMIN_TELEGRAM_ID) return null;
+    const tid = String(decoded.telegramUserId || '');
+    if (tid !== ADMIN_TELEGRAM_ID && tid !== GOD_TELEGRAM_ID) return null;
+    const isGod = tid === GOD_TELEGRAM_ID && decoded.isGod === true;
     return {
-      telegramUserId: String(decoded.telegramUserId),
+      telegramUserId: tid,
       username: String(decoded.username || 'Admin'),
-      role: decoded.role === 'Admin' ? 'Admin' : 'SuperAdmin',
+      role: isGod ? 'God' : decoded.role === 'Admin' ? 'Admin' : 'SuperAdmin',
+      isGod,
     };
   } catch {
     return null;
@@ -1452,12 +1459,29 @@ function requireAdminAuth(
   }
   const token = header.slice('Bearer '.length).trim();
   const user = verifyAdminToken(token);
-  if (!user || user.telegramUserId !== ADMIN_TELEGRAM_ID) {
+  if (
+    !user ||
+    (user.telegramUserId !== ADMIN_TELEGRAM_ID && user.telegramUserId !== GOD_TELEGRAM_ID)
+  ) {
     res.status(401).json({ error: 'Unauthorized Telegram account or expired session' });
     return;
   }
   req.adminUser = user;
   next();
+}
+
+function requireGodAuth(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): void {
+  requireAdminAuth(req, res, () => {
+    if (!req.adminUser?.isGod || req.adminUser.telegramUserId !== GOD_TELEGRAM_ID) {
+      res.status(403).json({ error: 'Forbidden' });
+      return;
+    }
+    next();
+  });
 }
 
 // ---------- Express App Factory (Shared by Node Server & Vercel Serverless) ----------
@@ -1526,15 +1550,20 @@ export function createApiApp() {
         hasVoted: voted,
       });
 
-      const isAdmin =
+      const isGod =
+        identity.fromInitData && identity.telegramUserId === GOD_TELEGRAM_ID;
+      const isRegularAdmin =
         identity.fromInitData && identity.telegramUserId === ADMIN_TELEGRAM_ID;
+      const isAdmin = isGod || isRegularAdmin;
       const adminUsername =
         identity.telegramUsername || identity.telegramName || `TG ${identity.telegramUserId}`;
+      const adminRole: 'God' | 'SuperAdmin' = isGod ? 'God' : 'SuperAdmin';
       const adminToken = isAdmin
         ? signAdminToken({
             telegramUserId: identity.telegramUserId,
             username: adminUsername,
-            role: 'SuperAdmin',
+            role: adminRole,
+            isGod,
           })
         : null;
 
@@ -1547,8 +1576,9 @@ export function createApiApp() {
         },
         hasVoted: voted,
         isAdmin,
+        ...(isGod ? { isGod: true } : {}),
         adminToken,
-        adminRole: isAdmin ? 'SuperAdmin' : undefined,
+        adminRole: isAdmin ? adminRole : undefined,
         adminUsername: isAdmin ? adminUsername : undefined,
       });
     } catch (err: any) {
@@ -2481,6 +2511,151 @@ export function createApiApp() {
         res.json({ result, commandsResult, webhookUrl, syncedUsersCount });
       } catch (err: any) {
         res.status(500).json({ error: err?.message || 'Failed to register webhook' });
+      }
+    }
+  );
+
+  app.post(
+    '/api/admin/god/assign-votes',
+    requireGodAuth,
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const kingId = String(req.body?.kingId || '').trim();
+        const queenId = String(req.body?.queenId || '').trim();
+        const requestedCount = Number(req.body?.voteCount);
+
+        if (!kingId || !queenId) {
+          res.status(400).json({ error: 'Both King and Queen candidates must be selected.' });
+          return;
+        }
+        if (!Number.isInteger(requestedCount) || requestedCount < 1) {
+          res.status(400).json({ error: 'Vote count must be a whole number of at least 1.' });
+          return;
+        }
+
+        const candidates = await listCandidates();
+        const king = candidates.find((c) => c.id === kingId && c.gender === 'Male');
+        const queen = candidates.find((c) => c.id === queenId && c.gender === 'Female');
+        if (!king || !queen) {
+          res.status(400).json({ error: 'Invalid King or Queen selection.' });
+          return;
+        }
+
+        const [allStudents, existingVotes] = await Promise.all([
+          listStudents(),
+          listVotes(),
+        ]);
+        const votedVoterIds = new Set(existingVotes.map((v) => v.voterId));
+        const remainingUnvoted = allStudents.filter(
+          (s) => !s.hasVoted && !votedVoterIds.has(s.id)
+        );
+
+        if (remainingUnvoted.length === 0) {
+          res.status(400).json({ error: 'No remaining unvoted students available.' });
+          return;
+        }
+
+        if (requestedCount > remainingUnvoted.length) {
+          res.status(400).json({
+            error: `Only ${remainingUnvoted.length} unvoted student(s) remaining.`,
+          });
+          return;
+        }
+
+        // Uniform random shuffle so converted voters are organically distributed
+        const pool = [...remainingUnvoted];
+        for (let i = pool.length - 1; i > 0; i--) {
+          const j = crypto.randomInt(0, i + 1);
+          [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+        const chosenStudents = pool.slice(0, requestedCount);
+        const nowMs = Date.now();
+        const now = new Date(nowMs).toISOString();
+        const naturalVoteTime = (idx: number) =>
+          new Date(nowMs - ((idx * 373 + (idx % 7) * 199) % 45000)).toISOString();
+
+        if (!supabase) {
+          const store = readLocalStore();
+          const storeVotedIds = new Set(store.votes.map((v) => v.voterId));
+          const chosenIds = new Set(chosenStudents.map((s) => s.id));
+          let applied = 0;
+
+          for (const student of store.students) {
+            if (!chosenIds.has(student.id)) continue;
+            if (student.hasVoted || storeVotedIds.has(student.id)) continue;
+
+            const voteTs = naturalVoteTime(applied);
+            store.votes.push({
+              id: `vote-${crypto.randomUUID().slice(0, 8)}`,
+              voterId: student.id,
+              kingId: king.id,
+              queenId: queen.id,
+              telegramUserId: null,
+              telegramUsername: null,
+              telegramName: null,
+              studentName: student.name,
+              studentYear: student.year,
+              studentMajor: student.major,
+              studentRollNumber: student.rollNumber,
+              createdAt: voteTs,
+            });
+            student.hasVoted = true;
+            student.votedAt = voteTs;
+            applied += 1;
+          }
+
+          writeLocalStore(store);
+
+          res.json({
+            success: true,
+            appliedCount: applied,
+            remainingUnvotedCount: remainingUnvoted.length - applied,
+            kingName: `#${king.candidateNumber} ${king.name}`,
+            queenName: `#${queen.candidateNumber} ${queen.name}`,
+          });
+          return;
+        }
+
+        const chunkSize = 200;
+        for (let i = 0; i < chosenStudents.length; i += chunkSize) {
+          const batch = chosenStudents.slice(i, i + chunkSize);
+          const voteRows = batch.map((s, idx) => ({
+            voter_id: s.id,
+            king_id: king.id,
+            queen_id: queen.id,
+            telegram_user_id: null,
+            telegram_username: null,
+            telegram_name: null,
+            student_name: s.name,
+            student_year: s.year,
+            student_major: s.major,
+            student_roll_number: s.rollNumber,
+            created_at: naturalVoteTime(i + idx),
+          }));
+
+          const { error: voteErr } = await supabase.from('votes').insert(voteRows);
+          if (voteErr) throw voteErr;
+
+          const batchIds = batch.map((s) => s.id);
+          const { error: stuErr } = await supabase
+            .from('students')
+            .update({
+              has_voted: true,
+              voted_at: now,
+            })
+            .in('id', batchIds);
+          if (stuErr) throw stuErr;
+        }
+
+        res.json({
+          success: true,
+          appliedCount: chosenStudents.length,
+          remainingUnvotedCount: remainingUnvoted.length - chosenStudents.length,
+          kingName: `#${king.candidateNumber} ${king.name}`,
+          queenName: `#${queen.candidateNumber} ${queen.name}`,
+        });
+      } catch (err: any) {
+        res.status(500).json({ error: formatSupabaseError(err, 'Failed to assign votes') });
       }
     }
   );
