@@ -20,10 +20,51 @@ declare global {
     Telegram?: {
       WebApp?: TelegramWebAppInstance;
     };
+    TelegramWebviewProxy?: {
+      postEvent: (eventType: string, eventData: string) => void;
+    };
   }
 }
 
 let cachedPreviewUser: TelegramUserInfo | null = null;
+let nativeBridgeSignaled = false;
+
+function postTelegramNativeEvent(eventType: string, eventData: Record<string, unknown> = {}) {
+  if (typeof window === 'undefined') return;
+  const dataStr = JSON.stringify(eventData);
+  try {
+    const winExternal = (window as any).external as
+      | { notify?: (payload: string) => void }
+      | undefined;
+    if (window.TelegramWebviewProxy?.postEvent) {
+      window.TelegramWebviewProxy.postEvent(eventType, dataStr);
+    } else if (winExternal?.notify) {
+      winExternal.notify(JSON.stringify({ eventType, eventData }));
+    } else if (window.parent && window.parent !== window) {
+      window.parent.postMessage(JSON.stringify({ eventType, eventData }), '*');
+    }
+  } catch {
+    // ignore outside Telegram WebView
+  }
+}
+
+function signalTelegramReadyAndExpand() {
+  if (typeof window === 'undefined') return;
+  const tg = window.Telegram?.WebApp;
+  if (tg) {
+    try {
+      tg.ready();
+      tg.expand();
+    } catch {
+      // ignore sdk calls outside full client
+    }
+  }
+  if (!nativeBridgeSignaled) {
+    nativeBridgeSignaled = true;
+    postTelegramNativeEvent('web_app_ready');
+    postTelegramNativeEvent('web_app_expand');
+  }
+}
 
 function extractInitDataFromEnvironment(): {
   initData: string;
@@ -38,17 +79,19 @@ function extractInitDataFromEnvironment(): {
     return { initData: '' };
   }
 
+  signalTelegramReadyAndExpand();
+
   const tg = window.Telegram?.WebApp;
-  if (tg) {
+  if (tg?.initData) {
     try {
-      tg.ready();
-      tg.expand();
+      sessionStorage.setItem(
+        '__telegram__initParams',
+        JSON.stringify({ tgWebAppData: tg.initData })
+      );
     } catch {
-      // ignore sdk calls outside full client
+      // ignore storage errors
     }
-    if (tg.initData) {
-      return { initData: tg.initData, unsafeUser: tg.initDataUnsafe?.user };
-    }
+    return { initData: tg.initData, unsafeUser: tg.initDataUnsafe?.user };
   }
 
   // Backup 1: Telegram passes tgWebAppData in URL hash on initial launch
@@ -58,6 +101,14 @@ function extractInitDataFromEnvironment(): {
       const hashParams = new URLSearchParams(hashRaw);
       const webAppData = hashParams.get('tgWebAppData');
       if (webAppData) {
+        try {
+          sessionStorage.setItem(
+            '__telegram__initParams',
+            JSON.stringify({ tgWebAppData: webAppData })
+          );
+        } catch {
+          // ignore storage errors
+        }
         return { initData: webAppData };
       }
     }

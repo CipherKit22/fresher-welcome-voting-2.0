@@ -13,7 +13,7 @@ import {
   Votes,
   WinnerConfig,
 } from './types';
-import { APP_LOGO_PATH, DEFAULT_BOT_CONFIG } from './constants';
+import { APP_LOGO_PATH, CODE_CANDIDATES, DEFAULT_BOT_CONFIG } from './constants';
 import {
   fetchPublicBootstrap,
   initTelegramSession,
@@ -33,7 +33,7 @@ const App: React.FC = () => {
   const [view, setView] = useState<AppView>('welcome');
   const [loading, setLoading] = useState(true);
 
-  const [candidates, setCandidates] = useState<Candidate[]>([]);
+  const [candidates, setCandidates] = useState<Candidate[]>(CODE_CANDIDATES);
   const [eventStartTime, setEventStartTime] = useState<string>('');
   const [rulesNotice, setRulesNotice] = useState<string>(DEFAULT_BOT_CONFIG.rulesNotice);
   const [winnerConfig, setWinnerConfig] = useState<WinnerConfig>({
@@ -123,10 +123,14 @@ const App: React.FC = () => {
   };
 
   useEffect(() => {
+    const safetyTimer = setTimeout(() => setLoading(false), 3500);
     Promise.all([loadBootstrap(), syncTelegramSession(true)]);
 
     const interval = setInterval(loadBootstrap, 8000);
-    return () => clearInterval(interval);
+    return () => {
+      clearTimeout(safetyTimer);
+      clearInterval(interval);
+    };
   }, []);
 
   if (loading) {

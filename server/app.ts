@@ -1050,12 +1050,28 @@ async function callTelegramApi(method: string, payload: Record<string, unknown>)
   if (!token) {
     return { ok: false, description: 'TELEGRAM_BOT_TOKEN is not configured.' };
   }
-  const resp = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  return resp.json();
+  const apiBase = (process.env.TELEGRAM_API_BASE || 'https://api.telegram.org').replace(
+    /\/$/,
+    ''
+  );
+  const pollTimeout =
+    method === 'getUpdates' && typeof payload?.timeout === 'number' && payload.timeout > 0
+      ? (payload.timeout + 10) * 1000
+      : 6000;
+  try {
+    const resp = await fetch(`${apiBase}/bot${token}/${method}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(pollTimeout),
+    });
+    return await resp.json();
+  } catch (err: any) {
+    return {
+      ok: false,
+      description: err?.message || 'Unable to reach Telegram Bot API',
+    };
+  }
 }
 
 function getTelegramWebhookSecretToken(): string | undefined {

@@ -2,9 +2,9 @@
 
 @layer base {
   :root {
-    --font-display: 'Outfit', 'Noto Sans Myanmar', sans-serif;
-    --font-sans: 'Plus Jakarta Sans', 'Noto Sans Myanmar', sans-serif;
-    --font-mono: 'JetBrains Mono', monospace;
+    --font-display: 'Outfit', 'Pyidaungsu', 'Noto Sans Myanmar', 'Myanmar Text', sans-serif;
+    --font-sans: 'Plus Jakarta Sans', 'Pyidaungsu', 'Noto Sans Myanmar', 'Myanmar Text', sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
   }
 
   body {
