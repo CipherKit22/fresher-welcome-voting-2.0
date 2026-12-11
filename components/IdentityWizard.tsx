@@ -8,6 +8,7 @@ import {
   Eye,
   EyeOff,
   GraduationCap,
+  Loader2,
   ShieldCheck,
 } from 'lucide-react';
 import { Candidate, Major, StudentInfo, TelegramUserInfo, Votes, Year } from '../types';
@@ -178,7 +179,7 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
 
         {/* Step 1: Ask Year */}
         {step === 'year' && (
-          <div className="space-y-4">
+          <div key="step-year" className="space-y-4 animate-fadeIn">
             <div>
               <h2 className="text-xl font-bold text-slate-900">
                 1. Academic Year ရွေးချယ်ပါ
@@ -213,7 +214,7 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
 
         {/* Step 2: Ask Major */}
         {step === 'major' && (
-          <div className="space-y-4">
+          <div key="step-major" className="space-y-4 animate-fadeIn">
             <div>
               <p className="text-xs font-semibold text-sky-700 mb-1">Year: {year}</p>
               <h2 className="text-xl font-bold text-slate-900">2. Major ရွေးချယ်ပါ</h2>
@@ -247,7 +248,7 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
 
         {/* Step 3: Ask Roll Number & Single Major Passcode */}
         {step === 'roll-passcode' && (
-          <form onSubmit={handleLookup} className="space-y-5">
+          <form key="step-roll" onSubmit={handleLookup} className="space-y-5 animate-fadeIn">
             <div>
               <p className="text-xs font-semibold text-sky-700 mb-1">
                 {year} · {major}
@@ -303,7 +304,7 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
             </div>
 
             {error && (
-              <div className="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-sm font-medium flex items-start gap-2">
+              <div className="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-sm font-medium flex items-start gap-2 animate-fadeIn">
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{error}</span>
               </div>
@@ -312,8 +313,9 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
             <button
               type="submit"
               disabled={loading}
-              className="w-full min-h-[48px] bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 disabled:bg-slate-300 text-white font-semibold text-sm rounded-2xl py-3 px-6 flex items-center justify-center gap-2 transition-all shadow-sm shadow-sky-500/20 cursor-pointer"
+              className="w-full min-h-[48px] bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 disabled:opacity-75 text-white font-semibold text-sm rounded-2xl py-3 px-6 flex items-center justify-center gap-2 transition-all shadow-sm shadow-sky-500/20 cursor-pointer"
             >
+              {loading && <Loader2 className="w-4 h-4 animate-spin" />}
               <span>{loading ? 'Checking Student...' : 'Find My Profile'}</span>
               {!loading && <ArrowRight className="w-4 h-4" />}
             </button>
@@ -322,7 +324,7 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
 
         {/* Step 4: Show Matching Student & Confirm */}
         {step === 'confirm' && matchedStudent && (
-          <div className="space-y-6">
+          <div key="step-confirm" className="space-y-6 animate-fadeIn">
             <div>
               <h2 className="text-xl font-bold text-slate-900">
                 4. အချက်အလက် မှန်ကန်ကြောင်း အတည်ပြုပါ
@@ -401,9 +403,13 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
                     type="button"
                     disabled={loading}
                     onClick={handleConfirmVote}
-                    className="sm:w-2/3 min-h-[48px] bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 disabled:bg-slate-300 text-white font-semibold text-sm rounded-2xl px-6 py-3 flex items-center justify-center gap-2 shadow-sm shadow-sky-500/20 cursor-pointer"
+                    className="sm:w-2/3 min-h-[48px] bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 disabled:opacity-75 text-white font-semibold text-sm rounded-2xl px-6 py-3 flex items-center justify-center gap-2 shadow-sm shadow-sky-500/20 cursor-pointer"
                   >
-                    <CheckCircle2 className="w-4 h-4" />
+                    {loading ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <CheckCircle2 className="w-4 h-4" />
+                    )}
                     <span>
                       {loading ? 'Submitting Vote...' : 'Confirm & Submit Vote'}
                     </span>

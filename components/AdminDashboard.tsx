@@ -9,6 +9,7 @@ import {
   Edit3,
   Eye,
   KeyRound,
+  Loader2,
   Plus,
   RefreshCw,
   Send,
@@ -74,6 +75,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
 }) => {
   const [activeTab, setActiveTab] = useState<AdminTab>('results');
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' } | null>(
     null
   );
@@ -154,6 +156,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
   };
 
   const loadOverview = async () => {
+    setRefreshing(true);
     try {
       const data = await fetchAdminOverview(adminToken);
       setOverviewError('');
@@ -199,6 +202,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
       }
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   };
 
@@ -416,24 +420,31 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
     const list = candidates
       .filter((c) => c.gender === gender)
       .sort((a, b) => (tally[gender]?.[b.id] || 0) - (tally[gender]?.[a.id] || 0));
+    const totalStudents = students.length;
     const maxCount = Math.max(1, ...list.map((c) => tally[gender]?.[c.id] || 0));
 
     return (
       <div className="bg-white/95 border border-sky-200/80 rounded-3xl p-5 space-y-4 shadow-xs">
-        <div className="flex items-center justify-between border-b border-sky-100 pb-3">
+        <div className="flex items-center justify-between border-b border-sky-100 pb-3 gap-2">
           <h3 className="font-bold text-slate-900 text-base">
             {gender === 'Male' ? 'King Standings' : 'Queen Standings'}
           </h3>
           <span className="text-xs text-sky-700 tabular-nums">
-            {list.length} candidates
+            {list.length} candidates · % of {totalStudents} students
           </span>
         </div>
 
         <div className="space-y-3.5">
           {list.map((c, idx) => {
             const count = tally[gender]?.[c.id] || 0;
-            const pct = totalVotes > 0 ? ((count / totalVotes) * 100).toFixed(1) : '0.0';
-            const width = count > 0 ? Math.max(4, (count / maxCount) * 100) : 0;
+            const pctValue = totalStudents > 0 ? (count / totalStudents) * 100 : 0;
+            const pct = pctValue.toFixed(1);
+            const width =
+              count > 0
+                ? totalStudents > 0
+                  ? Math.min(100, Math.max(3, pctValue))
+                  : Math.max(4, (count / maxCount) * 100)
+                : 0;
 
             return (
               <div key={c.id} className="space-y-1.5">
@@ -446,13 +457,15 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     <span className="text-slate-400 text-xs">({c.major})</span>
                   </div>
                   <div className="font-mono text-xs text-slate-700 tabular-nums shrink-0">
-                    {count} ({pct}%)
+                    {count} / {totalStudents} ({pct}%)
                   </div>
                 </div>
-                <div className="w-full h-2 bg-sky-100 rounded-full overflow-hidden">
+                <div className="w-full h-2.5 bg-sky-100/90 rounded-full overflow-hidden">
                   <div
-                    className={`h-full rounded-full transition-all duration-300 ${
-                      idx === 0 && count > 0 ? 'bg-sky-600' : 'bg-sky-400'
+                    className={`h-full rounded-full transition-all duration-700 ease-out ${
+                      idx === 0 && count > 0
+                        ? 'bg-gradient-to-r from-sky-500 to-blue-600'
+                        : 'bg-sky-400'
                     }`}
                     style={{ width: `${width}%` }}
                   />
@@ -492,10 +505,11 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <button
               type="button"
               onClick={loadOverview}
-              className="min-h-[40px] px-3 rounded-xl border border-sky-200 bg-white hover:bg-sky-50 text-sky-800 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              disabled={refreshing}
+              className="min-h-[40px] px-3 rounded-xl border border-sky-200 bg-white hover:bg-sky-50 text-sky-800 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-70"
             >
-              <RefreshCw className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Refresh</span>
+              <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+              <span className="hidden sm:inline">{refreshing ? 'Refreshing' : 'Refresh'}</span>
             </button>
             <button
               type="button"
@@ -579,8 +593,38 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
         )}
 
         {loading ? (
-          <div className="py-16 text-center text-sm text-slate-500">
-            Loading admin data...
+          <div className="space-y-6 animate-fadeIn">
+            <div className="flex items-center justify-center gap-3 py-4 text-sm font-medium text-sky-800">
+              <Loader2 className="w-5 h-5 text-sky-600 animate-spin" />
+              <span>Loading dashboard analytics...</span>
+            </div>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              {[0, 1, 2, 3].map((i) => (
+                <div
+                  key={i}
+                  className="bg-white/90 border border-sky-200/70 rounded-3xl p-4 h-24 skeleton-shimmer"
+                >
+                  <div className="h-3 w-24 bg-sky-100 rounded-md" />
+                  <div className="h-7 w-16 bg-sky-100/80 rounded-lg mt-3" />
+                </div>
+              ))}
+            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {[0, 1].map((panel) => (
+                <div
+                  key={panel}
+                  className="bg-white/90 border border-sky-200/70 rounded-3xl p-5 space-y-4 skeleton-shimmer"
+                >
+                  <div className="h-4 w-36 bg-sky-100 rounded-md" />
+                  {[0, 1, 2, 3].map((bar) => (
+                    <div key={bar} className="space-y-2">
+                      <div className="h-3 w-48 bg-sky-100/80 rounded-md" />
+                      <div className="h-2.5 w-full bg-sky-50 rounded-full" />
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
           </div>
         ) : (
           <>
@@ -1373,7 +1417,11 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       disabled={broadcastSending}
                       className="w-full min-h-[44px] bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white rounded-2xl text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
                     >
-                      <Send className="w-4 h-4" />
+                      {broadcastSending ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <Send className="w-4 h-4" />
+                      )}
                       <span>
                         {broadcastSending ? 'Sending Message...' : 'Send Bot Message'}
                       </span>

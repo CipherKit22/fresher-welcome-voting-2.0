@@ -142,11 +142,15 @@ const Ballot: React.FC<BallotProps> = ({
       </div>
 
       {/* Candidates Grid */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5">
-        {visibleCandidates.map((candidate) => (
+      <div
+        key={activeSection}
+        className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5"
+      >
+        {visibleCandidates.map((candidate, idx) => (
           <CandidateCard
             key={candidate.id}
             candidate={candidate}
+            staggerIndex={idx}
             isSelected={votes.male === candidate.id || votes.female === candidate.id}
             isDisabled={false}
             onSelect={handleCandidateClick}

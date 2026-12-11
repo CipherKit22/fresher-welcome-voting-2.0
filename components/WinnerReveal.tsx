@@ -99,7 +99,7 @@ const WinnerReveal: React.FC<WinnerRevealProps> = ({
               alt="TU Hmawbi Logo"
               referrerPolicy="no-referrer"
               onError={() => setLogoHidden(true)}
-              className="w-20 h-24 object-contain mx-auto mb-3 drop-shadow-xs"
+              className="w-20 h-24 object-contain mx-auto mb-3 drop-shadow-xs animate-softFloat"
             />
           )}
           <p className="text-xs font-semibold text-sky-700 tracking-wide">
@@ -111,8 +111,12 @@ const WinnerReveal: React.FC<WinnerRevealProps> = ({
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-left">
-          {renderWinnerCard('King', king)}
-          {renderWinnerCard('Queen', queen)}
+          <div style={{ '--stagger': 1 } as React.CSSProperties} className="animate-staggerRise">
+            {renderWinnerCard('King', king)}
+          </div>
+          <div style={{ '--stagger': 3 } as React.CSSProperties} className="animate-staggerRise">
+            {renderWinnerCard('Queen', queen)}
+          </div>
         </div>
 
         <div className="flex flex-col items-center gap-2">

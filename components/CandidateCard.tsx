@@ -6,6 +6,7 @@ interface CandidateCardProps {
   candidate: Candidate;
   isSelected: boolean;
   isDisabled: boolean;
+  staggerIndex?: number;
   onSelect: (id: string) => void;
 }
 
@@ -13,6 +14,7 @@ const CandidateCard: React.FC<CandidateCardProps> = ({
   candidate,
   isSelected,
   isDisabled,
+  staggerIndex = 0,
   onSelect,
 }) => {
   const [imgError, setImgError] = useState(false);
@@ -24,8 +26,9 @@ const CandidateCard: React.FC<CandidateCardProps> = ({
       type="button"
       disabled={isDisabled}
       onClick={() => !isDisabled && onSelect(candidate.id)}
-      className={`text-left w-full group relative rounded-[24px] overflow-hidden bg-white transition-all duration-200 touch-manipulation cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
-        isDisabled ? 'opacity-50 cursor-not-allowed' : 'hover:-translate-y-0.5 active:scale-[0.985]'
+      style={{ '--stagger': Math.min(staggerIndex, 8) } as React.CSSProperties}
+      className={`animate-staggerRise text-left w-full group relative rounded-[24px] overflow-hidden bg-white transition-all duration-200 touch-manipulation cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
+        isDisabled ? 'opacity-50 cursor-not-allowed' : 'hover:-translate-y-1 active:scale-[0.985]'
       } ${
         isSelected
           ? 'ring-2 ring-sky-500 ring-offset-2 ring-offset-[#eef6ff] shadow-[0_12px_28px_rgba(2,132,199,0.18)]'
@@ -39,9 +42,9 @@ const CandidateCard: React.FC<CandidateCardProps> = ({
         </span>
 
         <div
-          className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all duration-150 ${
+          className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all duration-200 ${
             isSelected
-              ? 'bg-sky-600 text-white shadow-sm scale-100'
+              ? 'bg-sky-600 text-white shadow-sm scale-100 animate-popIn'
               : 'bg-white/85 backdrop-blur-sm text-transparent border border-sky-200/80 scale-95'
           }`}
         >

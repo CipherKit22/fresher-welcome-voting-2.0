@@ -135,8 +135,30 @@ const App: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-sm text-sky-800">
-        Loading TU Hmawbi Voting App...
+      <div className="min-h-screen flex flex-col items-center justify-center px-6 text-center animate-fadeIn">
+        <div className="relative flex flex-col items-center">
+          <div className="relative w-28 h-28 flex items-center justify-center mb-5">
+            <div className="absolute inset-0 rounded-full border-2 border-sky-200/60" />
+            <div className="absolute inset-0 rounded-full border-2 border-transparent border-t-sky-500 border-r-blue-500 animate-orbit" />
+            <div className="absolute inset-2.5 rounded-full border-2 border-transparent border-b-sky-400/80 border-l-sky-300/80 animate-orbitReverse" />
+            <img
+              src={APP_LOGO_PATH}
+              alt="TU Hmawbi Logo"
+              referrerPolicy="no-referrer"
+              onError={(e) => e.currentTarget.classList.add('hidden')}
+              className="w-14 h-16 object-contain animate-softFloat"
+            />
+          </div>
+          <p className="text-sm font-bold text-slate-900 tracking-tight">
+            TU Hmawbi · Fresher Welcome
+          </p>
+          <p className="text-xs font-medium text-sky-700 mt-1">
+            Preparing King & Queen Ballot...
+          </p>
+          <div className="w-44 h-1.5 bg-sky-100 rounded-full overflow-hidden mt-4 border border-sky-200/50">
+            <div className="h-full w-1/2 bg-gradient-to-r from-sky-400 via-blue-500 to-sky-400 rounded-full skeleton-shimmer" />
+          </div>
+        </div>
       </div>
     );
   }

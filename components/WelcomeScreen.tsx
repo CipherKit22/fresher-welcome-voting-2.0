@@ -34,7 +34,7 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                 alt="TU Hmawbi Logo"
                 referrerPolicy="no-referrer"
                 onError={() => setLogoHidden(true)}
-                className="w-24 h-28 sm:w-28 sm:h-32 object-contain drop-shadow-xs"
+                className="w-24 h-28 sm:w-28 sm:h-32 object-contain drop-shadow-xs animate-softFloat"
               />
             )}
             <div className="space-y-1.5">
@@ -88,7 +88,10 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
 
           {/* 3-Step Overview */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
-            <div className="p-4 rounded-2xl bg-white border border-sky-100 shadow-2xs space-y-2">
+            <div
+              style={{ '--stagger': 1 } as React.CSSProperties}
+              className="animate-staggerRise p-4 rounded-2xl bg-white border border-sky-100 shadow-2xs space-y-2 transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-200 hover:shadow-sm"
+            >
               <div className="flex items-center gap-2">
                 <span className="w-6 h-6 rounded-lg bg-sky-100 text-sky-800 font-bold text-xs flex items-center justify-center tabular-nums">
                   01
@@ -99,7 +102,10 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                 King နှင့် Queen ကို ဦးစွာရွေးချယ်ပါ
               </p>
             </div>
-            <div className="p-4 rounded-2xl bg-white border border-sky-100 shadow-2xs space-y-2">
+            <div
+              style={{ '--stagger': 2 } as React.CSSProperties}
+              className="animate-staggerRise p-4 rounded-2xl bg-white border border-sky-100 shadow-2xs space-y-2 transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-200 hover:shadow-sm"
+            >
               <div className="flex items-center gap-2">
                 <span className="w-6 h-6 rounded-lg bg-sky-100 text-sky-800 font-bold text-xs flex items-center justify-center tabular-nums">
                   02
@@ -110,7 +116,10 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                 Year, Major, Roll No နှင့် Major Passcode ထည့်ပါ
               </p>
             </div>
-            <div className="p-4 rounded-2xl bg-white border border-sky-100 shadow-2xs space-y-2">
+            <div
+              style={{ '--stagger': 3 } as React.CSSProperties}
+              className="animate-staggerRise p-4 rounded-2xl bg-white border border-sky-100 shadow-2xs space-y-2 transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-200 hover:shadow-sm"
+            >
               <div className="flex items-center gap-2">
                 <span className="w-6 h-6 rounded-lg bg-sky-100 text-sky-800 font-bold text-xs flex items-center justify-center tabular-nums">
                   03
