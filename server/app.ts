@@ -148,8 +148,11 @@ const SUPABASE_KEY =
   process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_KEY || '';
 
 function getSupabaseKeyRole(key: string): string {
-  if (!key) return 'missing';
-  const parts = key.split('.');
+  const trimmed = key.trim();
+  if (!trimmed) return 'missing';
+  if (trimmed.startsWith('sb_publishable_')) return 'anon';
+  if (trimmed.startsWith('sb_secret_')) return 'service_role';
+  const parts = trimmed.split('.');
   if (parts.length !== 3) return 'custom';
   try {
     const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
@@ -165,7 +168,7 @@ function formatSupabaseError(err: any, fallback: string): string {
     msg.toLowerCase().includes('permission denied') &&
     getSupabaseKeyRole(SUPABASE_KEY) === 'anon'
   ) {
-    return 'Permission denied: your server is using Supabase anon key. Set SUPABASE_SERVICE_ROLE_KEY (service_role secret) in environment variables.';
+    return 'Permission denied: your server is using a Supabase anon/publishable key. Set SUPABASE_SERVICE_ROLE_KEY (the secret service_role or sb_secret_ key) in environment variables.';
   }
   return msg;
 }
@@ -387,7 +390,6 @@ async function listStudents(): Promise<StudentRecord[]> {
     const { data, error } = await supabase
       .from('students')
       .select('*')
-      .neq('type', 'Teacher')
       .range(from, from + batchSize - 1)
       .order('created_at', { ascending: false });
     if (error) throw error;
@@ -397,20 +399,22 @@ async function listStudents(): Promise<StudentRecord[]> {
     from += batchSize;
   }
 
-  return all.map((s) => ({
-    id: String(s.id),
-    name: s.name,
-    year: s.year,
-    major: normalizeMajor(s.major),
-    rollNumber: String(s.roll_number),
-    passcode: s.passcode,
-    hasVoted: Boolean(s.has_voted),
-    telegramUserId: s.telegram_user_id || null,
-    telegramUsername: s.telegram_username || null,
-    telegramName: s.telegram_name || null,
-    votedAt: s.voted_at || null,
-    createdAt: s.created_at,
-  }));
+  return all
+    .filter((s) => String(s.type || '').trim().toLowerCase() !== 'teacher')
+    .map((s) => ({
+      id: String(s.id),
+      name: s.name,
+      year: s.year,
+      major: normalizeMajor(s.major),
+      rollNumber: String(s.roll_number),
+      passcode: s.passcode,
+      hasVoted: Boolean(s.has_voted),
+      telegramUserId: s.telegram_user_id || null,
+      telegramUsername: s.telegram_username || null,
+      telegramName: s.telegram_name || null,
+      votedAt: s.voted_at || null,
+      createdAt: s.created_at,
+    }));
 }
 
 async function findMatchingStudent(
@@ -437,7 +441,6 @@ async function findMatchingStudent(
   let query = supabase
     .from('students')
     .select('*')
-    .neq('type', 'Teacher')
     .ilike('year', year.trim())
     .ilike('roll_number', rollNumber.trim());
 
@@ -447,22 +450,26 @@ async function findMatchingStudent(
     query = query.ilike('major', normMajor);
   }
 
-  const { data, error } = await query.maybeSingle();
-  if (error || !data) return null;
+  const { data, error } = await query;
+  if (error) throw error;
+  const match = (data || []).find(
+    (row: any) => String(row.type || '').trim().toLowerCase() !== 'teacher'
+  );
+  if (!match) return null;
 
   return {
-    id: String(data.id),
-    name: data.name,
-    year: data.year,
-    major: normalizeMajor(data.major),
-    rollNumber: String(data.roll_number),
-    passcode: data.passcode,
-    hasVoted: Boolean(data.has_voted),
-    telegramUserId: data.telegram_user_id || null,
-    telegramUsername: data.telegram_username || null,
-    telegramName: data.telegram_name || null,
-    votedAt: data.voted_at || null,
-    createdAt: data.created_at,
+    id: String(match.id),
+    name: match.name,
+    year: match.year,
+    major: normalizeMajor(match.major),
+    rollNumber: String(match.roll_number),
+    passcode: match.passcode,
+    hasVoted: Boolean(match.has_voted),
+    telegramUserId: match.telegram_user_id || null,
+    telegramUsername: match.telegram_username || null,
+    telegramName: match.telegram_name || null,
+    votedAt: match.voted_at || null,
+    createdAt: match.created_at,
   };
 }
 
@@ -474,9 +481,9 @@ async function getStudentById(id: string): Promise<StudentRecord | null> {
     .from('students')
     .select('*')
     .eq('id', id)
-    .neq('type', 'Teacher')
     .maybeSingle();
-  if (error || !data) return null;
+  if (error) throw error;
+  if (!data || String(data.type || '').trim().toLowerCase() === 'teacher') return null;
   return {
     id: String(data.id),
     name: data.name,
