@@ -127,9 +127,9 @@ const DEFAULT_BOT_CONFIG: BotConfigRecord = {
     'မင်္ဂလာပါ! TU Hmawbi Fresher Welcome King & Queen Voting Bot မှ ကြိုဆိုပါတယ်။ အောက်ပါခလုတ်ကိုနှိပ်ပြီး နှစ်သက်ရာ King & Queen များကို ရွေးချယ်မဲပေးနိုင်ပါပြီ။',
   openAppButtonText: 'Open Voting Web App',
   voteConfirmationMessage:
-    '✅ Vote ပေးခြင်း အောင်မြင်ပါသည်။\n\nအမည်: {name}\nအတန်း: {year} ({major})\nခုံနံပါတ်: {roll}\n\n👑 King: {king}\n👑 Queen: {queen}\n\nပါဝင်မဲပေးမှုအတွက် ကျေးဇူးတင်ပါသည်။',
+    'Vote ပေးခြင်း အောင်မြင်ပါသည်။\n\nအမည်: {name}\nအတန်း: {year} ({major})\nခုံနံပါတ်: {roll}\n\nKing: {king}\nQueen: {queen}\n\nပါဝင်မဲပေးမှုအတွက် ကျေးဇူးတင်ပါသည်။',
   alreadyVotedMessage:
-    '⚠️ ဤ Telegram Account ဖြင့် Vote ပေးပြီးသားဖြစ်ပါသည်။ တစ်ဦးလျှင် တစ်ကြိမ်သာ Vote ပေးခွင့်ရှိပါသည်။',
+    'ဤ Telegram Account ဖြင့် Vote ပေးပြီးသားဖြစ်ပါသည်။ တစ်ဦးလျှင် တစ်ကြိမ်သာ Vote ပေးခွင့်ရှိပါသည်။',
   rulesNotice:
     'Online voting 50% နှင့် ပါမောက္ခချုပ်ဆရာမကြီး၊ ဒုတိယပါမောက္ခချုပ်ဆရာမကြီးနှင့်တကွ ဌာနမှူးများပါဝင်သော ဒိုင်အဖွဲ့၏ အမှတ်ပေးရွေးချယ်မှု 50% ဖြင့် ရွေးချယ်သွားပါမည်။ Voting result များကို ကော်မတီအဖွဲ့ဝင် ၇ ဦးက မျှတစွာ ဆောင်ရွက်သွားပါမည်။',
 };
@@ -1057,7 +1057,7 @@ async function callTelegramApi(method: string, payload: Record<string, unknown>)
   const pollTimeout =
     method === 'getUpdates' && typeof payload?.timeout === 'number' && payload.timeout > 0
       ? (payload.timeout + 10) * 1000
-      : 6000;
+      : 2500;
   try {
     const resp = await fetch(`${apiBase}/bot${token}/${method}`, {
       method: 'POST',
@@ -1110,24 +1110,24 @@ function buildBotKeyboard(
   if (webAppUrl.startsWith('https://')) {
     rows.push([
       {
-        text: `🗳 ${openAppButtonText || 'Open Voting Web App'}`,
+        text: openAppButtonText || 'Open Voting Web App',
         web_app: { url: webAppUrl },
       },
     ]);
   }
   if (mode === 'main') {
     rows.push([
-      { text: '👑 King & Queen', callback_data: 'bot:candidates' },
-      { text: '📜 Voting Rules', callback_data: 'bot:rules' },
+      { text: 'King & Queen', callback_data: 'bot:candidates' },
+      { text: 'Voting Rules', callback_data: 'bot:rules' },
     ]);
     rows.push([
-      { text: '✅ My Vote Status', callback_data: 'bot:status' },
-      { text: '❓ Help', callback_data: 'bot:help' },
+      { text: 'My Vote Status', callback_data: 'bot:status' },
+      { text: 'Help', callback_data: 'bot:help' },
     ]);
   } else {
     rows.push([
-      { text: '⬅️ Main Menu', callback_data: 'bot:menu' },
-      { text: '✅ My Vote Status', callback_data: 'bot:status' },
+      { text: 'Main Menu', callback_data: 'bot:menu' },
+      { text: 'My Vote Status', callback_data: 'bot:status' },
     ]);
   }
   return { inline_keyboard: rows };
@@ -1249,13 +1249,13 @@ async function buildInteractiveBotReply(
   const isLocked = Date.now() < new Date(eventStartTime).getTime();
 
   const statusLine = winnerConfig.isAnnounced
-    ? '🏆 Winners Announced — Open the Web App to view the official King & Queen!'
+    ? 'Winners Announced — Open the Web App to view the official King & Queen!'
     : isLocked
-    ? `⏳ Voting opens at: ${new Date(eventStartTime).toLocaleString('en-US', {
+    ? `Voting opens at: ${new Date(eventStartTime).toLocaleString('en-US', {
         dateStyle: 'medium',
         timeStyle: 'short',
       })}`
-    : '🟢 Voting is currently OPEN.';
+    : 'Voting is currently OPEN.';
 
   if (action === 'candidates') {
     const kings = candidates.filter((c) => c.gender === 'Male');
@@ -1268,24 +1268,24 @@ async function buildInteractiveBotReply(
       : null;
 
     const lines = [
-      '👑 TU Hmawbi King & Queen Candidates',
+      'TU Hmawbi King & Queen Candidates',
       '',
       ...(winnerConfig.isAnnounced && (winnerKing || winnerQueen)
         ? [
-            '🏆 Official Winners:',
+            'Official Winners:',
             winnerKing
-              ? `• King: #${winnerKing.candidateNumber} ${winnerKing.name} (${winnerKing.major})`
+              ? `- King: #${winnerKing.candidateNumber} ${winnerKing.name} (${winnerKing.major})`
               : '',
             winnerQueen
-              ? `• Queen: #${winnerQueen.candidateNumber} ${winnerQueen.name} (${winnerQueen.major})`
+              ? `- Queen: #${winnerQueen.candidateNumber} ${winnerQueen.name} (${winnerQueen.major})`
               : '',
             '',
           ].filter(Boolean)
         : []),
-      '🤴 King Candidates:',
+      'King Candidates:',
       ...kings.map((k) => `  #${k.candidateNumber} ${k.name} — ${k.major}`),
       '',
-      '👸 Queen Candidates:',
+      'Queen Candidates:',
       ...queens.map((q) => `  #${q.candidateNumber} ${q.name} — ${q.major}`),
       '',
       'Tap the button below to view photos and cast your vote.',
@@ -1299,12 +1299,12 @@ async function buildInteractiveBotReply(
 
   if (action === 'rules') {
     const lines = [
-      '📜 Voting Rules & Schedule',
+      'Voting Rules & Schedule',
       '',
       botConfig.rulesNotice || DEFAULT_BOT_CONFIG.rulesNotice,
       '',
-      '• One vote per verified engineering student and one vote per Telegram account.',
-      '• Verification requires Year, Major, Roll Number, and Major Passcode.',
+      '- One vote per verified engineering student and one vote per Telegram account.',
+      '- Verification requires Year, Major, Roll Number, and Major Passcode.',
       '',
       statusLine,
     ];
@@ -1317,20 +1317,20 @@ async function buildInteractiveBotReply(
 
   if (action === 'status') {
     const lines = [
-      '✅ Your Voting Status',
+      'Your Voting Status',
       '',
-      `👤 Account: ${ctx.tgName} (ID: ${ctx.tgId})`,
-      `📌 Status: ${voteSummary.hasVoted ? 'Already Voted ✅' : 'Not Voted Yet 🗳'}`,
+      `Account: ${ctx.tgName} (ID: ${ctx.tgId})`,
+      `Status: ${voteSummary.hasVoted ? 'Already Voted' : 'Not Voted Yet'}`,
     ];
 
     if (voteSummary.hasVoted) {
       if (voteSummary.studentName) {
         lines.push(
-          `🎓 Student: ${voteSummary.studentName} (${voteSummary.studentYear || ''} • ${voteSummary.studentMajor || ''} • Roll ${voteSummary.studentRollNumber || ''})`
+          `Student: ${voteSummary.studentName} (${voteSummary.studentYear || ''} · ${voteSummary.studentMajor || ''} · Roll ${voteSummary.studentRollNumber || ''})`
         );
       }
-      if (voteSummary.kingName) lines.push(`👑 King Choice: ${voteSummary.kingName}`);
-      if (voteSummary.queenName) lines.push(`👑 Queen Choice: ${voteSummary.queenName}`);
+      if (voteSummary.kingName) lines.push(`King Choice: ${voteSummary.kingName}`);
+      if (voteSummary.queenName) lines.push(`Queen Choice: ${voteSummary.queenName}`);
     } else {
       lines.push('', statusLine, 'Tap "Open Voting Web App" below to cast your vote.');
     }
@@ -1343,7 +1343,7 @@ async function buildInteractiveBotReply(
 
   if (action === 'help') {
     const lines = [
-      '❓ Bot Commands & Guide',
+      'Bot Commands & Guide',
       '',
       '/start — Open welcome message & interactive menu',
       '/vote — Launch the King & Queen Voting Web App',
@@ -1368,11 +1368,11 @@ async function buildInteractiveBotReply(
   const welcomeBase =
     botConfig.welcomeMessage || DEFAULT_BOT_CONFIG.welcomeMessage;
   const userVoteNote = voteSummary.hasVoted
-    ? '✅ Your vote has already been recorded.'
-    : '🗳 You have not voted yet.';
+    ? 'Your vote has already been recorded.'
+    : 'You have not voted yet.';
 
   const menuText = [
-    `👋 Hello, ${ctx.tgName}!`,
+    `Hello, ${ctx.tgName}!`,
     '',
     welcomeBase,
     '',
@@ -2352,7 +2352,7 @@ export function createApiApp() {
                 inline_keyboard: [
                   [
                     {
-                      text: `🗳 ${botConfig.openAppButtonText || 'Open Voting Web App'}`,
+                      text: botConfig.openAppButtonText || 'Open Voting Web App',
                       web_app: { url: webAppUrl },
                     },
                   ],

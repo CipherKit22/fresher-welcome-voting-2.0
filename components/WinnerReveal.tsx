@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Crown, Sparkles } from 'lucide-react';
+import { Crown } from 'lucide-react';
 import { Candidate } from '../types';
 import { APP_LOGO_PATH } from '../constants';
 
@@ -102,9 +102,8 @@ const WinnerReveal: React.FC<WinnerRevealProps> = ({
               className="w-20 h-24 object-contain mx-auto mb-3 drop-shadow-xs"
             />
           )}
-          <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-700 tracking-wide">
-            <Sparkles className="w-3.5 h-3.5 text-sky-500" />
-            <span>TU Hmawbi Fresher Welcome Ceremony</span>
+          <p className="text-xs font-semibold text-sky-700 tracking-wide">
+            TU Hmawbi Fresher Welcome Ceremony
           </p>
           <h1 className="text-3xl sm:text-4xl font-bold text-slate-900 mt-1 text-balance">
             Official King & Queen Winners

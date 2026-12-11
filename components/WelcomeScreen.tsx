@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowRight, Info, ShieldCheck, Sparkles } from 'lucide-react';
+import { ArrowRight, Info, ShieldCheck } from 'lucide-react';
 import { TelegramUserInfo } from '../types';
 import { APP_LOGO_PATH } from '../constants';
 
@@ -38,9 +38,8 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               />
             )}
             <div className="space-y-1.5">
-              <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-700 tracking-wide">
-                <Sparkles className="w-3.5 h-3.5 text-sky-500" />
-                <span>Technological University (Hmawbi) · Fresher Welcome</span>
+              <p className="text-xs font-semibold text-sky-700 tracking-wide">
+                Technological University (Hmawbi) · Fresher Welcome
               </p>
               <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 leading-tight text-balance">
                 King & Queen Voting

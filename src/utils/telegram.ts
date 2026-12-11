@@ -168,22 +168,25 @@ export function getTelegramContext(): {
     }
   }
 
-  // Fallback for previewing in a standard browser outside Telegram
+  // Standalone web browser voter identity (works directly without Telegram or VPN)
   if (!cachedPreviewUser) {
-    let previewId = '';
+    let browserVoterId = '';
     try {
-      previewId = sessionStorage.getItem('tg_preview_uid') || '';
-      if (!previewId) {
-        previewId = `preview-${Math.floor(100000 + Math.random() * 900000)}`;
-        sessionStorage.setItem('tg_preview_uid', previewId);
+      browserVoterId =
+        localStorage.getItem('tu_hmawbi_web_voter_id') ||
+        sessionStorage.getItem('tg_preview_uid') ||
+        '';
+      if (!browserVoterId) {
+        browserVoterId = `web-${Math.floor(100000 + Math.random() * 900000)}`;
       }
+      localStorage.setItem('tu_hmawbi_web_voter_id', browserVoterId);
     } catch {
-      previewId = `preview-${Math.floor(100000 + Math.random() * 900000)}`;
+      browserVoterId = `web-${Math.floor(100000 + Math.random() * 900000)}`;
     }
     cachedPreviewUser = {
-      telegramUserId: previewId,
-      telegramUsername: '@preview_voter',
-      telegramName: 'Telegram Preview User',
+      telegramUserId: browserVoterId,
+      telegramUsername: '',
+      telegramName: 'Web Browser Voter',
       isTelegramWebApp: false,
     };
   }

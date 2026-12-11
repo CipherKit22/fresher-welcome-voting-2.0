@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle2, Crown, ShieldCheck, Sparkles } from 'lucide-react';
+import { CheckCircle2, Crown, ShieldCheck } from 'lucide-react';
 import { SubmitVoteReceipt } from '../services/apiService';
 
 interface VoteReceiptProps {
@@ -11,9 +11,8 @@ const VoteReceipt: React.FC<VoteReceiptProps> = ({ receipt, onBackHome }) => {
   return (
     <div className="min-h-[80vh] flex items-center justify-center px-4 py-8 animate-fadeIn">
       <div className="w-full max-w-md bg-white/95 backdrop-blur-md border border-sky-200/80 rounded-[28px] p-6 sm:p-8 shadow-[0_16px_40px_rgba(14,116,144,0.09)] space-y-6 text-center">
-        <div className="relative w-16 h-16 rounded-2xl bg-sky-50 border border-sky-200 text-sky-600 flex items-center justify-center mx-auto shadow-xs">
+        <div className="w-16 h-16 rounded-2xl bg-sky-50 border border-sky-200 text-sky-600 flex items-center justify-center mx-auto shadow-xs">
           <CheckCircle2 className="w-8 h-8" />
-          <Sparkles className="w-4 h-4 text-sky-500 absolute -top-1.5 -right-1.5" />
         </div>
 
         <div>
