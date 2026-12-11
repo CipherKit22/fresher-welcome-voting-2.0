@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   BarChart3,
@@ -12,6 +12,8 @@ import {
   Loader2,
   Plus,
   RefreshCw,
+  RotateCcw,
+  Search,
   Send,
   Settings,
   Users,
@@ -118,6 +120,11 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [filterMajor, setFilterMajor] = useState('All');
   const [filterStatus, setFilterStatus] = useState<'All' | 'Voted' | 'Pending'>('All');
   const [selectedStudentIds, setSelectedStudentIds] = useState<Set<string>>(new Set());
+
+  // Verified Voter Log filters
+  const [voteSearch, setVoteSearch] = useState('');
+  const [voteFilterYear, setVoteFilterYear] = useState('All');
+  const [voteFilterMajor, setVoteFilterMajor] = useState('All');
 
   const [showAddStudent, setShowAddStudent] = useState(false);
   const [newStuName, setNewStuName] = useState('');
@@ -369,21 +376,122 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
     }
   };
 
-  const filteredStudents = students.filter((s) => {
-    if (
-      studentSearch &&
-      !s.name.toLowerCase().includes(studentSearch.toLowerCase()) &&
-      !s.rollNumber.toLowerCase().includes(studentSearch.toLowerCase()) &&
-      !(s.telegramUsername || '').toLowerCase().includes(studentSearch.toLowerCase())
-    ) {
-      return false;
+  const normalizeFilterVal = (val?: string | null) => (val || '').trim().toLowerCase();
+
+  const {
+    availableYears,
+    availableMajors,
+    yearCounts,
+    majorCounts,
+    votedMatchingCount,
+    pendingMatchingCount,
+    filteredStudents,
+  } = useMemo(() => {
+    const yearMap = new Map<string, string>();
+    const majorMap = new Map<string, string>();
+    const yCounts: Record<string, number> = {};
+    const mCounts: Record<string, number> = {};
+
+    STUDENT_YEARS.forEach((y) => yearMap.set(normalizeFilterVal(y), y));
+    STUDENT_MAJORS.forEach((m) => majorMap.set(normalizeFilterVal(m), m));
+
+    for (const s of students) {
+      const yKey = normalizeFilterVal(s.year);
+      if (yKey) {
+        if (!yearMap.has(yKey)) yearMap.set(yKey, (s.year || '').trim());
+        yCounts[yKey] = (yCounts[yKey] || 0) + 1;
+      }
+      const mKey = normalizeFilterVal(s.major);
+      if (mKey) {
+        if (!majorMap.has(mKey)) majorMap.set(mKey, (s.major || '').trim());
+        mCounts[mKey] = (mCounts[mKey] || 0) + 1;
+      }
     }
-    if (filterYear !== 'All' && s.year !== filterYear) return false;
-    if (filterMajor !== 'All' && s.major !== filterMajor) return false;
-    if (filterStatus === 'Voted' && !s.hasVoted) return false;
-    if (filterStatus === 'Pending' && s.hasVoted) return false;
-    return true;
-  });
+
+    const q = normalizeFilterVal(studentSearch);
+    const selectedYearKey = normalizeFilterVal(filterYear);
+    const selectedMajorKey = normalizeFilterVal(filterMajor);
+
+    const matchingBase = students.filter((s) => {
+      if (q) {
+        const matchesQuery =
+          normalizeFilterVal(s.name).includes(q) ||
+          normalizeFilterVal(s.rollNumber).includes(q) ||
+          normalizeFilterVal(s.telegramUsername).includes(q) ||
+          normalizeFilterVal(s.telegramName).includes(q) ||
+          normalizeFilterVal(s.telegramUserId).includes(q);
+        if (!matchesQuery) return false;
+      }
+      if (filterYear !== 'All' && normalizeFilterVal(s.year) !== selectedYearKey) {
+        return false;
+      }
+      if (filterMajor !== 'All' && normalizeFilterVal(s.major) !== selectedMajorKey) {
+        return false;
+      }
+      return true;
+    });
+
+    let votedCount = 0;
+    let pendingCount = 0;
+    for (const s of matchingBase) {
+      if (s.hasVoted) votedCount += 1;
+      else pendingCount += 1;
+    }
+
+    const finalFiltered = matchingBase.filter((s) => {
+      if (filterStatus === 'Voted' && !s.hasVoted) return false;
+      if (filterStatus === 'Pending' && s.hasVoted) return false;
+      return true;
+    });
+
+    return {
+      availableYears: Array.from(yearMap.values()),
+      availableMajors: Array.from(majorMap.values()),
+      yearCounts: yCounts,
+      majorCounts: mCounts,
+      votedMatchingCount: votedCount,
+      pendingMatchingCount: pendingCount,
+      filteredStudents: finalFiltered,
+    };
+  }, [students, studentSearch, filterYear, filterMajor, filterStatus]);
+
+  const hasActiveStudentFilters =
+    studentSearch.trim().length > 0 ||
+    filterYear !== 'All' ||
+    filterMajor !== 'All' ||
+    filterStatus !== 'All';
+
+  const clearStudentFilters = () => {
+    setStudentSearch('');
+    setFilterYear('All');
+    setFilterMajor('All');
+    setFilterStatus('All');
+  };
+
+  const filteredVotes = useMemo(() => {
+    const q = normalizeFilterVal(voteSearch);
+    const yKey = normalizeFilterVal(voteFilterYear);
+    const mKey = normalizeFilterVal(voteFilterMajor);
+    return votes.filter((v) => {
+      if (q) {
+        const matchesQuery =
+          normalizeFilterVal(v.studentName).includes(q) ||
+          normalizeFilterVal(v.studentRollNumber).includes(q) ||
+          normalizeFilterVal(v.telegramName).includes(q) ||
+          normalizeFilterVal(v.telegramUsername).includes(q) ||
+          normalizeFilterVal(v.telegramUserId).includes(q) ||
+          normalizeFilterVal(v.voterId).includes(q);
+        if (!matchesQuery) return false;
+      }
+      if (voteFilterYear !== 'All' && normalizeFilterVal(v.studentYear) !== yKey) {
+        return false;
+      }
+      if (voteFilterMajor !== 'All' && normalizeFilterVal(v.studentMajor) !== mKey) {
+        return false;
+      }
+      return true;
+    });
+  }, [votes, voteSearch, voteFilterYear, voteFilterMajor]);
 
   const exportStudentsCSV = () => {
     const header = 'Name,Year,Major,RollNumber,Status,TelegramName,TelegramUsername,TelegramID';
@@ -666,13 +774,68 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </div>
 
                 <div className="bg-white/95 border border-sky-200/80 rounded-3xl overflow-hidden">
-                  <div className="px-5 py-4 border-b border-sky-100 flex items-center justify-between">
-                    <h3 className="font-bold text-slate-900 text-base">
-                      Verified Voter Log (Telegram & Student Audit)
-                    </h3>
-                    <span className="text-xs text-sky-700 tabular-nums">
-                      {votes.length} records
-                    </span>
+                  <div className="px-5 py-4 border-b border-sky-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    <div>
+                      <h3 className="font-bold text-slate-900 text-base">
+                        Verified Voter Log (Telegram & Student Audit)
+                      </h3>
+                      <span className="text-xs text-sky-700 tabular-nums">
+                        {filteredVotes.length} of {votes.length} records
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="relative">
+                        <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          type="text"
+                          value={voteSearch}
+                          onChange={(e) => setVoteSearch(e.target.value)}
+                          placeholder="Search voter, roll, Telegram..."
+                          className="min-h-[38px] pl-8 pr-3 border border-sky-200 rounded-xl text-xs bg-white w-48 sm:w-56"
+                        />
+                      </div>
+                      <select
+                        value={voteFilterYear}
+                        onChange={(e) => setVoteFilterYear(e.target.value)}
+                        aria-label="Filter voter log by year"
+                        className="min-h-[38px] border border-sky-200 rounded-xl px-2.5 text-xs bg-white text-slate-700"
+                      >
+                        <option value="All">All Years</option>
+                        {availableYears.map((y) => (
+                          <option key={y} value={y}>
+                            {y}
+                          </option>
+                        ))}
+                      </select>
+                      <select
+                        value={voteFilterMajor}
+                        onChange={(e) => setVoteFilterMajor(e.target.value)}
+                        aria-label="Filter voter log by major"
+                        className="min-h-[38px] border border-sky-200 rounded-xl px-2.5 text-xs bg-white text-slate-700"
+                      >
+                        <option value="All">All Majors</option>
+                        {availableMajors.map((m) => (
+                          <option key={m} value={m}>
+                            {m}
+                          </option>
+                        ))}
+                      </select>
+                      {(voteSearch || voteFilterYear !== 'All' || voteFilterMajor !== 'All') && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setVoteSearch('');
+                            setVoteFilterYear('All');
+                            setVoteFilterMajor('All');
+                          }}
+                          className="min-h-[38px] px-2.5 rounded-xl border border-sky-200 bg-sky-50 hover:bg-sky-100 text-xs font-semibold text-sky-800 inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <RotateCcw className="w-3 h-3" />
+                          <span>Reset</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-sm">
@@ -686,7 +849,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-sky-100/70">
-                        {votes.slice(0, 50).map((v) => (
+                        {filteredVotes.slice(0, 100).map((v) => (
                           <tr key={v.id} className="hover:bg-sky-50/40">
                             <td className="py-3 px-4 font-medium text-slate-900 whitespace-nowrap">
                               {v.studentName || v.voterId}
@@ -707,13 +870,15 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             </td>
                           </tr>
                         ))}
-                        {votes.length === 0 && (
+                        {filteredVotes.length === 0 && (
                           <tr>
                             <td
                               colSpan={5}
                               className="py-8 text-center text-slate-400 text-sm"
                             >
-                              No votes recorded yet.
+                              {votes.length === 0
+                                ? 'No votes recorded yet.'
+                                : 'No votes match the selected filter.'}
                             </td>
                           </tr>
                         )}
@@ -790,77 +955,156 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
             {/* STUDENTS TAB (No Teachers, Full Student Editing) */}
             {activeTab === 'students' && (
               <div className="space-y-4 animate-fadeIn">
-                <div className="bg-white/95 border border-sky-200/80 rounded-3xl p-4 flex flex-col lg:flex-row gap-3 lg:items-center justify-between">
-                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 flex-1">
-                    <input
-                      type="text"
-                      value={studentSearch}
-                      onChange={(e) => setStudentSearch(e.target.value)}
-                      placeholder="Search name, roll, Telegram..."
-                      className="min-h-[42px] border border-sky-200 rounded-2xl px-3 py-2 text-sm"
-                    />
-                    <select
-                      value={filterYear}
-                      onChange={(e) => setFilterYear(e.target.value)}
-                      className="min-h-[42px] border border-sky-200 rounded-2xl px-3 py-2 text-sm bg-white"
-                    >
-                      <option value="All">All Years</option>
-                      {STUDENT_YEARS.map((y) => (
-                        <option key={y} value={y}>
-                          {y}
-                        </option>
-                      ))}
-                    </select>
-                    <select
-                      value={filterMajor}
-                      onChange={(e) => setFilterMajor(e.target.value)}
-                      className="min-h-[42px] border border-sky-200 rounded-2xl px-3 py-2 text-sm bg-white"
-                    >
-                      <option value="All">All Majors</option>
-                      {STUDENT_MAJORS.map((m) => (
-                        <option key={m} value={m}>
-                          {m}
-                        </option>
-                      ))}
-                    </select>
-                    <select
-                      value={filterStatus}
-                      onChange={(e) =>
-                        setFilterStatus(e.target.value as 'All' | 'Voted' | 'Pending')
-                      }
-                      className="min-h-[42px] border border-sky-200 rounded-2xl px-3 py-2 text-sm bg-white"
-                    >
-                      <option value="All">All Status</option>
-                      <option value="Voted">Voted</option>
-                      <option value="Pending">Pending</option>
-                    </select>
+                <div className="bg-white/95 border border-sky-200/80 rounded-3xl p-4 sm:p-5 space-y-3.5 shadow-xs">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+                    <div className="sm:col-span-2 lg:col-span-1">
+                      <label className="block text-[11px] font-semibold text-sky-800 uppercase tracking-wide mb-1">
+                        Search
+                      </label>
+                      <div className="relative">
+                        <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          type="text"
+                          value={studentSearch}
+                          onChange={(e) => setStudentSearch(e.target.value)}
+                          placeholder="Name, roll no., Telegram..."
+                          className="w-full min-h-[44px] border border-sky-200 rounded-2xl pl-9 pr-8 py-2 text-sm bg-white"
+                        />
+                        {studentSearch && (
+                          <button
+                            type="button"
+                            onClick={() => setStudentSearch('')}
+                            aria-label="Clear search"
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold text-sky-800 uppercase tracking-wide mb-1">
+                        Year
+                      </label>
+                      <select
+                        value={filterYear}
+                        onChange={(e) => setFilterYear(e.target.value)}
+                        className="w-full min-h-[44px] border border-sky-200 rounded-2xl px-3 py-2 text-sm bg-white text-slate-800"
+                      >
+                        <option value="All">All Years ({students.length})</option>
+                        {availableYears.map((y) => (
+                          <option key={y} value={y}>
+                            {y} ({yearCounts[normalizeFilterVal(y)] || 0})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold text-sky-800 uppercase tracking-wide mb-1">
+                        Major
+                      </label>
+                      <select
+                        value={filterMajor}
+                        onChange={(e) => setFilterMajor(e.target.value)}
+                        className="w-full min-h-[44px] border border-sky-200 rounded-2xl px-3 py-2 text-sm bg-white text-slate-800"
+                      >
+                        <option value="All">All Majors ({students.length})</option>
+                        {availableMajors.map((m) => (
+                          <option key={m} value={m}>
+                            {m} ({majorCounts[normalizeFilterVal(m)] || 0})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold text-sky-800 uppercase tracking-wide mb-1">
+                        Vote Status
+                      </label>
+                      <div
+                        role="group"
+                        aria-label="Filter by vote status"
+                        className="grid grid-cols-3 gap-1 p-1 bg-sky-50/80 border border-sky-200 rounded-2xl min-h-[44px]"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setFilterStatus('All')}
+                          className={`px-2 py-1.5 rounded-xl text-xs font-semibold transition-colors tabular-nums cursor-pointer ${
+                            filterStatus === 'All'
+                              ? 'bg-sky-600 text-white shadow-xs'
+                              : 'text-slate-700 hover:bg-white'
+                          }`}
+                        >
+                          All ({votedMatchingCount + pendingMatchingCount})
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setFilterStatus('Voted')}
+                          className={`px-2 py-1.5 rounded-xl text-xs font-semibold transition-colors tabular-nums cursor-pointer ${
+                            filterStatus === 'Voted'
+                              ? 'bg-emerald-600 text-white shadow-xs'
+                              : 'text-slate-700 hover:bg-white'
+                          }`}
+                        >
+                          Voted ({votedMatchingCount})
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setFilterStatus('Pending')}
+                          className={`px-2 py-1.5 rounded-xl text-xs font-semibold transition-colors tabular-nums cursor-pointer ${
+                            filterStatus === 'Pending'
+                              ? 'bg-amber-600 text-white shadow-xs'
+                              : 'text-slate-700 hover:bg-white'
+                          }`}
+                        >
+                          Not Voted ({pendingMatchingCount})
+                        </button>
+                      </div>
+                    </div>
                   </div>
 
-                  <div className="flex flex-wrap gap-2 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setShowAddStudent((v) => !v)}
-                      className="min-h-[42px] px-4 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>{showAddStudent ? 'Close Form' : 'Add Student'}</span>
-                    </button>
-                    {selectedStudentIds.size > 0 && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-sky-100">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {hasActiveStudentFilters && (
+                        <button
+                          type="button"
+                          onClick={clearStudentFilters}
+                          className="min-h-[40px] px-3.5 rounded-2xl border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" />
+                          <span>Clear Filters</span>
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
-                        onClick={handleBulkDeleteStudents}
-                        className="min-h-[42px] px-4 rounded-2xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold cursor-pointer"
+                        onClick={() => setShowAddStudent((v) => !v)}
+                        className="min-h-[40px] px-4 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                       >
-                        Delete ({selectedStudentIds.size})
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>{showAddStudent ? 'Close Form' : 'Add Student'}</span>
                       </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={exportStudentsCSV}
-                      className="min-h-[42px] px-4 rounded-2xl border border-sky-200 bg-white hover:bg-sky-50 text-sky-800 text-xs font-semibold cursor-pointer"
-                    >
-                      Export CSV
-                    </button>
+                      {selectedStudentIds.size > 0 && (
+                        <button
+                          type="button"
+                          onClick={handleBulkDeleteStudents}
+                          className="min-h-[40px] px-4 rounded-2xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold cursor-pointer"
+                        >
+                          Delete ({selectedStudentIds.size})
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={exportStudentsCSV}
+                        className="min-h-[40px] px-4 rounded-2xl border border-sky-200 bg-white hover:bg-sky-50 text-sky-800 text-xs font-semibold cursor-pointer"
+                      >
+                        Export CSV
+                      </button>
+                    </div>
                   </div>
                 </div>
 
