@@ -27,13 +27,13 @@ export const STUDENT_YEARS: Year[] = [
 
 // One passcode per Major
 export const DEFAULT_MAJOR_PASSCODES: Record<Major, string> = {
-  [Major.Civil]: 'CIVIL2026',
-  [Major.Archi]: 'ARCHI2026',
-  [Major.EP]: 'EP2026',
-  [Major.EC]: 'EC2026',
-  [Major.CEIT]: 'CEIT2026',
-  [Major.Mech]: 'MECH2026',
-  [Major.MC]: 'MC2026',
+  [Major.Civil]: 'MAKW',
+  [Major.Archi]: 'OPES',
+  [Major.EP]: 'RKDH',
+  [Major.EC]: 'POED',
+  [Major.CEIT]: 'QWES',
+  [Major.Mech]: 'UYWX',
+  [Major.MC]: 'YWOS',
 };
 
 export const getMajorPasscode = (

@@ -113,13 +113,13 @@ const VALID_YEARS = [
 ];
 
 const DEFAULT_MAJOR_PASSCODES: Record<string, string> = {
-  Civil: 'CIVIL2026',
-  Archi: 'ARCHI2026',
-  EP: 'EP2026',
-  EC: 'EC2026',
-  CEIT: 'CEIT2026',
-  Mech: 'MECH2026',
-  MC: 'MC2026',
+  Civil: 'MAKW',
+  Archi: 'OPES',
+  EP: 'RKDH',
+  EC: 'POED',
+  CEIT: 'QWES',
+  Mech: 'UYWX',
+  MC: 'YWOS',
 };
 
 const DEFAULT_BOT_CONFIG: BotConfigRecord = {
@@ -146,6 +146,29 @@ const ADMIN_TELEGRAM_ID = (process.env.ADMIN_TELEGRAM_ID || '1909055711').trim()
 const SUPABASE_URL = process.env.SUPABASE_URL || '';
 const SUPABASE_KEY =
   process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_KEY || '';
+
+function getSupabaseKeyRole(key: string): string {
+  if (!key) return 'missing';
+  const parts = key.split('.');
+  if (parts.length !== 3) return 'custom';
+  try {
+    const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+    return typeof payload?.role === 'string' ? payload.role : 'unknown';
+  } catch {
+    return 'unknown';
+  }
+}
+
+function formatSupabaseError(err: any, fallback: string): string {
+  const msg = String(err?.message || fallback);
+  if (
+    msg.toLowerCase().includes('permission denied') &&
+    getSupabaseKeyRole(SUPABASE_KEY) === 'anon'
+  ) {
+    return 'Permission denied: your server is using Supabase anon key. Set SUPABASE_SERVICE_ROLE_KEY (service_role secret) in environment variables.';
+  }
+  return msg;
+}
 
 const supabase: SupabaseClient | null =
   SUPABASE_URL && SUPABASE_KEY ? createClient(SUPABASE_URL, SUPABASE_KEY) : null;
@@ -1385,7 +1408,11 @@ export function createApiApp() {
   // --- Public API ---
 
   app.get('/api/health', (_req: Request, res: Response) => {
-    res.json({ ok: true, supabaseConfigured: Boolean(supabase) });
+    res.json({
+      ok: true,
+      supabaseConfigured: Boolean(supabase),
+      supabaseKeyRole: getSupabaseKeyRole(SUPABASE_KEY),
+    });
   });
 
   app.get('/api/public/bootstrap', async (_req: Request, res: Response) => {
@@ -1531,7 +1558,7 @@ export function createApiApp() {
         alreadyVotedMessage: botConfig.alreadyVotedMessage || DEFAULT_BOT_CONFIG.alreadyVotedMessage,
       });
     } catch (err: any) {
-      res.status(500).json({ error: err?.message || 'Lookup failed' });
+      res.status(500).json({ error: formatSupabaseError(err, 'Lookup failed') });
     }
   });
 
@@ -1758,7 +1785,7 @@ export function createApiApp() {
         },
       });
     } catch (err: any) {
-      res.status(500).json({ error: err?.message || 'Vote submission failed' });
+      res.status(500).json({ error: formatSupabaseError(err, 'Vote submission failed') });
     }
   });
 
@@ -2008,7 +2035,7 @@ export function createApiApp() {
           webhookInfo,
         });
       } catch (err: any) {
-        res.status(500).json({ error: err?.message || 'Failed to load admin overview' });
+        res.status(500).json({ error: formatSupabaseError(err, 'Failed to load admin overview') });
       }
     }
   );
@@ -2038,7 +2065,7 @@ export function createApiApp() {
         });
         res.json({ student: created });
       } catch (err: any) {
-        res.status(400).json({ error: err?.message || 'Failed to add student' });
+        res.status(400).json({ error: formatSupabaseError(err, 'Failed to add student') });
       }
     }
   );
@@ -2395,4 +2422,173 @@ export function createApiApp() {
   });
 
   return app;
+}
+
+export async function startTelegramBotPolling(webAppUrl = ''): Promise<() => void> {
+  if (!process.env.TELEGRAM_BOT_TOKEN) {
+    console.warn('TELEGRAM_BOT_TOKEN is missing; skipping 24/7 bot polling.');
+    return () => {};
+  }
+
+  let stopped = false;
+  const cleanWebAppUrl = webAppUrl.replace(/\/$/, '');
+
+  const processUpdate = async (update: any) => {
+    if (!update || typeof update !== 'object') return;
+    const recordUser = async (from: any): Promise<{ tgId: string; tgName: string } | null> => {
+      if (!from || from.is_bot || !from.id) return null;
+      const tgId = String(from.id);
+      const tgUsername = from.username ? `@${from.username}` : '';
+      const tgName =
+        [from.first_name, from.last_name].filter(Boolean).join(' ').trim() ||
+        tgUsername ||
+        `User ${tgId}`;
+      const voted = await hasTelegramUserVoted(tgId);
+      await upsertTelegramBotUser({
+        telegramUserId: tgId,
+        telegramUsername: tgUsername,
+        telegramName: tgName,
+        hasVoted: voted,
+      });
+      return { tgId, tgName };
+    };
+
+    const cb = update?.callback_query;
+    if (cb?.from) {
+      const user = await recordUser(cb.from);
+      if (user) {
+        await callTelegramApi('answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {});
+        const dataStr = String(cb.data || 'bot:menu');
+        const actionMap: Record<string, 'menu' | 'candidates' | 'rules' | 'status' | 'help'> = {
+          'bot:menu': 'menu',
+          'bot:candidates': 'candidates',
+          'bot:rules': 'rules',
+          'bot:status': 'status',
+          'bot:help': 'help',
+        };
+        const reply = await buildInteractiveBotReply(actionMap[dataStr] || 'menu', {
+          tgId: user.tgId,
+          tgName: user.tgName,
+          webAppUrl: cleanWebAppUrl,
+        });
+        const chatId = cb.message?.chat?.id || user.tgId;
+        const messageId = cb.message?.message_id;
+        if (messageId && chatId) {
+          const editRes = await callTelegramApi('editMessageText', {
+            chat_id: chatId,
+            message_id: messageId,
+            text: reply.text,
+            reply_markup: reply.reply_markup,
+          });
+          if (
+            !editRes?.ok &&
+            !String(editRes?.description || '').toLowerCase().includes('message is not modified')
+          ) {
+            await callTelegramApi('sendMessage', {
+              chat_id: chatId,
+              text: reply.text,
+              reply_markup: reply.reply_markup,
+            });
+          }
+        } else {
+          await callTelegramApi('sendMessage', {
+            chat_id: chatId,
+            text: reply.text,
+            reply_markup: reply.reply_markup,
+          });
+        }
+      }
+      return;
+    }
+
+    const message = update?.message || update?.edited_message;
+    if (message?.from && message?.chat?.id && !message.from.is_bot) {
+      const user = await recordUser(message.from);
+      if (user) {
+        const text = String(message.text || '').trim();
+        const commandToken = text.split(/\s+/)[0].split('@')[0].toLowerCase();
+        let action: 'menu' | 'candidates' | 'rules' | 'status' | 'help' = 'menu';
+        if (commandToken === '/candidates') action = 'candidates';
+        else if (commandToken === '/rules') action = 'rules';
+        else if (commandToken === '/status') action = 'status';
+        else if (commandToken === '/help') action = 'help';
+        const reply = await buildInteractiveBotReply(action, {
+          tgId: user.tgId,
+          tgName: user.tgName,
+          webAppUrl: cleanWebAppUrl,
+        });
+        await callTelegramApi('sendMessage', {
+          chat_id: message.chat.id,
+          text: reply.text,
+          reply_markup: reply.reply_markup,
+        });
+      }
+      return;
+    }
+
+    const member = update?.my_chat_member;
+    if (member?.from && !member.from.is_bot) {
+      await recordUser(member.from);
+    }
+  };
+
+  (async () => {
+    try {
+      await callTelegramApi('deleteWebhook', { drop_pending_updates: false });
+      await callTelegramApi('setMyCommands', {
+        commands: [
+          { command: 'start', description: 'Welcome & interactive voting menu' },
+          { command: 'vote', description: 'Open King & Queen voting Web App' },
+          { command: 'candidates', description: 'View King & Queen candidates' },
+          { command: 'rules', description: 'View voting rules & schedule' },
+          { command: 'status', description: 'Check your vote status' },
+          { command: 'help', description: 'Show bot commands & guide' },
+        ],
+      });
+      if (cleanWebAppUrl.startsWith('https://')) {
+        const botConfig = await getAppConfigValue<BotConfigRecord>(
+          'bot_config',
+          DEFAULT_BOT_CONFIG
+        );
+        await callTelegramApi('setChatMenuButton', {
+          menu_button: {
+            type: 'web_app',
+            text: botConfig.openAppButtonText || 'Vote Now',
+            web_app: { url: cleanWebAppUrl },
+          },
+        });
+      }
+      console.log('Telegram bot 24/7 long-polling started.');
+    } catch {
+      // ignore initial setup failure and keep polling
+    }
+
+    let offset = 0;
+    while (!stopped) {
+      try {
+        const res = await callTelegramApi('getUpdates', {
+          offset,
+          timeout: 25,
+          limit: 100,
+          allowed_updates: ['message', 'edited_message', 'callback_query', 'my_chat_member'],
+        });
+        if (res?.ok && Array.isArray(res.result)) {
+          for (const upd of res.result) {
+            if (typeof upd.update_id === 'number' && upd.update_id >= offset) {
+              offset = upd.update_id + 1;
+            }
+            await processUpdate(upd).catch(() => {});
+          }
+        } else {
+          await new Promise((r) => setTimeout(r, 3000));
+        }
+      } catch {
+        await new Promise((r) => setTimeout(r, 3000));
+      }
+    }
+  })();
+
+  return () => {
+    stopped = true;
+  };
 }

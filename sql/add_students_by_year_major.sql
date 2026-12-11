@@ -48,13 +48,13 @@ SELECT
   COALESCE(
     (SELECT p.map ->> trim(r.major) FROM passcodes p),
     CASE trim(r.major)
-      WHEN 'CEIT' THEN 'CEIT2026'
-      WHEN 'Civil' THEN 'CIVIL2026'
-      WHEN 'Archi' THEN 'ARCHI2026'
-      WHEN 'EP' THEN 'EP2026'
-      WHEN 'EC' THEN 'EC2026'
-      WHEN 'Mech' THEN 'MECH2026'
-      WHEN 'MC' THEN 'MC2026'
+      WHEN 'CEIT' THEN 'QWES'
+      WHEN 'Civil' THEN 'MAKW'
+      WHEN 'Archi' THEN 'OPES'
+      WHEN 'EP' THEN 'RKDH'
+      WHEN 'EC' THEN 'POED'
+      WHEN 'Mech' THEN 'UYWX'
+      WHEN 'MC' THEN 'YWOS'
       ELSE 'VOTE2026'
     END
   ),
@@ -74,46 +74,46 @@ ON CONFLICT DO NOTHING;
 -- Example: CEIT (1st year)
 INSERT INTO public.students (name, year, major, roll_number, passcode)
 VALUES
-  ('Student Name 1', '1st year', 'CEIT', '1', COALESCE((SELECT value::jsonb ->> 'CEIT' FROM public.app_config WHERE key = 'major_passcodes'), 'CEIT2026')),
-  ('Student Name 2', '1st year', 'CEIT', '2', COALESCE((SELECT value::jsonb ->> 'CEIT' FROM public.app_config WHERE key = 'major_passcodes'), 'CEIT2026'))
+  ('Student Name 1', '1st year', 'CEIT', '1', COALESCE((SELECT value::jsonb ->> 'CEIT' FROM public.app_config WHERE key = 'major_passcodes'), 'QWES')),
+  ('Student Name 2', '1st year', 'CEIT', '2', COALESCE((SELECT value::jsonb ->> 'CEIT' FROM public.app_config WHERE key = 'major_passcodes'), 'QWES'))
 ON CONFLICT DO NOTHING;
 
 -- Example: Civil (2nd year)
 INSERT INTO public.students (name, year, major, roll_number, passcode)
 VALUES
-  ('Student Name 1', '2nd year', 'Civil', '1', COALESCE((SELECT value::jsonb ->> 'Civil' FROM public.app_config WHERE key = 'major_passcodes'), 'CIVIL2026'))
+  ('Student Name 1', '2nd year', 'Civil', '1', COALESCE((SELECT value::jsonb ->> 'Civil' FROM public.app_config WHERE key = 'major_passcodes'), 'MAKW'))
 ON CONFLICT DO NOTHING;
 
 -- Example: Archi (3rd year)
 INSERT INTO public.students (name, year, major, roll_number, passcode)
 VALUES
-  ('Student Name 1', '3rd year', 'Archi', '1', COALESCE((SELECT value::jsonb ->> 'Archi' FROM public.app_config WHERE key = 'major_passcodes'), 'ARCHI2026'))
+  ('Student Name 1', '3rd year', 'Archi', '1', COALESCE((SELECT value::jsonb ->> 'Archi' FROM public.app_config WHERE key = 'major_passcodes'), 'OPES'))
 ON CONFLICT DO NOTHING;
 
 -- Example: EP (4th year)
 INSERT INTO public.students (name, year, major, roll_number, passcode)
 VALUES
-  ('Student Name 1', '4th year', 'EP', '1', COALESCE((SELECT value::jsonb ->> 'EP' FROM public.app_config WHERE key = 'major_passcodes'), 'EP2026'))
+  ('Student Name 1', '4th year', 'EP', '1', COALESCE((SELECT value::jsonb ->> 'EP' FROM public.app_config WHERE key = 'major_passcodes'), 'RKDH'))
 ON CONFLICT DO NOTHING;
 
 -- Example: EC (5th year 1st sem & 5th year 2nd sem)
 INSERT INTO public.students (name, year, major, roll_number, passcode)
 VALUES
-  ('Student Name 1', '5th year 1st sem', 'EC', '1', COALESCE((SELECT value::jsonb ->> 'EC' FROM public.app_config WHERE key = 'major_passcodes'), 'EC2026')),
-  ('Student Name 2', '5th year 2nd sem', 'EC', '2', COALESCE((SELECT value::jsonb ->> 'EC' FROM public.app_config WHERE key = 'major_passcodes'), 'EC2026'))
+  ('Student Name 1', '5th year 1st sem', 'EC', '1', COALESCE((SELECT value::jsonb ->> 'EC' FROM public.app_config WHERE key = 'major_passcodes'), 'POED')),
+  ('Student Name 2', '5th year 2nd sem', 'EC', '2', COALESCE((SELECT value::jsonb ->> 'EC' FROM public.app_config WHERE key = 'major_passcodes'), 'POED'))
 ON CONFLICT DO NOTHING;
 
 -- Example: Mech (6th year)
 INSERT INTO public.students (name, year, major, roll_number, passcode)
 VALUES
-  ('Student Name 1', '6th year', 'Mech', '1', COALESCE((SELECT value::jsonb ->> 'Mech' FROM public.app_config WHERE key = 'major_passcodes'), 'MECH2026'))
+  ('Student Name 1', '6th year', 'Mech', '1', COALESCE((SELECT value::jsonb ->> 'Mech' FROM public.app_config WHERE key = 'major_passcodes'), 'UYWX'))
 ON CONFLICT DO NOTHING;
 
 -- Example: MC (Master 1st Year & Master 2nd Year)
 INSERT INTO public.students (name, year, major, roll_number, passcode)
 VALUES
-  ('Student Name 1', 'Master 1st Year', 'MC', '1', COALESCE((SELECT value::jsonb ->> 'MC' FROM public.app_config WHERE key = 'major_passcodes'), 'MC2026')),
-  ('Student Name 2', 'Master 2nd Year', 'MC', '2', COALESCE((SELECT value::jsonb ->> 'MC' FROM public.app_config WHERE key = 'major_passcodes'), 'MC2026'))
+  ('Student Name 1', 'Master 1st Year', 'MC', '1', COALESCE((SELECT value::jsonb ->> 'MC' FROM public.app_config WHERE key = 'major_passcodes'), 'YWOS')),
+  ('Student Name 2', 'Master 2nd Year', 'MC', '2', COALESCE((SELECT value::jsonb ->> 'MC' FROM public.app_config WHERE key = 'major_passcodes'), 'YWOS'))
 ON CONFLICT DO NOTHING;
 */
 

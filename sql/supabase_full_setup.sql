@@ -150,7 +150,7 @@ INSERT INTO public.app_config (key, value)
 VALUES
   (
     'major_passcodes',
-    '{"Civil":"CIVIL2026","Archi":"ARCHI2026","EP":"EP2026","EC":"EC2026","CEIT":"CEIT2026","Mech":"MECH2026","MC":"MC2026"}'
+    '{"Civil":"MAKW","Archi":"OPES","EP":"RKDH","EC":"POED","CEIT":"QWES","Mech":"UYWX","MC":"YWOS"}'
   ),
   (
     'event_start_time',
@@ -212,6 +212,9 @@ REVOKE ALL ON TABLE public.votes FROM anon, authenticated;
 REVOKE ALL ON TABLE public.app_config FROM anon, authenticated;
 REVOKE ALL ON TABLE public.telegram_users FROM anon, authenticated;
 
+GRANT USAGE ON SCHEMA public TO postgres, service_role;
+GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO service_role;
+GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO service_role;
 GRANT ALL ON TABLE public.students TO service_role;
 GRANT ALL ON TABLE public.votes TO service_role;
 GRANT ALL ON TABLE public.app_config TO service_role;
