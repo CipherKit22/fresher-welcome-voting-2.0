@@ -4,8 +4,10 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  Crown,
   Eye,
   EyeOff,
+  GraduationCap,
   ShieldCheck,
 } from 'lucide-react';
 import { Candidate, Major, StudentInfo, TelegramUserInfo, Votes, Year } from '../types';
@@ -113,47 +115,65 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
   return (
     <div className="w-full max-w-xl mx-auto px-4 py-6 animate-fadeIn">
       {/* Selected Candidates Summary Bar */}
-      <div className="bg-white/95 border border-sky-200 rounded-2xl p-4 mb-5 flex items-center justify-between gap-3 shadow-xs">
-        <div className="min-w-0 text-xs sm:text-sm">
-          <span className="text-sky-700 font-medium">Selected: </span>
-          <span className="font-semibold text-slate-900">
-            King #{selectedKing?.candidateNumber} {selectedKing?.name}
-          </span>
-          <span className="mx-1.5 text-sky-300">·</span>
-          <span className="font-semibold text-slate-900">
-            Queen #{selectedQueen?.candidateNumber} {selectedQueen?.name}
-          </span>
+      <div className="bg-white/90 backdrop-blur-md border border-sky-200/80 rounded-2xl p-4 mb-5 flex items-center justify-between gap-3 shadow-xs">
+        <div className="min-w-0 flex items-center gap-2.5 text-xs sm:text-sm">
+          <div className="w-8 h-8 rounded-xl bg-sky-50 border border-sky-100 flex items-center justify-center text-sky-600 shrink-0">
+            <Crown className="w-4 h-4" />
+          </div>
+          <div className="min-w-0 truncate">
+            <span className="font-semibold text-slate-900">
+              King #{selectedKing?.candidateNumber} {selectedKing?.name}
+            </span>
+            <span className="mx-1.5 text-sky-300">·</span>
+            <span className="font-semibold text-slate-900">
+              Queen #{selectedQueen?.candidateNumber} {selectedQueen?.name}
+            </span>
+          </div>
         </div>
         <button
           type="button"
           onClick={onBackToBallot}
-          className="text-xs font-semibold text-sky-700 hover:text-sky-900 whitespace-nowrap shrink-0 min-h-[40px] px-2 cursor-pointer"
+          className="text-xs font-semibold text-sky-700 hover:text-sky-900 whitespace-nowrap shrink-0 min-h-[38px] px-3 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-100 cursor-pointer"
         >
           Change
         </button>
       </div>
 
       {/* Main Step Card */}
-      <div className="bg-white/95 border border-sky-200/80 rounded-3xl p-5 sm:p-8 shadow-sm shadow-sky-900/5">
-        <div className="flex items-center justify-between mb-6">
-          <div className="text-xs font-medium text-sky-700 tabular-nums">
-            Step {stepIndex} of 4 · Student Verification
+      <div className="bg-white/95 backdrop-blur-md border border-sky-200/80 rounded-[28px] p-5 sm:p-8 shadow-[0_14px_38px_rgba(14,116,144,0.08)]">
+        {/* Progress Stepper */}
+        <div className="mb-6 space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="inline-flex items-center gap-2 text-xs font-semibold text-sky-800 tabular-nums">
+              <GraduationCap className="w-4 h-4 text-sky-600" />
+              <span>Step {stepIndex} of 4 · Student Verification</span>
+            </div>
+            {step !== 'year' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setError('');
+                  if (step === 'major') setStep('year');
+                  else if (step === 'roll-passcode') setStep('major');
+                  else if (step === 'confirm') setStep('roll-passcode');
+                }}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-sky-800 min-h-[36px] px-2.5 rounded-xl hover:bg-sky-50 cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Back</span>
+              </button>
+            )}
           </div>
-          {step !== 'year' && (
-            <button
-              type="button"
-              onClick={() => {
-                setError('');
-                if (step === 'major') setStep('year');
-                else if (step === 'roll-passcode') setStep('major');
-                else if (step === 'confirm') setStep('roll-passcode');
-              }}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-sky-800 min-h-[40px] px-2 cursor-pointer"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Back</span>
-            </button>
-          )}
+          <div className="grid grid-cols-4 gap-2">
+            {[1, 2, 3, 4].map((idx) => (
+              <div
+                key={idx}
+                className={`h-1.5 rounded-full transition-colors duration-200 ${
+                  idx <= stepIndex ? 'bg-sky-500' : 'bg-sky-100'
+                }`}
+              />
+            ))}
+          </div>
         </div>
 
         {/* Step 1: Ask Year */}
@@ -177,10 +197,10 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
                     setError('');
                     setStep('major');
                   }}
-                  className={`min-h-[48px] px-4 py-3 rounded-2xl border text-left font-semibold text-sm flex items-center justify-between transition-colors cursor-pointer ${
+                  className={`min-h-[48px] px-4 py-3 rounded-2xl border text-left font-semibold text-sm flex items-center justify-between transition-all active:scale-[0.985] cursor-pointer ${
                     year === y
-                      ? 'border-sky-500 bg-sky-50 text-sky-900'
-                      : 'border-sky-100 bg-sky-50/40 hover:bg-sky-50 text-slate-800'
+                      ? 'border-sky-500 bg-sky-50 text-sky-900 shadow-xs'
+                      : 'border-sky-100 bg-sky-50/40 hover:bg-sky-50 hover:border-sky-300 text-slate-800'
                   }`}
                 >
                   <span>{y}</span>
@@ -211,10 +231,10 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
                     setError('');
                     setStep('roll-passcode');
                   }}
-                  className={`min-h-[52px] px-4 py-3 rounded-2xl border text-left font-semibold text-sm flex items-center justify-between transition-colors cursor-pointer ${
+                  className={`min-h-[52px] px-4 py-3 rounded-2xl border text-left font-semibold text-sm flex items-center justify-between transition-all active:scale-[0.985] cursor-pointer ${
                     major === m
-                      ? 'border-sky-500 bg-sky-50 text-sky-900'
-                      : 'border-sky-100 bg-sky-50/40 hover:bg-sky-50 text-slate-800'
+                      ? 'border-sky-500 bg-sky-50 text-sky-900 shadow-xs'
+                      : 'border-sky-100 bg-sky-50/40 hover:bg-sky-50 hover:border-sky-300 text-slate-800'
                   }`}
                 >
                   <span>{m}</span>
@@ -250,7 +270,7 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
                 onChange={(e) => setRollNumber(e.target.value)}
                 placeholder="e.g. 1 or 42"
                 required
-                className="w-full min-h-[48px] bg-white border border-sky-200 rounded-2xl px-4 py-3 text-base font-medium text-slate-900 focus:outline-none focus:border-sky-500"
+                className="w-full min-h-[48px] bg-white border border-sky-200 rounded-2xl px-4 py-3 text-base font-medium text-slate-900 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
               />
             </div>
 
@@ -265,7 +285,7 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
                   onChange={(e) => setPasscode(e.target.value)}
                   placeholder={`Enter ${major} passcode`}
                   required
-                  className="w-full min-h-[48px] bg-white border border-sky-200 rounded-2xl px-4 py-3 pr-12 text-base font-medium text-slate-900 focus:outline-none focus:border-sky-500"
+                  className="w-full min-h-[48px] bg-white border border-sky-200 rounded-2xl px-4 py-3 pr-12 text-base font-medium text-slate-900 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
                 />
                 <button
                   type="button"
@@ -292,7 +312,7 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
             <button
               type="submit"
               disabled={loading}
-              className="w-full min-h-[48px] bg-sky-600 hover:bg-sky-700 disabled:bg-slate-300 text-white font-semibold text-sm rounded-2xl py-3 px-6 flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              className="w-full min-h-[48px] bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 disabled:bg-slate-300 text-white font-semibold text-sm rounded-2xl py-3 px-6 flex items-center justify-center gap-2 transition-all shadow-sm shadow-sky-500/20 cursor-pointer"
             >
               <span>{loading ? 'Checking Student...' : 'Find My Profile'}</span>
               {!loading && <ArrowRight className="w-4 h-4" />}
@@ -312,7 +332,7 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
               </p>
             </div>
 
-            <div className="bg-sky-50/70 border border-sky-100 rounded-2xl p-5 space-y-3">
+            <div className="bg-sky-50/75 border border-sky-100 rounded-2xl p-5 space-y-3">
               <div>
                 <p className="text-xs text-sky-700 font-medium">Student Name</p>
                 <p className="text-lg font-bold text-slate-900">
@@ -381,7 +401,7 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
                     type="button"
                     disabled={loading}
                     onClick={handleConfirmVote}
-                    className="sm:w-2/3 min-h-[48px] bg-sky-600 hover:bg-sky-700 disabled:bg-slate-300 text-white font-semibold text-sm rounded-2xl px-6 py-3 flex items-center justify-center gap-2 shadow-sm shadow-sky-600/20 cursor-pointer"
+                    className="sm:w-2/3 min-h-[48px] bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 disabled:bg-slate-300 text-white font-semibold text-sm rounded-2xl px-6 py-3 flex items-center justify-center gap-2 shadow-sm shadow-sky-500/20 cursor-pointer"
                   >
                     <CheckCircle2 className="w-4 h-4" />
                     <span>

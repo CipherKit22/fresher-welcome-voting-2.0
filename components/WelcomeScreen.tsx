@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowRight, Info, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Info, ShieldCheck, Sparkles } from 'lucide-react';
 import { TelegramUserInfo } from '../types';
 import { APP_LOGO_PATH } from '../constants';
 
@@ -24,48 +24,48 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
 
   return (
     <div className="min-h-screen flex flex-col justify-between px-4 py-6 sm:px-6 lg:px-8 animate-fadeIn">
-      <div className="max-w-3xl w-full mx-auto space-y-6 my-auto">
-        <div className="bg-white/95 rounded-3xl border border-sky-200/80 shadow-sm shadow-sky-900/5 p-6 sm:p-10 space-y-7">
-          {/* Single Logo Header */}
-          <div className="flex flex-col items-center text-center space-y-4">
+      <div className="max-w-3xl w-full mx-auto space-y-5 my-auto">
+        <div className="bg-white/90 backdrop-blur-md rounded-[28px] border border-sky-200/75 shadow-[0_16px_42px_rgba(14,116,144,0.08)] p-6 sm:p-10 space-y-6">
+          {/* Unbordered Crest Logo & Title */}
+          <div className="flex flex-col items-center text-center space-y-3.5">
             {!logoHidden && (
-              <div className="p-2 rounded-3xl bg-sky-50 border border-sky-100">
               <img
                 src={APP_LOGO_PATH}
                 alt="TU Hmawbi Logo"
                 referrerPolicy="no-referrer"
                 onError={() => setLogoHidden(true)}
-                className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover bg-white"
+                className="w-24 h-28 sm:w-28 sm:h-32 object-contain drop-shadow-xs"
               />
-              </div>
             )}
             <div className="space-y-1.5">
-              <p className="text-xs font-semibold text-sky-700 tracking-wide">
-                TU Hmawbi · Telegram Voting App
+              <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-700 tracking-wide">
+                <Sparkles className="w-3.5 h-3.5 text-sky-500" />
+                <span>Technological University (Hmawbi) · Fresher Welcome</span>
               </p>
               <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 leading-tight text-balance">
-                Fresher Welcome King & Queen Voting
+                King & Queen Voting
               </h1>
             </div>
           </div>
 
-          {/* Telegram Account Info */}
-          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 rounded-2xl bg-sky-50/70 border border-sky-100 text-xs sm:text-sm text-slate-700">
-            <div className="flex items-center gap-2 min-w-0">
-              <ShieldCheck className="w-4 h-4 text-sky-600 shrink-0" />
-              <span className="font-semibold text-slate-900 truncate">
-                {telegramUser.telegramName}
-              </span>
-              {telegramUser.telegramUsername && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span className="text-sky-700 truncate">
+          {/* Telegram Account Card */}
+          <div className="flex flex-wrap items-center justify-between gap-2.5 px-4 py-3 rounded-2xl bg-sky-50/75 border border-sky-100 text-xs sm:text-sm text-slate-700">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-xl bg-white border border-sky-200/70 flex items-center justify-center text-sky-600 shrink-0 shadow-2xs">
+                <ShieldCheck className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <p className="font-semibold text-slate-900 truncate leading-tight">
+                  {telegramUser.telegramName}
+                </p>
+                {telegramUser.telegramUsername && (
+                  <p className="text-xs text-sky-700 truncate">
                     {telegramUser.telegramUsername}
-                  </span>
-                </>
-              )}
+                  </p>
+                )}
+              </div>
             </div>
-            <span className="font-mono text-xs text-slate-500 tabular-nums shrink-0">
+            <span className="font-mono text-xs text-slate-500 tabular-nums shrink-0 bg-white/80 px-2.5 py-1 rounded-lg border border-sky-100">
               ID: {telegramUser.telegramUserId}
             </span>
           </div>
@@ -77,33 +77,48 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           )}
 
           {/* Rules Summary */}
-          <div className="space-y-2">
+          <div className="p-4 sm:p-5 rounded-2xl bg-sky-50/50 border border-sky-100/90 space-y-2">
             <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
               <Info className="w-4 h-4 text-sky-600 shrink-0" />
               <span>စည်းမျဉ်းစည်းကမ်းများ · Voting Rules</span>
             </div>
-            <p className="text-sm sm:text-base text-slate-600 leading-relaxed whitespace-pre-line">
+            <p className="text-sm text-slate-600 leading-relaxed whitespace-pre-line">
               {rulesNotice}
             </p>
           </div>
 
           {/* 3-Step Overview */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
-            <div className="p-4 rounded-2xl bg-sky-50/70 border border-sky-100">
-              <p className="text-xs font-semibold text-sky-700 mb-1">01. Select</p>
-              <p className="text-slate-700 font-medium">
+            <div className="p-4 rounded-2xl bg-white border border-sky-100 shadow-2xs space-y-2">
+              <div className="flex items-center gap-2">
+                <span className="w-6 h-6 rounded-lg bg-sky-100 text-sky-800 font-bold text-xs flex items-center justify-center tabular-nums">
+                  01
+                </span>
+                <span className="text-xs font-semibold text-sky-800">Select</span>
+              </div>
+              <p className="text-slate-700 font-medium text-xs sm:text-sm leading-snug">
                 King နှင့် Queen ကို ဦးစွာရွေးချယ်ပါ
               </p>
             </div>
-            <div className="p-4 rounded-2xl bg-sky-50/70 border border-sky-100">
-              <p className="text-xs font-semibold text-sky-700 mb-1">02. Verify</p>
-              <p className="text-slate-700 font-medium">
+            <div className="p-4 rounded-2xl bg-white border border-sky-100 shadow-2xs space-y-2">
+              <div className="flex items-center gap-2">
+                <span className="w-6 h-6 rounded-lg bg-sky-100 text-sky-800 font-bold text-xs flex items-center justify-center tabular-nums">
+                  02
+                </span>
+                <span className="text-xs font-semibold text-sky-800">Verify</span>
+              </div>
+              <p className="text-slate-700 font-medium text-xs sm:text-sm leading-snug">
                 Year, Major, Roll No နှင့် Major Passcode ထည့်ပါ
               </p>
             </div>
-            <div className="p-4 rounded-2xl bg-sky-50/70 border border-sky-100">
-              <p className="text-xs font-semibold text-sky-700 mb-1">03. Confirm</p>
-              <p className="text-slate-700 font-medium">
+            <div className="p-4 rounded-2xl bg-white border border-sky-100 shadow-2xs space-y-2">
+              <div className="flex items-center gap-2">
+                <span className="w-6 h-6 rounded-lg bg-sky-100 text-sky-800 font-bold text-xs flex items-center justify-center tabular-nums">
+                  03
+                </span>
+                <span className="text-xs font-semibold text-sky-800">Confirm</span>
+              </div>
+              <p className="text-slate-700 font-medium text-xs sm:text-sm leading-snug">
                 သင်၏အမည်ကို အတည်ပြုပြီး မဲပေးပါ
               </p>
             </div>
@@ -112,7 +127,7 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           <button
             type="button"
             onClick={onStartVoting}
-            className="w-full min-h-[50px] bg-sky-600 hover:bg-sky-700 active:scale-[0.99] text-white font-semibold text-base rounded-2xl px-6 py-3.5 flex items-center justify-center gap-2 transition-all shadow-sm shadow-sky-600/20 cursor-pointer"
+            className="w-full min-h-[52px] bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 active:scale-[0.99] text-white font-semibold text-base rounded-2xl px-6 py-3.5 flex items-center justify-center gap-2.5 transition-all shadow-md shadow-sky-500/20 cursor-pointer"
           >
             <span>King & Queen များကြည့်ရှုရွေးချယ်မည်</span>
             <ArrowRight className="w-4 h-4" />
@@ -121,13 +136,13 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
       </div>
 
       {/* Footer */}
-      <footer className="max-w-3xl w-full mx-auto pt-6 pb-2 flex items-center justify-between text-xs text-slate-500">
+      <footer className="max-w-3xl w-full mx-auto pt-5 pb-2 flex items-center justify-between text-xs text-slate-500">
         <span>Students Only · TU Hmawbi</span>
         {isAdmin && onOpenAdmin ? (
           <button
             type="button"
             onClick={onOpenAdmin}
-            className="min-h-[40px] px-3 font-medium text-sky-700 hover:text-sky-900 underline-offset-4 hover:underline cursor-pointer"
+            className="min-h-[40px] px-3 font-semibold text-sky-700 hover:text-sky-900 underline-offset-4 hover:underline cursor-pointer"
           >
             Admin Console
           </button>

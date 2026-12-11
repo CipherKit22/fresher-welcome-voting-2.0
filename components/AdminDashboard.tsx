@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  AlertTriangle,
   BarChart3,
   Bot,
   Check,
@@ -45,6 +46,7 @@ import {
   adminUpdateStudent,
   adminUpdateWinnerConfig,
   fetchAdminOverview,
+  fetchServerHealth,
 } from '../services/apiService';
 
 interface AdminDashboardProps {
@@ -104,6 +106,10 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
     lastErrorMessage?: string;
   } | null>(null);
 
+  const [overviewError, setOverviewError] = useState<string>('');
+  const [supabaseKeyRole, setSupabaseKeyRole] = useState<string>('');
+  const [studentPage, setStudentPage] = useState(1);
+
   // Student filters & forms
   const [studentSearch, setStudentSearch] = useState('');
   const [filterYear, setFilterYear] = useState('All');
@@ -150,6 +156,8 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const loadOverview = async () => {
     try {
       const data = await fetchAdminOverview(adminToken);
+      setOverviewError('');
+      setSupabaseKeyRole(data.supabaseKeyRole || '');
       setCandidates(data.candidates);
       setStudents(data.students);
       setVotes(data.votes);
@@ -182,7 +190,12 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
         if (onSessionExpired) onSessionExpired();
         else onSwitchToVoting();
       } else {
-        showToast(err?.message || 'Failed to load dashboard', 'error');
+        const msg = err?.message || 'Failed to load dashboard';
+        setOverviewError(msg);
+        fetchServerHealth()
+          .then((h) => setSupabaseKeyRole(h.supabaseKeyRole || ''))
+          .catch(() => {});
+        showToast(msg, 'error');
       }
     } finally {
       setLoading(false);
@@ -192,6 +205,10 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
   useEffect(() => {
     loadOverview();
   }, [adminToken]);
+
+  useEffect(() => {
+    setStudentPage(1);
+  }, [studentSearch, filterYear, filterMajor, filterStatus]);
 
   const isLocked = eventStartTime
     ? Date.now() < new Date(eventStartTime).getTime()
@@ -459,7 +476,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
               alt="TU Hmawbi Logo"
               referrerPolicy="no-referrer"
               onError={(e) => e.currentTarget.classList.add('hidden')}
-              className="w-9 h-9 rounded-xl object-cover border border-sky-200 shrink-0"
+              className="w-9 h-10 object-contain shrink-0"
             />
             <div className="min-w-0">
               <h1 className="text-base font-bold text-slate-900 truncate">
@@ -533,7 +550,34 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
         </div>
       )}
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-5">
+        {(overviewError || supabaseKeyRole === 'anon') && (
+          <div className="bg-amber-50/95 border border-amber-200 rounded-[24px] p-4 sm:p-5 flex items-start gap-3 text-amber-950 shadow-xs">
+            <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+            <div className="space-y-1 text-xs sm:text-sm min-w-0 flex-1">
+              <p className="font-bold">
+                Database Connection Warning{overviewError ? `: ${overviewError}` : ''}
+              </p>
+              {supabaseKeyRole === 'anon' ? (
+                <p className="text-amber-900 leading-relaxed">
+                  Your server is currently configured with a Supabase <span className="font-mono font-semibold">anon / sb_publishable_</span> key, which cannot read <span className="font-mono">students</span> or <span className="font-mono">votes</span> under RLS. Open Supabase → Project Settings → API Keys, copy the secret <span className="font-mono font-semibold">service_role</span> (or <span className="font-mono font-semibold">sb_secret_...</span>) key, set it as <span className="font-mono font-semibold">SUPABASE_SERVICE_ROLE_KEY</span> in your server environment, and restart/redeploy.
+                </p>
+              ) : (
+                <p className="text-amber-900 leading-relaxed">
+                  Check that you ran <span className="font-mono">sql/supabase_full_setup.sql</span> in Supabase SQL Editor and set <span className="font-mono">SUPABASE_SERVICE_ROLE_KEY</span>, then click Refresh.
+                </p>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={loadOverview}
+              className="min-h-[38px] px-3 rounded-xl bg-white border border-amber-300 text-xs font-semibold text-amber-900 hover:bg-amber-100 shrink-0 cursor-pointer"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
         {loading ? (
           <div className="py-16 text-center text-sm text-slate-500">
             Loading admin data...
@@ -848,105 +892,179 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   </form>
                 )}
 
-                <div className="bg-white/95 border border-sky-200/80 rounded-3xl overflow-hidden">
-                  <div className="px-4 py-3 border-b border-sky-100 text-xs text-sky-700 flex items-center justify-between">
-                    <span>Showing {filteredStudents.length} students</span>
-                  </div>
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-sm">
-                      <thead className="bg-sky-50/70 border-b border-sky-100 text-xs text-slate-600">
-                        <tr>
-                          <th className="py-3 px-4 w-10">
-                            <input
-                              type="checkbox"
-                              checked={
-                                filteredStudents.length > 0 &&
-                                filteredStudents.every((s) => selectedStudentIds.has(s.id))
-                              }
-                              onChange={() => {
-                                const allSelected = filteredStudents.every((s) =>
-                                  selectedStudentIds.has(s.id)
-                                );
-                                if (allSelected) {
-                                  setSelectedStudentIds(new Set());
-                                } else {
-                                  setSelectedStudentIds(
-                                    new Set(filteredStudents.map((s) => s.id))
-                                  );
-                                }
-                              }}
-                            />
-                          </th>
-                          <th className="py-3 px-4 font-semibold">Name</th>
-                          <th className="py-3 px-4 font-semibold">Year & Major</th>
-                          <th className="py-3 px-4 font-semibold">Roll</th>
-                          <th className="py-3 px-4 font-semibold">Telegram Account</th>
-                          <th className="py-3 px-4 font-semibold">Status</th>
-                          <th className="py-3 px-4 font-semibold text-right">Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-sky-100/70">
-                        {filteredStudents.slice(0, 100).map((s) => (
-                          <tr key={s.id} className="hover:bg-sky-50/40">
-                            <td className="py-3 px-4">
-                              <input
-                                type="checkbox"
-                                checked={selectedStudentIds.has(s.id)}
-                                onChange={() => {
-                                  const next = new Set(selectedStudentIds);
-                                  if (next.has(s.id)) next.delete(s.id);
-                                  else next.add(s.id);
-                                  setSelectedStudentIds(next);
-                                }}
-                              />
-                            </td>
-                            <td className="py-3 px-4 font-medium text-slate-900 whitespace-nowrap">
-                              {s.name}
-                            </td>
-                            <td className="py-3 px-4 text-slate-600 whitespace-nowrap">
-                              {s.year} · {s.major}
-                            </td>
-                            <td className="py-3 px-4 font-mono text-xs text-slate-700 tabular-nums">
-                              {s.rollNumber}
-                            </td>
-                            <td className="py-3 px-4 text-xs text-slate-600 whitespace-nowrap">
-                              {s.telegramUserId ? (
-                                <span>
-                                  {s.telegramName}{' '}
-                                  {s.telegramUsername ? `(${s.telegramUsername})` : ''} ·{' '}
-                                  <span className="font-mono">{s.telegramUserId}</span>
-                                </span>
-                              ) : (
-                                <span className="text-slate-400">—</span>
-                              )}
-                            </td>
-                            <td className="py-3 px-4 whitespace-nowrap">
-                              <span
-                                className={`text-xs font-semibold ${
-                                  s.hasVoted ? 'text-emerald-700' : 'text-sky-700'
-                                }`}
-                              >
-                                {s.hasVoted ? 'Voted' : 'Pending'}
-                              </span>
-                            </td>
-                            <td className="py-3 px-4 text-right whitespace-nowrap">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setEditingStudent({ ...s, unlinkTelegram: false })
-                                }
-                                className="min-h-[34px] px-3 rounded-xl border border-sky-200 hover:bg-sky-50 text-xs font-semibold text-sky-800 inline-flex items-center gap-1 cursor-pointer"
-                              >
-                                <Edit3 className="w-3.5 h-3.5" />
-                                <span>Edit</span>
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
+                {(() => {
+                  const pageSize = 100;
+                  const totalPages = Math.max(1, Math.ceil(filteredStudents.length / pageSize));
+                  const safePage = Math.min(studentPage, totalPages);
+                  const startIdx = (safePage - 1) * pageSize;
+                  const pagedStudents = filteredStudents.slice(startIdx, startIdx + pageSize);
+                  const showingFrom = filteredStudents.length === 0 ? 0 : startIdx + 1;
+                  const showingTo = startIdx + pagedStudents.length;
+
+                  return (
+                    <div className="bg-white/95 border border-sky-200/80 rounded-[24px] overflow-hidden shadow-xs">
+                      <div className="px-4 py-3 border-b border-sky-100 text-xs text-sky-700 flex flex-wrap items-center justify-between gap-2">
+                        <span className="tabular-nums font-medium">
+                          Showing {showingFrom}–{showingTo} of {filteredStudents.length} matching students
+                          {students.length !== filteredStudents.length
+                            ? ` (${students.length} total)`
+                            : ''}
+                        </span>
+                        {totalPages > 1 && (
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              disabled={safePage <= 1}
+                              onClick={() => setStudentPage((p) => Math.max(1, p - 1))}
+                              className="min-h-[32px] px-2.5 rounded-xl border border-sky-200 bg-white disabled:opacity-40 text-xs font-semibold text-sky-800 cursor-pointer"
+                            >
+                              Prev
+                            </button>
+                            <span className="tabular-nums text-slate-600">
+                              Page {safePage} / {totalPages}
+                            </span>
+                            <button
+                              type="button"
+                              disabled={safePage >= totalPages}
+                              onClick={() => setStudentPage((p) => Math.min(totalPages, p + 1))}
+                              className="min-h-[32px] px-2.5 rounded-xl border border-sky-200 bg-white disabled:opacity-40 text-xs font-semibold text-sky-800 cursor-pointer"
+                            >
+                              Next
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-sm">
+                          <thead className="bg-sky-50/70 border-b border-sky-100 text-xs text-slate-600">
+                            <tr>
+                              <th className="py-3 px-4 w-10">
+                                <input
+                                  type="checkbox"
+                                  checked={
+                                    pagedStudents.length > 0 &&
+                                    pagedStudents.every((s) => selectedStudentIds.has(s.id))
+                                  }
+                                  onChange={() => {
+                                    const allSelected =
+                                      pagedStudents.length > 0 &&
+                                      pagedStudents.every((s) => selectedStudentIds.has(s.id));
+                                    const next = new Set(selectedStudentIds);
+                                    if (allSelected) {
+                                      pagedStudents.forEach((s) => next.delete(s.id));
+                                    } else {
+                                      pagedStudents.forEach((s) => next.add(s.id));
+                                    }
+                                    setSelectedStudentIds(next);
+                                  }}
+                                />
+                              </th>
+                              <th className="py-3 px-4 font-semibold">Name</th>
+                              <th className="py-3 px-4 font-semibold">Year & Major</th>
+                              <th className="py-3 px-4 font-semibold">Roll</th>
+                              <th className="py-3 px-4 font-semibold">Telegram Account</th>
+                              <th className="py-3 px-4 font-semibold">Status</th>
+                              <th className="py-3 px-4 font-semibold text-right">Actions</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-sky-100/70">
+                            {pagedStudents.map((s) => (
+                              <tr key={s.id} className="hover:bg-sky-50/40">
+                                <td className="py-3 px-4">
+                                  <input
+                                    type="checkbox"
+                                    checked={selectedStudentIds.has(s.id)}
+                                    onChange={() => {
+                                      const next = new Set(selectedStudentIds);
+                                      if (next.has(s.id)) next.delete(s.id);
+                                      else next.add(s.id);
+                                      setSelectedStudentIds(next);
+                                    }}
+                                  />
+                                </td>
+                                <td className="py-3 px-4 font-medium text-slate-900 whitespace-nowrap">
+                                  {s.name}
+                                </td>
+                                <td className="py-3 px-4 text-slate-600 whitespace-nowrap">
+                                  {s.year} · {s.major}
+                                </td>
+                                <td className="py-3 px-4 font-mono text-xs text-slate-700 tabular-nums">
+                                  {s.rollNumber}
+                                </td>
+                                <td className="py-3 px-4 text-xs text-slate-600 whitespace-nowrap">
+                                  {s.telegramUserId ? (
+                                    <span>
+                                      {s.telegramName}{' '}
+                                      {s.telegramUsername ? `(${s.telegramUsername})` : ''} ·{' '}
+                                      <span className="font-mono">{s.telegramUserId}</span>
+                                    </span>
+                                  ) : (
+                                    <span className="text-slate-400">—</span>
+                                  )}
+                                </td>
+                                <td className="py-3 px-4 whitespace-nowrap">
+                                  <span
+                                    className={`text-xs font-semibold ${
+                                      s.hasVoted ? 'text-emerald-700' : 'text-sky-700'
+                                    }`}
+                                  >
+                                    {s.hasVoted ? 'Voted' : 'Pending'}
+                                  </span>
+                                </td>
+                                <td className="py-3 px-4 text-right whitespace-nowrap">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setEditingStudent({ ...s, unlinkTelegram: false })
+                                    }
+                                    className="min-h-[34px] px-3 rounded-xl border border-sky-200 hover:bg-sky-50 text-xs font-semibold text-sky-800 inline-flex items-center gap-1 cursor-pointer"
+                                  >
+                                    <Edit3 className="w-3.5 h-3.5" />
+                                    <span>Edit</span>
+                                  </button>
+                                </td>
+                              </tr>
+                            ))}
+                            {pagedStudents.length === 0 && (
+                              <tr>
+                                <td
+                                  colSpan={7}
+                                  className="py-10 px-4 text-center text-sm text-slate-500"
+                                >
+                                  {students.length > 0 ? (
+                                    <div className="space-y-2">
+                                      <p>No students match your current search or filters.</p>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setStudentSearch('');
+                                          setFilterYear('All');
+                                          setFilterMajor('All');
+                                          setFilterStatus('All');
+                                        }}
+                                        className="min-h-[36px] px-3.5 rounded-xl border border-sky-200 bg-sky-50 text-xs font-semibold text-sky-800 hover:bg-sky-100 cursor-pointer"
+                                      >
+                                        Reset Filters
+                                      </button>
+                                    </div>
+                                  ) : overviewError ? (
+                                    <span>
+                                      Students could not be loaded because of the database error shown above.
+                                    </span>
+                                  ) : (
+                                    <span>
+                                      No students found in the database yet. Add students via SQL Editor or click Add Student above.
+                                    </span>
+                                  )}
+                                </td>
+                              </tr>
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
             )}
 

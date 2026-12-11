@@ -386,12 +386,27 @@ async function listStudents(): Promise<StudentRecord[]> {
   const all: any[] = [];
   let from = 0;
   const batchSize = 1000;
+  let orderColumn: 'created_at' | 'id' = 'created_at';
   while (true) {
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from('students')
       .select('*')
       .range(from, from + batchSize - 1)
-      .order('created_at', { ascending: false });
+      .order(orderColumn, { ascending: false });
+
+    if (
+      error &&
+      orderColumn === 'created_at' &&
+      String(error.message || '').toLowerCase().includes('created_at')
+    ) {
+      orderColumn = 'id';
+      ({ data, error } = await supabase
+        .from('students')
+        .select('*')
+        .range(from, from + batchSize - 1)
+        .order('id', { ascending: false }));
+    }
+
     if (error) throw error;
     if (!data || data.length === 0) break;
     all.push(...data);
@@ -403,18 +418,32 @@ async function listStudents(): Promise<StudentRecord[]> {
     .filter((s) => String(s.type || '').trim().toLowerCase() !== 'teacher')
     .map((s) => ({
       id: String(s.id),
-      name: s.name,
-      year: s.year,
-      major: normalizeMajor(s.major),
-      rollNumber: String(s.roll_number),
-      passcode: s.passcode,
+      name: String(s.name || '').trim(),
+      year: String(s.year || '').trim(),
+      major: normalizeMajor(String(s.major || '')),
+      rollNumber: String(s.roll_number ?? '').trim(),
+      passcode: String(s.passcode || ''),
       hasVoted: Boolean(s.has_voted),
       telegramUserId: s.telegram_user_id || null,
       telegramUsername: s.telegram_username || null,
       telegramName: s.telegram_name || null,
       votedAt: s.voted_at || null,
-      createdAt: s.created_at,
+      createdAt: s.created_at || new Date().toISOString(),
     }));
+}
+
+function normalizeLookupText(val: string): string {
+  return val.trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+function rollNumbersMatch(a: string, b: string): boolean {
+  const na = normalizeLookupText(a);
+  const nb = normalizeLookupText(b);
+  if (na === nb) return true;
+  if (/^\d+$/.test(na) && /^\d+$/.test(nb)) {
+    return Number(na) === Number(nb);
+  }
+  return false;
 }
 
 async function findMatchingStudent(
@@ -423,17 +452,16 @@ async function findMatchingStudent(
   rollNumber: string
 ): Promise<StudentRecord | null> {
   const normMajor = normalizeMajor(major);
-  const normRoll = rollNumber.trim().toLowerCase();
-  const normYear = year.trim().toLowerCase();
+  const normYear = normalizeLookupText(year);
 
   if (!supabase) {
     const store = readLocalStore();
     return (
       store.students.find(
         (s) =>
-          s.year.trim().toLowerCase() === normYear &&
+          normalizeLookupText(s.year) === normYear &&
           normalizeMajor(s.major).toLowerCase() === normMajor.toLowerCase() &&
-          s.rollNumber.trim().toLowerCase() === normRoll
+          rollNumbersMatch(s.rollNumber, rollNumber)
       ) || null
     );
   }
@@ -452,25 +480,36 @@ async function findMatchingStudent(
 
   const { data, error } = await query;
   if (error) throw error;
-  const match = (data || []).find(
+  const directMatch = (data || []).find(
     (row: any) => String(row.type || '').trim().toLowerCase() !== 'teacher'
   );
-  if (!match) return null;
+  if (directMatch) {
+    return {
+      id: String(directMatch.id),
+      name: String(directMatch.name || '').trim(),
+      year: String(directMatch.year || '').trim(),
+      major: normalizeMajor(String(directMatch.major || '')),
+      rollNumber: String(directMatch.roll_number ?? '').trim(),
+      passcode: String(directMatch.passcode || ''),
+      hasVoted: Boolean(directMatch.has_voted),
+      telegramUserId: directMatch.telegram_user_id || null,
+      telegramUsername: directMatch.telegram_username || null,
+      telegramName: directMatch.telegram_name || null,
+      votedAt: directMatch.voted_at || null,
+      createdAt: directMatch.created_at || new Date().toISOString(),
+    };
+  }
 
-  return {
-    id: String(match.id),
-    name: match.name,
-    year: match.year,
-    major: normalizeMajor(match.major),
-    rollNumber: String(match.roll_number),
-    passcode: match.passcode,
-    hasVoted: Boolean(match.has_voted),
-    telegramUserId: match.telegram_user_id || null,
-    telegramUsername: match.telegram_username || null,
-    telegramName: match.telegram_name || null,
-    votedAt: match.voted_at || null,
-    createdAt: match.created_at,
-  };
+  // Fallback normalized scan in case DB rows have trailing spaces or zero-padded roll numbers (e.g. "01" vs "1")
+  const allStudents = await listStudents();
+  return (
+    allStudents.find(
+      (s) =>
+        normalizeLookupText(s.year) === normYear &&
+        normalizeMajor(s.major).toLowerCase() === normMajor.toLowerCase() &&
+        rollNumbersMatch(s.rollNumber, rollNumber)
+    ) || null
+  );
 }
 
 async function getStudentById(id: string): Promise<StudentRecord | null> {
@@ -661,7 +700,7 @@ async function listVotes(): Promise<VoteRecord[]> {
     studentYear: v.student_year || undefined,
     studentMajor: v.student_major || undefined,
     studentRollNumber: v.student_roll_number || undefined,
-    createdAt: v.created_at,
+    createdAt: v.created_at || new Date().toISOString(),
   }));
 }
 
@@ -1639,9 +1678,9 @@ export function createApiApp() {
       const student = await getStudentById(String(studentId));
       if (
         !student ||
-        student.year.toLowerCase() !== String(year).trim().toLowerCase() ||
+        normalizeLookupText(student.year) !== normalizeLookupText(String(year)) ||
         normalizeMajor(student.major).toLowerCase() !== normMajor.toLowerCase() ||
-        student.rollNumber.trim().toLowerCase() !== String(rollNumber).trim().toLowerCase()
+        !rollNumbersMatch(student.rollNumber, String(rollNumber))
       ) {
         res.status(404).json({ error: 'Student identity mismatch.' });
         return;
@@ -2039,10 +2078,16 @@ export function createApiApp() {
           botConfig,
           telegramUsers,
           botConfigured: Boolean(process.env.TELEGRAM_BOT_TOKEN),
+          supabaseConfigured: Boolean(supabase),
+          supabaseKeyRole: getSupabaseKeyRole(SUPABASE_KEY),
           webhookInfo,
         });
       } catch (err: any) {
-        res.status(500).json({ error: formatSupabaseError(err, 'Failed to load admin overview') });
+        res.status(500).json({
+          error: formatSupabaseError(err, 'Failed to load admin overview'),
+          supabaseConfigured: Boolean(supabase),
+          supabaseKeyRole: getSupabaseKeyRole(SUPABASE_KEY),
+        });
       }
     }
   );

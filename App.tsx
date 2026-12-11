@@ -196,13 +196,13 @@ const App: React.FC = () => {
             <span>{view === 'verify' ? 'Candidates' : 'Welcome'}</span>
           </button>
 
-          <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-center gap-2.5 min-w-0">
             <img
               src={APP_LOGO_PATH}
               alt="TU Hmawbi Logo"
               referrerPolicy="no-referrer"
               onError={(e) => e.currentTarget.classList.add('hidden')}
-              className="w-7 h-7 rounded-lg object-cover border border-sky-200 shrink-0"
+              className="w-8 h-9 object-contain shrink-0"
             />
             <span className="font-bold text-sm text-slate-900 truncate">
               TU Hmawbi · King & Queen

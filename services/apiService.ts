@@ -129,6 +129,15 @@ export const submitStudentVote = (payload: {
 
 // --- Admin Overview & Actions ---
 
+export interface ServerHealthResponse {
+  ok: boolean;
+  supabaseConfigured: boolean;
+  supabaseKeyRole: string;
+}
+
+export const fetchServerHealth = () =>
+  requestJson<ServerHealthResponse>('/api/health');
+
 export interface AdminOverviewResponse {
   candidates: Candidate[];
   students: StudentInfo[];
@@ -141,6 +150,8 @@ export interface AdminOverviewResponse {
   botConfig: BotConfig;
   telegramUsers: TelegramBotUser[];
   botConfigured: boolean;
+  supabaseConfigured?: boolean;
+  supabaseKeyRole?: string;
   webhookInfo?: {
     url: string;
     pendingUpdateCount: number;

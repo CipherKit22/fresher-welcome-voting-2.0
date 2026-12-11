@@ -9,7 +9,12 @@
 
   body {
     font-family: var(--font-sans);
-    background: linear-gradient(180deg, #edf5ff 0%, #f6faff 55%, #eaf3ff 100%);
+    color: #0f172a;
+    background:
+      radial-gradient(circle at 12% 8%, rgba(186, 230, 253, 0.55), transparent 40%),
+      radial-gradient(circle at 88% 14%, rgba(199, 210, 254, 0.36), transparent 36%),
+      radial-gradient(circle at 50% 95%, rgba(224, 242, 254, 0.7), transparent 45%),
+      linear-gradient(180deg, #eef6ff 0%, #f7fbff 55%, #eaf3ff 100%);
     background-attachment: fixed;
     -webkit-tap-highlight-color: transparent;
   }
@@ -30,7 +35,7 @@
 @keyframes fadeIn {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -39,7 +44,7 @@
 }
 
 .animate-fadeIn {
-  animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: fadeIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {

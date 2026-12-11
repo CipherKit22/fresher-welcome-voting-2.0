@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Crown } from 'lucide-react';
+import { Crown, Sparkles } from 'lucide-react';
 import { Candidate } from '../types';
 import { APP_LOGO_PATH } from '../constants';
 
@@ -33,7 +33,7 @@ const WinnerReveal: React.FC<WinnerRevealProps> = ({
         !failedImages[winner.id]
     );
     return (
-      <div className="bg-white/95 border border-sky-200 rounded-3xl overflow-hidden shadow-sm shadow-sky-900/5">
+      <div className="bg-white/95 border border-sky-200/80 rounded-[28px] overflow-hidden shadow-[0_14px_34px_rgba(14,116,144,0.1)]">
         <div className="relative aspect-[3/4]">
           {hasPhoto && winner ? (
             <>
@@ -46,7 +46,7 @@ const WinnerReveal: React.FC<WinnerRevealProps> = ({
                 }
                 className="w-full h-full object-cover"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/25 to-transparent flex flex-col justify-end p-6">
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-900/20 to-transparent flex flex-col justify-end p-6">
                 <div className="inline-flex items-center gap-1.5 text-sky-200 text-xs font-semibold tracking-wide mb-1">
                   <Crown className="w-4 h-4" />
                   <span>Fresher Welcome {title}</span>
@@ -94,18 +94,17 @@ const WinnerReveal: React.FC<WinnerRevealProps> = ({
       <div className="max-w-4xl w-full space-y-8 text-center">
         <div>
           {!logoHidden && (
-            <div className="inline-block rounded-3xl overflow-hidden border border-sky-200 bg-white p-1.5 mb-4 shadow-xs">
-              <img
-                src={APP_LOGO_PATH}
-                alt="TU Hmawbi Logo"
-                referrerPolicy="no-referrer"
-                onError={() => setLogoHidden(true)}
-                className="w-16 h-16 rounded-2xl object-cover bg-white"
-              />
-            </div>
+            <img
+              src={APP_LOGO_PATH}
+              alt="TU Hmawbi Logo"
+              referrerPolicy="no-referrer"
+              onError={() => setLogoHidden(true)}
+              className="w-20 h-24 object-contain mx-auto mb-3 drop-shadow-xs"
+            />
           )}
-          <p className="text-xs font-semibold text-sky-700 tracking-wide">
-            TU Hmawbi Fresher Welcome Ceremony
+          <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-700 tracking-wide">
+            <Sparkles className="w-3.5 h-3.5 text-sky-500" />
+            <span>TU Hmawbi Fresher Welcome Ceremony</span>
           </p>
           <h1 className="text-3xl sm:text-4xl font-bold text-slate-900 mt-1 text-balance">
             Official King & Queen Winners

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ArrowRight, Clock, Lock } from 'lucide-react';
+import { ArrowRight, Check, Clock, Crown, Lock } from 'lucide-react';
 import { Candidate, Votes } from '../types';
 import CandidateCard from './CandidateCard';
 
@@ -80,7 +80,7 @@ const Ballot: React.FC<BallotProps> = ({
     <div className="w-full max-w-6xl mx-auto px-4 pt-5 pb-32 animate-fadeIn">
       {/* Event Locked Countdown Banner */}
       {!isEventStarted && (
-        <div className="mb-6 bg-white/95 border border-sky-200 rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+        <div className="mb-6 bg-white/95 border border-sky-200 rounded-[24px] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
           <div className="flex items-start gap-3">
             <div className="w-10 h-10 rounded-2xl bg-sky-50 border border-sky-200 flex items-center justify-center text-sky-700 shrink-0">
               <Clock className="w-5 h-5" />
@@ -106,33 +106,37 @@ const Ballot: React.FC<BallotProps> = ({
           <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
             Select King & Queen
           </h2>
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-slate-600 mt-0.5">
             နှစ်သက်ရာ King (၁) ဦးနှင့် Queen (၁) ဦးကို ရွေးချယ်ပါ
           </p>
         </div>
 
-        <div className="grid grid-cols-2 p-1.5 bg-sky-100/90 border border-sky-200/70 rounded-2xl w-full sm:w-auto sm:min-w-[270px]">
+        <div className="grid grid-cols-2 p-1.5 bg-white/80 backdrop-blur-sm border border-sky-200/80 rounded-2xl w-full sm:w-auto sm:min-w-[290px] shadow-2xs">
           <button
             type="button"
             onClick={() => setActiveSection('Male')}
-            className={`min-h-[44px] px-4 py-2 text-sm font-semibold rounded-xl transition-colors whitespace-nowrap cursor-pointer ${
+            className={`min-h-[44px] px-4 py-2 text-sm font-semibold rounded-xl transition-all inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer ${
               activeSection === 'Male'
-                ? 'bg-white text-sky-900 shadow-xs'
-                : 'text-sky-800/70 hover:text-sky-900'
+                ? 'bg-sky-600 text-white shadow-xs'
+                : 'text-sky-900/75 hover:text-sky-900 hover:bg-sky-50'
             }`}
           >
-            King (Boys) {selectedMale ? '✓' : ''}
+            <Crown className="w-4 h-4" />
+            <span>King (Boys)</span>
+            {selectedMale && <Check className="w-3.5 h-3.5 stroke-[3]" />}
           </button>
           <button
             type="button"
             onClick={() => setActiveSection('Female')}
-            className={`min-h-[44px] px-4 py-2 text-sm font-semibold rounded-xl transition-colors whitespace-nowrap cursor-pointer ${
+            className={`min-h-[44px] px-4 py-2 text-sm font-semibold rounded-xl transition-all inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer ${
               activeSection === 'Female'
-                ? 'bg-white text-sky-900 shadow-xs'
-                : 'text-sky-800/70 hover:text-sky-900'
+                ? 'bg-sky-600 text-white shadow-xs'
+                : 'text-sky-900/75 hover:text-sky-900 hover:bg-sky-50'
             }`}
           >
-            Queen (Girls) {selectedFemale ? '✓' : ''}
+            <Crown className="w-4 h-4" />
+            <span>Queen (Girls)</span>
+            {selectedFemale && <Check className="w-3.5 h-3.5 stroke-[3]" />}
           </button>
         </div>
       </div>
@@ -149,36 +153,42 @@ const Ballot: React.FC<BallotProps> = ({
           />
         ))}
         {visibleCandidates.length === 0 && (
-          <div className="col-span-full bg-white/90 border border-sky-200 rounded-3xl p-12 text-center text-sm text-slate-500">
+          <div className="col-span-full bg-white/90 border border-sky-200 rounded-[24px] p-12 text-center text-sm text-slate-500">
             No candidates configured in code yet.
           </div>
         )}
       </div>
 
       {/* Compact Sticky Bottom Action Bar */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-sky-200/80 px-4 py-3 shadow-[0_-4px_16px_rgba(14,116,144,0.08)]">
+      <div className="fixed bottom-0 left-0 right-0 z-40 bg-white/92 backdrop-blur-md border-t border-sky-200/80 px-4 py-3 shadow-[0_-8px_24px_rgba(14,116,144,0.08)]">
         <div className="max-w-6xl mx-auto flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0 text-xs sm:text-sm">
+          <div className="flex items-center gap-2.5 sm:gap-4 min-w-0 text-xs sm:text-sm">
             <button
               type="button"
               onClick={() => setActiveSection('Male')}
-              className="text-left min-w-0 cursor-pointer"
+              className={`text-left min-w-0 px-3 py-1.5 rounded-xl border transition-colors cursor-pointer ${
+                activeSection === 'Male'
+                  ? 'bg-sky-50 border-sky-200'
+                  : 'border-transparent hover:bg-sky-50/70'
+              }`}
             >
-              <span className="text-sky-600 block text-[11px] font-medium">King</span>
-              <span className="font-semibold text-slate-900 truncate block max-w-[110px] sm:max-w-[160px]">
+              <span className="text-sky-600 block text-[11px] font-semibold">King</span>
+              <span className="font-semibold text-slate-900 truncate block max-w-[100px] sm:max-w-[160px]">
                 {selectedMale ? `#${selectedMale.candidateNumber} ${selectedMale.name}` : 'Select'}
               </span>
             </button>
-            <span className="text-sky-200" aria-hidden="true">
-              /
-            </span>
+
             <button
               type="button"
               onClick={() => setActiveSection('Female')}
-              className="text-left min-w-0 cursor-pointer"
+              className={`text-left min-w-0 px-3 py-1.5 rounded-xl border transition-colors cursor-pointer ${
+                activeSection === 'Female'
+                  ? 'bg-sky-50 border-sky-200'
+                  : 'border-transparent hover:bg-sky-50/70'
+              }`}
             >
-              <span className="text-sky-600 block text-[11px] font-medium">Queen</span>
-              <span className="font-semibold text-slate-900 truncate block max-w-[110px] sm:max-w-[160px]">
+              <span className="text-sky-600 block text-[11px] font-semibold">Queen</span>
+              <span className="font-semibold text-slate-900 truncate block max-w-[100px] sm:max-w-[160px]">
                 {selectedFemale
                   ? `#${selectedFemale.candidateNumber} ${selectedFemale.name}`
                   : 'Select'}
@@ -190,10 +200,10 @@ const Ballot: React.FC<BallotProps> = ({
             type="button"
             disabled={allVotesCast && !isEventStarted}
             onClick={handleActionClick}
-            className={`min-h-[44px] px-5 py-2.5 rounded-2xl font-semibold text-sm flex items-center gap-2 shrink-0 transition-all whitespace-nowrap cursor-pointer ${
+            className={`min-h-[46px] px-5 py-2.5 rounded-2xl font-semibold text-sm flex items-center gap-2 shrink-0 transition-all whitespace-nowrap cursor-pointer ${
               allVotesCast && !isEventStarted
                 ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
-                : 'bg-sky-600 hover:bg-sky-700 text-white shadow-sm shadow-sky-600/20 active:scale-[0.98]'
+                : 'bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white shadow-sm shadow-sky-500/20 active:scale-[0.98]'
             }`}
           >
             {allVotesCast && !isEventStarted ? (
