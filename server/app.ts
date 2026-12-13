@@ -1141,7 +1141,7 @@ function getWebAppBaseUrl(req: Request): string {
 }
 
 function buildBotKeyboard(
-  mode: 'main' | 'sub',
+  mode: 'main' | 'rules' | 'status',
   webAppUrl: string,
   openAppButtonText: string
 ) {
@@ -1156,17 +1156,18 @@ function buildBotKeyboard(
   }
   if (mode === 'main') {
     rows.push([
-      { text: 'King & Queen', callback_data: 'bot:candidates' },
+      { text: 'My Vote Status', callback_data: 'bot:status' },
       { text: 'Voting Rules', callback_data: 'bot:rules' },
     ]);
+  } else if (mode === 'rules') {
     rows.push([
+      { text: 'Main Menu', callback_data: 'bot:menu' },
       { text: 'My Vote Status', callback_data: 'bot:status' },
-      { text: 'Help', callback_data: 'bot:help' },
     ]);
   } else {
     rows.push([
       { text: 'Main Menu', callback_data: 'bot:menu' },
-      { text: 'My Vote Status', callback_data: 'bot:status' },
+      { text: 'Voting Rules', callback_data: 'bot:rules' },
     ]);
   }
   return { inline_keyboard: rows };
@@ -1261,28 +1262,26 @@ async function getTelegramUserVoteSummary(telegramUserId: string): Promise<{
 }
 
 async function buildInteractiveBotReply(
-  action: 'menu' | 'candidates' | 'rules' | 'status' | 'help',
+  action: 'menu' | 'rules' | 'status',
   ctx: {
     tgId: string;
     tgName: string;
     webAppUrl: string;
   }
 ): Promise<{ text: string; reply_markup: Record<string, unknown> }> {
-  const [botConfig, candidates, eventStartTime, winnerConfig, voteSummary] =
-    await Promise.all([
-      getAppConfigValue<BotConfigRecord>('bot_config', DEFAULT_BOT_CONFIG),
-      listCandidates(),
-      getAppConfigValue<string>(
-        'event_start_time',
-        new Date(Date.now() - 60000).toISOString()
-      ),
-      getAppConfigValue<WinnerConfigRecord>('winner_config', {
-        isAnnounced: false,
-        kingId: null,
-        queenId: null,
-      }),
-      getTelegramUserVoteSummary(ctx.tgId),
-    ]);
+  const [botConfig, eventStartTime, winnerConfig, voteSummary] = await Promise.all([
+    getAppConfigValue<BotConfigRecord>('bot_config', DEFAULT_BOT_CONFIG),
+    getAppConfigValue<string>(
+      'event_start_time',
+      new Date(Date.now() - 60000).toISOString()
+    ),
+    getAppConfigValue<WinnerConfigRecord>('winner_config', {
+      isAnnounced: false,
+      kingId: null,
+      queenId: null,
+    }),
+    getTelegramUserVoteSummary(ctx.tgId),
+  ]);
 
   const openAppText = botConfig.openAppButtonText || DEFAULT_BOT_CONFIG.openAppButtonText;
   const isLocked = Date.now() < new Date(eventStartTime).getTime();
@@ -1296,46 +1295,6 @@ async function buildInteractiveBotReply(
       })}`
     : 'Voting is currently OPEN.';
 
-  if (action === 'candidates') {
-    const kings = candidates.filter((c) => c.gender === 'Male');
-    const queens = candidates.filter((c) => c.gender === 'Female');
-    const winnerKing = winnerConfig.isAnnounced
-      ? kings.find((c) => c.id === winnerConfig.kingId)
-      : null;
-    const winnerQueen = winnerConfig.isAnnounced
-      ? queens.find((c) => c.id === winnerConfig.queenId)
-      : null;
-
-    const lines = [
-      'TU Hmawbi King & Queen Candidates',
-      '',
-      ...(winnerConfig.isAnnounced && (winnerKing || winnerQueen)
-        ? [
-            'Official Winners:',
-            winnerKing
-              ? `- King: #${winnerKing.candidateNumber} ${winnerKing.name} (${winnerKing.major})`
-              : '',
-            winnerQueen
-              ? `- Queen: #${winnerQueen.candidateNumber} ${winnerQueen.name} (${winnerQueen.major})`
-              : '',
-            '',
-          ].filter(Boolean)
-        : []),
-      'King Candidates:',
-      ...kings.map((k) => `  #${k.candidateNumber} ${k.name} — ${k.major}`),
-      '',
-      'Queen Candidates:',
-      ...queens.map((q) => `  #${q.candidateNumber} ${q.name} — ${q.major}`),
-      '',
-      'Tap the button below to view photos and cast your vote.',
-    ];
-
-    return {
-      text: lines.join('\n'),
-      reply_markup: buildBotKeyboard('sub', ctx.webAppUrl, openAppText),
-    };
-  }
-
   if (action === 'rules') {
     const lines = [
       'Voting Rules & Schedule',
@@ -1346,11 +1305,13 @@ async function buildInteractiveBotReply(
       '- Verification requires Year, Major, Roll Number, and Major Passcode.',
       '',
       statusLine,
+      '',
+      `မဲပေးရန် အောက်ပါ "${openAppText}" ခလုတ်ကို နှိပ်ပြီး App ထဲဝင်ရောက်မဲပေးနိုင်ပါသည်။`,
     ];
 
     return {
       text: lines.join('\n'),
-      reply_markup: buildBotKeyboard('sub', ctx.webAppUrl, openAppText),
+      reply_markup: buildBotKeyboard('rules', ctx.webAppUrl, openAppText),
     };
   }
 
@@ -1371,38 +1332,16 @@ async function buildInteractiveBotReply(
       if (voteSummary.kingName) lines.push(`King Choice: ${voteSummary.kingName}`);
       if (voteSummary.queenName) lines.push(`Queen Choice: ${voteSummary.queenName}`);
     } else {
-      lines.push('', statusLine, 'Tap "Open Voting Web App" below to cast your vote.');
+      lines.push(
+        '',
+        statusLine,
+        `မဲပေးရန် အောက်ပါ "${openAppText}" ခလုတ်ကို နှိပ်ပြီး App ထဲသို့ ဝင်ရောက်မဲပေးပါ။`
+      );
     }
 
     return {
       text: lines.join('\n'),
-      reply_markup: buildBotKeyboard('sub', ctx.webAppUrl, openAppText),
-    };
-  }
-
-  if (action === 'help') {
-    const lines = [
-      'Bot Commands & Guide',
-      '',
-      '/start — Open welcome message & interactive menu',
-      '/vote — Launch the King & Queen Voting Web App',
-      '/candidates — View all 7 King & 7 Queen contestants',
-      '/rules — View voting rules & schedule',
-      '/status — Check whether your vote is recorded',
-      '/help — Show this help guide',
-      '',
-      'How to vote:',
-      '1. Tap "Open Voting Web App" below.',
-      '2. Choose 1 King & 1 Queen candidate.',
-      '3. Enter Year, Major, Roll Number & your Major Passcode.',
-      '4. Confirm your name and submit your vote.',
-      '',
-      'သိလိုသည်များ မေးမြန်းလိုပါကဖြစ်စေ၊ အငြင်းပွားဖွယ်ရာ တစ်စုံတစ်ရာ ရှိပါကဖြစ်စေ Voting Head Account @MaMa_Ma_Kyite_Tae_Kyat_C_Buu_Kin သို့ စာပို့ ဆက်သွယ်နိုင်ပါသည်။',
-    ];
-
-    return {
-      text: lines.join('\n'),
-      reply_markup: buildBotKeyboard('sub', ctx.webAppUrl, openAppText),
+      reply_markup: buildBotKeyboard('status', ctx.webAppUrl, openAppText),
     };
   }
 
@@ -1420,7 +1359,7 @@ async function buildInteractiveBotReply(
     statusLine,
     userVoteNote,
     '',
-    'Use the buttons below to explore candidates, check rules, or open the voting app:',
+    `မဲပေးရန် အောက်ပါ "${openAppText}" ခလုတ်ကို နှိပ်ပြီး App ထဲသို့ ဝင်ရောက်မဲပေးနိုင်ပါသည်။`,
   ].join('\n');
 
   return {
@@ -1982,12 +1921,10 @@ export function createApiApp() {
         }).catch(() => {});
 
         const dataStr = String(cb.data || 'bot:menu');
-        const actionMap: Record<string, 'menu' | 'candidates' | 'rules' | 'status' | 'help'> = {
+        const actionMap: Record<string, 'menu' | 'rules' | 'status'> = {
           'bot:menu': 'menu',
-          'bot:candidates': 'candidates',
           'bot:rules': 'rules',
           'bot:status': 'status',
-          'bot:help': 'help',
         };
         const action = actionMap[dataStr] || 'menu';
         const reply = await buildInteractiveBotReply(action, {
@@ -2036,11 +1973,9 @@ export function createApiApp() {
         const text = String(message.text || '').trim();
         const commandToken = text.split(/\s+/)[0].split('@')[0].toLowerCase();
 
-        let action: 'menu' | 'candidates' | 'rules' | 'status' | 'help' = 'menu';
-        if (commandToken === '/candidates') action = 'candidates';
-        else if (commandToken === '/rules') action = 'rules';
+        let action: 'menu' | 'rules' | 'status' = 'menu';
+        if (commandToken === '/rules') action = 'rules';
         else if (commandToken === '/status') action = 'status';
-        else if (commandToken === '/help') action = 'help';
         else action = 'menu';
 
         const reply = await buildInteractiveBotReply(action, {
@@ -2678,12 +2613,9 @@ export function createApiApp() {
 
         const commandsResult = await callTelegramApi('setMyCommands', {
           commands: [
-            { command: 'start', description: 'Welcome & interactive voting menu' },
-            { command: 'vote', description: 'Open King & Queen voting Web App' },
-            { command: 'candidates', description: 'View King & Queen candidates' },
-            { command: 'rules', description: 'View voting rules & schedule' },
+            { command: 'start', description: 'Welcome & open Voting Web App' },
             { command: 'status', description: 'Check your vote status' },
-            { command: 'help', description: 'Show bot commands & guide' },
+            { command: 'rules', description: 'View voting rules & schedule' },
           ],
         });
 
@@ -2893,12 +2825,10 @@ export async function startTelegramBotPolling(webAppUrl = ''): Promise<() => voi
       if (user) {
         await callTelegramApi('answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {});
         const dataStr = String(cb.data || 'bot:menu');
-        const actionMap: Record<string, 'menu' | 'candidates' | 'rules' | 'status' | 'help'> = {
+        const actionMap: Record<string, 'menu' | 'rules' | 'status'> = {
           'bot:menu': 'menu',
-          'bot:candidates': 'candidates',
           'bot:rules': 'rules',
           'bot:status': 'status',
-          'bot:help': 'help',
         };
         const reply = await buildInteractiveBotReply(actionMap[dataStr] || 'menu', {
           tgId: user.tgId,
@@ -2941,11 +2871,9 @@ export async function startTelegramBotPolling(webAppUrl = ''): Promise<() => voi
       if (user) {
         const text = String(message.text || '').trim();
         const commandToken = text.split(/\s+/)[0].split('@')[0].toLowerCase();
-        let action: 'menu' | 'candidates' | 'rules' | 'status' | 'help' = 'menu';
-        if (commandToken === '/candidates') action = 'candidates';
-        else if (commandToken === '/rules') action = 'rules';
+        let action: 'menu' | 'rules' | 'status' = 'menu';
+        if (commandToken === '/rules') action = 'rules';
         else if (commandToken === '/status') action = 'status';
-        else if (commandToken === '/help') action = 'help';
         const reply = await buildInteractiveBotReply(action, {
           tgId: user.tgId,
           tgName: user.tgName,
@@ -2971,12 +2899,9 @@ export async function startTelegramBotPolling(webAppUrl = ''): Promise<() => voi
       await callTelegramApi('deleteWebhook', { drop_pending_updates: false });
       await callTelegramApi('setMyCommands', {
         commands: [
-          { command: 'start', description: 'Welcome & interactive voting menu' },
-          { command: 'vote', description: 'Open King & Queen voting Web App' },
-          { command: 'candidates', description: 'View King & Queen candidates' },
-          { command: 'rules', description: 'View voting rules & schedule' },
+          { command: 'start', description: 'Welcome & open Voting Web App' },
           { command: 'status', description: 'Check your vote status' },
-          { command: 'help', description: 'Show bot commands & guide' },
+          { command: 'rules', description: 'View voting rules & schedule' },
         ],
       });
       if (cleanWebAppUrl.startsWith('https://')) {

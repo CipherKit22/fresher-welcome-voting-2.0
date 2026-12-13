@@ -1769,13 +1769,10 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       </div>
                     )}
                     <p className="text-xs text-slate-500 leading-relaxed">
-                      Registers the webhook, interactive bot commands (
+                      Registers the webhook, bot commands (
                       <span className="font-mono">/start</span>,{' '}
-                      <span className="font-mono">/vote</span>,{' '}
-                      <span className="font-mono">/candidates</span>,{' '}
-                      <span className="font-mono">/rules</span>,{' '}
                       <span className="font-mono">/status</span>,{' '}
-                      <span className="font-mono">/help</span>), and Web App launch button.
+                      <span className="font-mono">/rules</span>), and Web App launch button.
                     </p>
                     <input
                       type="url"
