@@ -33,7 +33,7 @@ const WinnerReveal: React.FC<WinnerRevealProps> = ({
         !failedImages[winner.id]
     );
     return (
-      <div className="bg-white/95 border border-sky-200/80 rounded-[28px] overflow-hidden shadow-[0_14px_34px_rgba(14,116,144,0.1)]">
+      <div className="bg-[#fffefe] border-[1.5px] border-dashed border-[#343a38]/75 rounded-[26px] overflow-hidden shadow-[0_10px_28px_rgba(45,40,42,0.06)]">
         <div className="relative aspect-[3/4]">
           {hasPhoto && winner ? (
             <>
@@ -46,38 +46,42 @@ const WinnerReveal: React.FC<WinnerRevealProps> = ({
                 }
                 className="w-full h-full object-cover"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-900/20 to-transparent flex flex-col justify-end p-6">
-                <div className="inline-flex items-center gap-1.5 text-sky-200 text-xs font-semibold tracking-wide mb-1">
+              <div className="absolute inset-0 bg-gradient-to-t from-[#1f2421]/90 via-[#1f2421]/20 to-transparent flex flex-col justify-end p-6">
+                <div className="inline-flex items-center gap-1.5 text-[#fbdce6] text-xs font-bold tracking-wide mb-1">
                   <Crown className="w-4 h-4" />
                   <span>Fresher Welcome {title}</span>
                 </div>
                 <h3 className="text-2xl font-bold text-white">{winner.name}</h3>
-                <p className="text-sm text-sky-100 mt-0.5">
+                <p className="text-sm text-white/90 mt-0.5">
                   No. {winner.candidateNumber} · {winner.major}
                 </p>
               </div>
             </>
           ) : (
-            <div className="w-full h-full bg-gradient-to-b from-sky-50 via-sky-100/70 to-blue-100/80 flex flex-col justify-between p-6">
-              <div className="inline-flex items-center gap-1.5 text-sky-700 text-xs font-semibold">
+            <div
+              className={`w-full h-full flex flex-col justify-between p-6 ${
+                title === 'King' ? 'bg-[#dff0f8]/70' : 'bg-[#fbdce6]/65'
+              }`}
+            >
+              <div className="inline-flex items-center gap-1.5 text-[#1f2421] text-xs font-bold">
                 <Crown className="w-4 h-4" />
                 <span>Fresher Welcome {title}</span>
               </div>
 
-              <div className="w-20 h-20 rounded-3xl bg-white border border-sky-200 flex items-center justify-center text-sky-600 mx-auto shadow-xs">
+              <div className="w-20 h-20 rounded-3xl bg-[#fffefe] border border-dashed border-[#343a38]/60 flex items-center justify-center text-[#1f2421] mx-auto shadow-2xs">
                 <Crown className="w-10 h-10" />
               </div>
 
-              <div className="bg-white/95 border border-sky-100 rounded-2xl p-4">
+              <div className="bg-[#fffefe] border border-dashed border-[#343a38]/60 rounded-2xl p-4">
                 {winner ? (
                   <>
-                    <h3 className="text-xl font-bold text-slate-900">{winner.name}</h3>
-                    <p className="text-sm text-sky-700 font-medium mt-0.5">
+                    <h3 className="text-xl font-bold text-[#1f2421]">{winner.name}</h3>
+                    <p className="text-sm text-[#4a4f4d] font-medium mt-0.5">
                       No. {winner.candidateNumber} · {winner.major}
                     </p>
                   </>
                 ) : (
-                  <h3 className="text-lg font-bold text-slate-400">
+                  <h3 className="text-lg font-bold text-[#6b706e]">
                     Pending Announcement
                   </h3>
                 )}
@@ -99,13 +103,13 @@ const WinnerReveal: React.FC<WinnerRevealProps> = ({
               alt="TU Hmawbi Logo"
               referrerPolicy="no-referrer"
               onError={() => setLogoHidden(true)}
-              className="w-20 h-24 object-contain mx-auto mb-3 drop-shadow-xs animate-softFloat"
+              className="w-20 h-24 object-contain mx-auto mb-3 animate-softFloat"
             />
           )}
-          <p className="text-xs font-semibold text-sky-700 tracking-wide">
+          <span className="inline-block bg-white/95 border border-[#343a38]/20 rounded-full px-3.5 py-1 text-[10px] font-bold tracking-[0.13em] uppercase text-[#565b59]">
             TU Hmawbi Fresher Welcome Ceremony
-          </p>
-          <h1 className="text-3xl sm:text-4xl font-bold text-slate-900 mt-1 text-balance">
+          </span>
+          <h1 className="text-3xl sm:text-4xl font-bold text-[#1f2421] mt-2 text-balance">
             Official King & Queen Winners
           </h1>
         </div>
@@ -120,23 +124,26 @@ const WinnerReveal: React.FC<WinnerRevealProps> = ({
         </div>
 
         <div className="flex flex-col items-center gap-2">
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-[#4a4f4d]">
             Congratulations to our Fresher Welcome King & Queen
           </p>
           {isAdmin && onOpenAdmin && (
             <button
               type="button"
               onClick={onOpenAdmin}
-              className="min-h-[40px] px-4 text-xs font-semibold text-sky-700 hover:text-sky-900 underline-offset-4 hover:underline cursor-pointer"
+              className="min-h-[40px] px-4 rounded-full bg-[#dae4b8] border border-[#2f3533] text-xs font-bold text-[#1f2421] hover:bg-[#cedb9f] cursor-pointer"
             >
               Admin Console
             </button>
           )}
           {sessionError && (
-            <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
-              Telegram verification failed: {sessionError}
+            <p className="text-xs text-[#4a3b0c] bg-[#fff4d6] border border-dashed border-[#8a6d1b]/60 rounded-xl px-3 py-2">
+              Telegram verification note: {sessionError}
             </p>
           )}
+          <p className="text-[10px] text-[#6d6866]/45 pt-2">
+            CEIT 4th year Tay Zar Min Htay
+          </p>
         </div>
       </div>
     </div>

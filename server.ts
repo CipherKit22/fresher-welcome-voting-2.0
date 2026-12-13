@@ -28,12 +28,14 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`Server listening on http://0.0.0.0:${PORT}`);
     if (process.env.ENABLE_BOT_POLLING === 'true') {
       startTelegramBotPolling(process.env.TELEGRAM_WEBAPP_URL || '');
     }
   });
+  server.keepAliveTimeout = 65000;
+  server.headersTimeout = 66000;
 }
 
 startServer();

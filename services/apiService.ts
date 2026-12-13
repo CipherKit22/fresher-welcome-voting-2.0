@@ -23,19 +23,38 @@ async function requestJson<T>(
     headers.Authorization = `Bearer ${adminToken}`;
   }
 
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 10000);
-  let res: Response;
-  try {
-    res = await fetch(url, { ...options, headers, signal: controller.signal });
-  } catch (err: any) {
-    clearTimeout(timeoutId);
-    if (err?.name === 'AbortError') {
+  const maxAttempts =
+    !options.method ||
+    options.method === 'GET' ||
+    url === '/api/telegram/session'
+      ? 2
+      : 1;
+
+  let res!: Response;
+  let lastErr: any;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 10000);
+    try {
+      res = await fetch(url, { ...options, headers, signal: controller.signal });
+      clearTimeout(timeoutId);
+      lastErr = null;
+      break;
+    } catch (err: any) {
+      clearTimeout(timeoutId);
+      lastErr = err;
+      if (attempt < maxAttempts) {
+        await new Promise((r) => setTimeout(r, 350));
+        continue;
+      }
+    }
+  }
+  if (lastErr) {
+    if (lastErr?.name === 'AbortError') {
       throw new Error('Request timed out. Please check your connection and try again.');
     }
-    throw err;
+    throw lastErr;
   }
-  clearTimeout(timeoutId);
 
   let data: any = null;
   try {

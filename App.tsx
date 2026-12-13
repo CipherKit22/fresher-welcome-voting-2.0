@@ -138,9 +138,9 @@ const App: React.FC = () => {
       <div className="min-h-screen flex flex-col items-center justify-center px-6 text-center animate-fadeIn">
         <div className="relative flex flex-col items-center">
           <div className="relative w-28 h-28 flex items-center justify-center mb-5">
-            <div className="absolute inset-0 rounded-full border-2 border-sky-200/60" />
-            <div className="absolute inset-0 rounded-full border-2 border-transparent border-t-sky-500 border-r-blue-500 animate-orbit" />
-            <div className="absolute inset-2.5 rounded-full border-2 border-transparent border-b-sky-400/80 border-l-sky-300/80 animate-orbitReverse" />
+            <div className="absolute inset-0 rounded-full border-2 border-dashed border-[#343a38]/30" />
+            <div className="absolute inset-0 rounded-full border-2 border-transparent border-t-[#e89bb7] border-r-[#9ecae1] animate-orbit" />
+            <div className="absolute inset-2.5 rounded-full border-2 border-transparent border-b-[#c2d18e] border-l-[#f4bfd3] animate-orbitReverse" />
             <img
               src={APP_LOGO_PATH}
               alt="TU Hmawbi Logo"
@@ -149,14 +149,14 @@ const App: React.FC = () => {
               className="w-14 h-16 object-contain animate-softFloat"
             />
           </div>
-          <p className="text-sm font-bold text-slate-900 tracking-tight">
+          <p className="text-sm font-bold text-[#1f2421] tracking-tight">
             TU Hmawbi · Fresher Welcome
           </p>
-          <p className="text-xs font-medium text-sky-700 mt-1">
+          <p className="text-xs font-medium text-[#5c5a57] mt-1">
             Preparing King & Queen Ballot...
           </p>
-          <div className="w-44 h-1.5 bg-sky-100 rounded-full overflow-hidden mt-4 border border-sky-200/50">
-            <div className="h-full w-1/2 bg-gradient-to-r from-sky-400 via-blue-500 to-sky-400 rounded-full skeleton-shimmer" />
+          <div className="w-44 h-2 bg-white rounded-full overflow-hidden mt-4 border border-[#2f3533]/40">
+            <div className="h-full w-1/2 bg-gradient-to-r from-[#fbdce6] via-[#dff0f8] to-[#dae4b8] rounded-full skeleton-shimmer" />
           </div>
         </div>
       </div>
@@ -207,8 +207,8 @@ const App: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col">
-      {/* Compact Pastel Blue Top Bar */}
-      <header className="bg-white/90 backdrop-blur-md border-b border-sky-200/80 sticky top-0 z-30">
+      {/* Compact Pastel Top Bar */}
+      <header className="bg-[#fffefe]/92 backdrop-blur-md border-b-[1.5px] border-dashed border-[#343a38]/40 sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-4">
           <button
             type="button"
@@ -216,21 +216,21 @@ const App: React.FC = () => {
               if (view === 'verify') setView('ballot');
               else setView('welcome');
             }}
-            className="min-h-[40px] inline-flex items-center gap-1.5 text-xs font-semibold text-sky-700 hover:text-sky-900 whitespace-nowrap shrink-0 cursor-pointer"
+            className="min-h-[38px] px-3 rounded-full border border-[#2f3533]/35 bg-[#fdf3f7] hover:bg-[#fbdce6] inline-flex items-center gap-1.5 text-xs font-semibold text-[#1f2421] whitespace-nowrap shrink-0 cursor-pointer transition-colors"
           >
-            <ArrowLeft className="w-4 h-4" />
-            <span>{view === 'verify' ? 'Candidates' : 'Welcome'}</span>
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>{view === 'verify' ? 'Candidates' : 'Home'}</span>
           </button>
 
-          <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-center gap-2 min-w-0">
             <img
               src={APP_LOGO_PATH}
               alt="TU Hmawbi Logo"
               referrerPolicy="no-referrer"
               onError={(e) => e.currentTarget.classList.add('hidden')}
-              className="w-8 h-9 object-contain shrink-0"
+              className="w-7 h-8 object-contain shrink-0"
             />
-            <span className="font-bold text-sm text-slate-900 truncate">
+            <span className="font-bold text-sm text-[#1f2421] truncate">
               TU Hmawbi · King & Queen
             </span>
           </div>
@@ -239,13 +239,13 @@ const App: React.FC = () => {
             <button
               type="button"
               onClick={() => setView('admin-dashboard')}
-              className="min-h-[36px] px-2.5 rounded-xl bg-sky-50 border border-sky-200 text-xs font-semibold text-sky-800 hover:bg-sky-100 inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+              className="min-h-[36px] px-3 rounded-full bg-[#dae4b8] border border-[#2f3533] text-xs font-semibold text-[#1f2421] hover:bg-[#cedb9f] inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
             >
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>Admin</span>
             </button>
           ) : (
-            <span className="text-xs text-sky-700 truncate max-w-[110px] shrink-0">
+            <span className="text-[11px] font-medium text-[#545957] truncate max-w-[110px] shrink-0 bg-[#dff0f8]/80 px-2.5 py-1 rounded-full border border-[#2f3533]/25">
               {telegramUser.telegramUsername || telegramUser.telegramName}
             </span>
           )}

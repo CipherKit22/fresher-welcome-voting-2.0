@@ -584,12 +584,12 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
     const maxCount = Math.max(1, ...list.map((c) => tally[gender]?.[c.id] || 0));
 
     return (
-      <div className="bg-white/95 border border-sky-200/80 rounded-3xl p-5 space-y-4 shadow-xs">
-        <div className="flex items-center justify-between border-b border-sky-100 pb-3 gap-2">
-          <h3 className="font-bold text-slate-900 text-base">
+      <div className="bg-[#fffefe]/95 border-[1.5px] border-dashed border-[#343a38]/70 rounded-[22px] p-5 space-y-4 shadow-[0_6px_18px_rgba(45,40,42,0.04)]">
+        <div className="flex items-center justify-between border-b border-dashed border-[#343a38]/25 pb-3 gap-2">
+          <h3 className="font-bold text-[#1f2421] text-base">
             {gender === 'Male' ? 'King Standings' : 'Queen Standings'}
           </h3>
-          <span className="text-xs text-sky-700 tabular-nums">
+          <span className="text-xs text-[#4a5250] tabular-nums">
             {list.length} candidates · % of {totalStudents} students
           </span>
         </div>
@@ -609,23 +609,27 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
             return (
               <div key={c.id} className="space-y-1.5">
                 <div className="flex items-center justify-between text-sm gap-2">
-                  <div className="font-medium text-slate-900 truncate">
+                  <div className="font-medium text-[#1f2421] truncate">
                     {idx === 0 && count > 0 && (
-                      <span className="text-sky-700 font-semibold mr-1.5">Lead ·</span>
+                      <span className="text-[#9e4767] font-bold mr-1.5">Lead ·</span>
                     )}
                     #{c.candidateNumber} {c.name}{' '}
-                    <span className="text-slate-400 text-xs">({c.major})</span>
+                    <span className="text-[#6d7371] text-xs">({c.major})</span>
                   </div>
-                  <div className="font-mono text-xs text-slate-700 tabular-nums shrink-0">
+                  <div className="font-mono text-xs text-[#2f3533] tabular-nums shrink-0">
                     {count} / {totalStudents} ({pct}%)
                   </div>
                 </div>
-                <div className="w-full h-2.5 bg-sky-100/90 rounded-full overflow-hidden">
+                <div className="w-full h-2.5 bg-[#fdf3f7] border border-[#343a38]/20 rounded-full overflow-hidden">
                   <div
                     className={`h-full rounded-full transition-all duration-700 ease-out ${
                       idx === 0 && count > 0
-                        ? 'bg-gradient-to-r from-sky-500 to-blue-600'
-                        : 'bg-sky-400'
+                        ? gender === 'Male'
+                          ? 'bg-[#9fd0e8]'
+                          : 'bg-[#f4b6cc]'
+                        : gender === 'Male'
+                        ? 'bg-[#c5e3f2]'
+                        : 'bg-[#f8d4e1]'
                     }`}
                     style={{ width: `${width}%` }}
                   />
@@ -641,7 +645,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
   return (
     <div className="min-h-screen flex flex-col">
       {/* Top Bar */}
-      <header className="bg-white/95 backdrop-blur-md border-b border-sky-200/80 sticky top-0 z-30">
+      <header className="bg-[#fffefe]/92 backdrop-blur-md border-b-[1.5px] border-dashed border-[#343a38]/45 sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <img
@@ -652,10 +656,10 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
               className="w-9 h-10 object-contain shrink-0"
             />
             <div className="min-w-0">
-              <h1 className="text-base font-bold text-slate-900 truncate">
+              <h1 className="text-base font-bold text-[#1f2421] truncate">
                 Committee Admin Console
               </h1>
-              <p className="text-xs text-sky-700 truncate">
+              <p className="text-xs text-[#4f5654] truncate">
                 {adminUsername} · {isLocked ? 'Voting Locked' : 'Voting Active'}
               </p>
             </div>
@@ -666,7 +670,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
               type="button"
               onClick={loadOverview}
               disabled={refreshing}
-              className="min-h-[40px] px-3 rounded-xl border border-sky-200 bg-white hover:bg-sky-50 text-sky-800 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-70"
+              className="min-h-[40px] px-3.5 rounded-full border border-[#2f3533]/40 bg-[#dff0f8] hover:bg-[#cde6f3] text-[#1f2421] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-70 transition-colors"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
               <span className="hidden sm:inline">{refreshing ? 'Refreshing' : 'Refresh'}</span>
@@ -674,7 +678,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <button
               type="button"
               onClick={onSwitchToVoting}
-              className="min-h-[40px] px-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[40px] px-3.5 rounded-full bg-[#fbdce6] hover:bg-[#f6cad8] border border-[#2f3533] text-[#1f2421] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
               <Eye className="w-3.5 h-3.5" />
               <span>Voting View</span>
@@ -683,17 +687,17 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
         </div>
 
         {/* Navigation Strip */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 overflow-x-auto border-t border-sky-100">
-          <nav className="flex items-center gap-1 py-1.5">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 overflow-x-auto border-t border-dashed border-[#343a38]/25">
+          <nav className="flex items-center gap-1.5 py-2">
             {navItems.map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => setActiveTab(item.id)}
-                className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                className={`min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer border ${
                   activeTab === item.id
-                    ? 'bg-sky-600 text-white'
-                    : 'text-slate-600 hover:bg-sky-50 hover:text-sky-900'
+                    ? 'bg-[#dae4b8] border-[#2f3533] text-[#1f2421]'
+                    : 'border-transparent text-[#4b514f] hover:bg-[#fdf3f7] hover:text-[#1f2421]'
                 }`}
               >
                 {item.icon}
@@ -707,10 +711,10 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {/* Toast */}
       {toast && (
         <div
-          className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-2xl border shadow-lg text-sm font-medium flex items-center gap-2 animate-fadeIn ${
+          className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-[18px] border-[1.5px] border-dashed shadow-lg text-sm font-medium flex items-center gap-2 animate-fadeIn ${
             toast.type === 'success'
-              ? 'bg-sky-50 border-sky-200 text-sky-900'
-              : 'bg-red-50 border-red-200 text-red-900'
+              ? 'bg-[#dae4b8] border-[#2f3533] text-[#1f2421]'
+              : 'bg-[#fbdce6] border-[#7a293f] text-[#591628]'
           }`}
         >
           <span>{toast.msg}</span>
@@ -792,29 +796,29 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
             {activeTab === 'results' && (
               <div className="space-y-6 animate-fadeIn">
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                  <div className="bg-white/95 border border-sky-200/80 rounded-3xl p-4">
-                    <p className="text-xs text-sky-700 font-medium">Total Votes Cast</p>
-                    <p className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">
+                  <div className="bg-[#dff0f8] border-[1.5px] border-dashed border-[#343a38]/75 rounded-[20px] p-4">
+                    <p className="text-xs text-[#3b4240] font-semibold">Total Votes Cast</p>
+                    <p className="text-2xl font-bold text-[#1f2421] mt-1 tabular-nums">
                       {totalVotes}
                     </p>
                   </div>
-                  <div className="bg-white/95 border border-sky-200/80 rounded-3xl p-4">
-                    <p className="text-xs text-sky-700 font-medium">Registered Students</p>
-                    <p className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">
+                  <div className="bg-[#fffefe] border-[1.5px] border-dashed border-[#343a38]/75 rounded-[20px] p-4">
+                    <p className="text-xs text-[#3b4240] font-semibold">Registered Students</p>
+                    <p className="text-2xl font-bold text-[#1f2421] mt-1 tabular-nums">
                       {students.length}
                     </p>
                   </div>
-                  <div className="bg-white/95 border border-sky-200/80 rounded-3xl p-4">
-                    <p className="text-xs text-sky-700 font-medium">Turnout Rate</p>
-                    <p className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">
+                  <div className="bg-[#fbdce6] border-[1.5px] border-dashed border-[#343a38]/75 rounded-[20px] p-4">
+                    <p className="text-xs text-[#3b4240] font-semibold">Turnout Rate</p>
+                    <p className="text-2xl font-bold text-[#1f2421] mt-1 tabular-nums">
                       {students.length > 0
                         ? `${((totalVotes / students.length) * 100).toFixed(1)}%`
                         : '0.0%'}
                     </p>
                   </div>
-                  <div className="bg-white/95 border border-sky-200/80 rounded-3xl p-4">
-                    <p className="text-xs text-sky-700 font-medium">Bot Subscribers</p>
-                    <p className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">
+                  <div className="bg-[#dae4b8] border-[1.5px] border-dashed border-[#343a38]/75 rounded-[20px] p-4">
+                    <p className="text-xs text-[#3b4240] font-semibold">Bot Subscribers</p>
+                    <p className="text-2xl font-bold text-[#1f2421] mt-1 tabular-nums">
                       {telegramUsers.length}
                     </p>
                   </div>

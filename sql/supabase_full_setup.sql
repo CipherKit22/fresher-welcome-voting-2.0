@@ -162,9 +162,15 @@ VALUES
   ),
   (
     'bot_config',
-    '{"welcomeMessage":"မင်္ဂလာပါ! TU Hmawbi Fresher Welcome King & Queen Voting Bot မှ ကြိုဆိုပါတယ်။ အောက်ပါခလုတ်ကိုနှိပ်ပြီး နှစ်သက်ရာ King & Queen များကို ရွေးချယ်မဲပေးနိုင်ပါပြီ။","openAppButtonText":"Open Voting Web App","voteConfirmationMessage":"Vote ပေးခြင်း အောင်မြင်ပါသည်။\n\nအမည်: {name}\nအတန်း: {year} ({major})\nခုံနံပါတ်: {roll}\n\nKing: {king}\nQueen: {queen}\n\nပါဝင်မဲပေးမှုအတွက် ကျေးဇူးတင်ပါသည်။","alreadyVotedMessage":"ဤ Telegram Account ဖြင့် Vote ပေးပြီးသားဖြစ်ပါသည်။ တစ်ဦးလျှင် တစ်ကြိမ်သာ Vote ပေးခွင့်ရှိပါသည်။","rulesNotice":"Online voting 50% နှင့် ပါမောက္ခချုပ်ဆရာမကြီး၊ ဒုတိယပါမောက္ခချုပ်ဆရာမကြီးနှင့်တကွ ဌာနမှူးများပါဝင်သော ဒိုင်အဖွဲ့၏ အမှတ်ပေးရွေးချယ်မှု 50% ဖြင့် ရွေးချယ်သွားပါမည်။ Voting result များကို ကော်မတီအဖွဲ့ဝင် ၇ ဦးက မျှတစွာ ဆောင်ရွက်သွားပါမည်။"}'
+    '{"welcomeMessage":"မင်္ဂလာပါ! TU Hmawbi Fresher Welcome King & Queen Voting Bot မှ ကြိုဆိုပါတယ်။ အောက်ပါခလုတ်ကိုနှိပ်ပြီး နှစ်သက်ရာ King & Queen များကို ရွေးချယ်မဲပေးနိုင်ပါပြီ။","openAppButtonText":"Open Voting Web App","voteConfirmationMessage":"Vote ပေးခြင်း အောင်မြင်ပါသည်။\n\nအမည်: {name}\nအတန်း: {year} ({major})\nခုံနံပါတ်: {roll}\n\nKing: {king}\nQueen: {queen}\n\nပါဝင်မဲပေးမှုအတွက် ကျေးဇူးတင်ပါသည်။","alreadyVotedMessage":"ဤ Telegram Account ဖြင့် Vote ပေးပြီးသားဖြစ်ပါသည်။ တစ်ဦးလျှင် တစ်ကြိမ်သာ Vote ပေးခွင့်ရှိပါသည်။","rulesNotice":"Online voting 50% နှင့် ပါမောက္ခချုပ်ဆရာမကြီး၊ ဒုတိယပါမောက္ခချုပ်ဆရာမကြီးနှင့်တကွ ဌာနမှူးများပါဝင်သော ဒိုင်အဖွဲ့၏ အမှတ်ပေးရွေးချယ်မှု 50% ဖြင့် ရွေးချယ်သွားပါမည်။ Voting result များကို ကော်မတီဝင် ၇ ဦး နှင့် Voting Head ၁ ဦးက မျှတစွာ ဆောင်ရွက်သွားပါမည်။"}'
   )
 ON CONFLICT (key) DO NOTHING;
+
+UPDATE public.app_config
+SET value = replace(value, 'ကော်မတီအဖွဲ့ဝင် ၇ ဦးက', 'ကော်မတီဝင် ၇ ဦး နှင့် Voting Head ၁ ဦးက')
+WHERE key = 'bot_config'
+  AND value LIKE '%ကော်မတီအဖွဲ့ဝင် ၇ ဦးက%'
+  AND value NOT LIKE '%Voting Head%';
 
 -- Reset stale legacy UUID winner_config or far-future lock if left over from older versions
 UPDATE public.app_config

@@ -132,7 +132,7 @@ const DEFAULT_BOT_CONFIG: BotConfigRecord = {
   alreadyVotedMessage:
     'ဤ Telegram Account ဖြင့် Vote ပေးပြီးသားဖြစ်ပါသည်။ တစ်ဦးလျှင် တစ်ကြိမ်သာ Vote ပေးခွင့်ရှိပါသည်။',
   rulesNotice:
-    'Online voting 50% နှင့် ပါမောက္ခချုပ်ဆရာမကြီး၊ ဒုတိယပါမောက္ခချုပ်ဆရာမကြီးနှင့်တကွ ဌာနမှူးများပါဝင်သော ဒိုင်အဖွဲ့၏ အမှတ်ပေးရွေးချယ်မှု 50% ဖြင့် ရွေးချယ်သွားပါမည်။ Voting result များကို ကော်မတီအဖွဲ့ဝင် ၇ ဦးက မျှတစွာ ဆောင်ရွက်သွားပါမည်။',
+    'Online voting 50% နှင့် ပါမောက္ခချုပ်ဆရာမကြီး၊ ဒုတိယပါမောက္ခချုပ်ဆရာမကြီးနှင့်တကွ ဌာနမှူးများပါဝင်သော ဒိုင်အဖွဲ့၏ အမှတ်ပေးရွေးချယ်မှု 50% ဖြင့် ရွေးချယ်သွားပါမည်။ Voting result များကို ကော်မတီဝင် ၇ ဦး နှင့် Voting Head ၁ ဦးက မျှတစွာ ဆောင်ရွက်သွားပါမည်။',
 };
 
 const SESSION_SECRET =
@@ -322,12 +322,38 @@ function writeLocalStore(data: LocalStoreData): void {
 // ---------- Data Access Abstraction (Supabase or Local JSON Store) ----------
 
 async function getAppConfigValue<T>(key: string, fallback: T): Promise<T> {
+  const normalizeConfig = (val: T): T => {
+    if (
+      key === 'bot_config' &&
+      val &&
+      typeof val === 'object' &&
+      !Array.isArray(val) &&
+      typeof (val as Record<string, unknown>).rulesNotice === 'string'
+    ) {
+      const bc = val as Record<string, unknown>;
+      const notice = String(bc.rulesNotice);
+      if (
+        notice.includes('ကော်မတီအဖွဲ့ဝင် ၇ ဦးက') &&
+        !notice.includes('Voting Head')
+      ) {
+        return {
+          ...bc,
+          rulesNotice: notice.replace(
+            'ကော်မတီအဖွဲ့ဝင် ၇ ဦးက',
+            'ကော်မတီဝင် ၇ ဦး နှင့် Voting Head ၁ ဦးက'
+          ),
+        } as unknown as T;
+      }
+    }
+    return val;
+  };
+
   if (!supabase) {
     const store = readLocalStore();
     if (key === 'major_passcodes') return store.majorPasscodes as unknown as T;
     if (key === 'event_start_time') return store.eventStartTime as unknown as T;
     if (key === 'winner_config') return store.winnerConfig as unknown as T;
-    if (key === 'bot_config') return store.botConfig as unknown as T;
+    if (key === 'bot_config') return normalizeConfig(store.botConfig as unknown as T);
     return fallback;
   }
 
@@ -343,7 +369,7 @@ async function getAppConfigValue<T>(key: string, fallback: T): Promise<T> {
     const parsed = typeof data.value === 'string' ? JSON.parse(data.value) : data.value;
     if (parsed == null) return fallback;
     if (typeof fallback === 'object' && !Array.isArray(fallback)) {
-      return { ...(fallback as object), ...(parsed as object) } as T;
+      return normalizeConfig({ ...(fallback as object), ...(parsed as object) } as T);
     }
     return parsed as T;
   } catch {
@@ -737,7 +763,8 @@ async function upsertTelegramBotUser(user: {
   telegramName: string;
   hasVoted?: boolean;
 }): Promise<void> {
-  if (!user.telegramUserId) return;
+  // Never count web preview/browser users (non-numeric IDs like web-123456) as bot users
+  if (!user.telegramUserId || !/^\d+$/.test(user.telegramUserId)) return;
   const now = new Date().toISOString();
 
   if (!supabase) {
@@ -813,7 +840,7 @@ async function listTelegramBotUsers(): Promise<TelegramBotUserRecord[]> {
   const userMap = new Map<string, TelegramBotUserRecord>();
 
   const mergeUser = (entry: TelegramBotUserRecord) => {
-    if (!entry.telegramUserId) return;
+    if (!entry.telegramUserId || !/^\d+$/.test(entry.telegramUserId)) return;
     const existing = userMap.get(entry.telegramUserId);
     if (!existing) {
       userMap.set(entry.telegramUserId, { ...entry });
@@ -1543,12 +1570,14 @@ export function createApiApp() {
       }
 
       const voted = await hasTelegramUserVoted(identity.telegramUserId);
-      await upsertTelegramBotUser({
-        telegramUserId: identity.telegramUserId,
-        telegramUsername: identity.telegramUsername,
-        telegramName: identity.telegramName,
-        hasVoted: voted,
-      });
+      if (identity.fromInitData && /^\d+$/.test(identity.telegramUserId)) {
+        await upsertTelegramBotUser({
+          telegramUserId: identity.telegramUserId,
+          telegramUsername: identity.telegramUsername,
+          telegramName: identity.telegramName,
+          hasVoted: voted,
+        });
+      }
 
       const isGod =
         identity.fromInitData && identity.telegramUserId === GOD_TELEGRAM_ID;
