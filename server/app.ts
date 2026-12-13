@@ -1086,21 +1086,31 @@ async function callTelegramApi(method: string, payload: Record<string, unknown>)
   const pollTimeout =
     method === 'getUpdates' && typeof payload?.timeout === 'number' && payload.timeout > 0
       ? (payload.timeout + 10) * 1000
-      : 2500;
-  try {
-    const resp = await fetch(`${apiBase}/bot${token}/${method}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(pollTimeout),
-    });
-    return await resp.json();
-  } catch (err: any) {
-    return {
-      ok: false,
-      description: err?.message || 'Unable to reach Telegram Bot API',
-    };
+      : 8000;
+  const maxAttempts = method === 'getUpdates' ? 1 : 2;
+  let lastErrorMsg = 'Unable to reach Telegram Bot API';
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const resp = await fetch(`${apiBase}/bot${token}/${method}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(pollTimeout),
+      });
+      return await resp.json();
+    } catch (err: any) {
+      lastErrorMsg = err?.message || 'Unable to reach Telegram Bot API';
+      if (attempt < maxAttempts) {
+        await new Promise((r) => setTimeout(r, 250));
+      }
+    }
   }
+
+  return {
+    ok: false,
+    description: lastErrorMsg,
+  };
 }
 
 function getTelegramWebhookSecretToken(): string | undefined {
@@ -1873,10 +1883,13 @@ export function createApiApp() {
         });
       }
 
+      let botDmSent = false;
       if (process.env.TELEGRAM_BOT_TOKEN && /^\d+$/.test(identity.telegramUserId)) {
-        const receiptText = (
-          botConfig.voteConfirmationMessage || DEFAULT_BOT_CONFIG.voteConfirmationMessage
-        )
+        const template =
+          botConfig.voteConfirmationMessage && botConfig.voteConfirmationMessage.trim()
+            ? botConfig.voteConfirmationMessage
+            : DEFAULT_BOT_CONFIG.voteConfirmationMessage;
+        const receiptText = template
           .replace(/\{name\}/g, student.name)
           .replace(/\{year\}/g, student.year)
           .replace(/\{major\}/g, student.major)
@@ -1884,14 +1897,27 @@ export function createApiApp() {
           .replace(/\{king\}/g, `#${king.candidateNumber} ${king.name}`)
           .replace(/\{queen\}/g, `#${queen.candidateNumber} ${queen.name}`);
 
-        callTelegramApi('sendMessage', {
-          chat_id: identity.telegramUserId,
-          text: receiptText,
-        }).catch(() => {});
+        try {
+          const dmRes = await callTelegramApi('sendMessage', {
+            chat_id: identity.telegramUserId,
+            text: receiptText,
+          });
+          botDmSent = Boolean(dmRes?.ok);
+          if (!botDmSent) {
+            console.warn(
+              `[Telegram DM] Failed to send vote receipt to ${identity.telegramUserId}: ${dmRes?.description || 'unknown error'}`
+            );
+          }
+        } catch (dmErr: any) {
+          console.warn(
+            `[Telegram DM] Exception sending vote receipt to ${identity.telegramUserId}: ${dmErr?.message || dmErr}`
+          );
+        }
       }
 
       res.json({
         success: true,
+        botDmSent,
         receipt: {
           studentName: student.name,
           year: student.year,

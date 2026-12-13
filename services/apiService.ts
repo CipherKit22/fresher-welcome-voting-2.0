@@ -34,7 +34,7 @@ async function requestJson<T>(
   let lastErr: any;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 10000);
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
     try {
       res = await fetch(url, { ...options, headers, signal: controller.signal });
       clearTimeout(timeoutId);
