@@ -122,7 +122,7 @@ const Ballot: React.FC<BallotProps> = ({
             }`}
           >
             <Crown className="w-4 h-4" />
-            <span>King (Boys)</span>
+            <span>King</span>
             {selectedMale && <Check className="w-3.5 h-3.5 stroke-[3]" />}
           </button>
           <button
@@ -135,7 +135,7 @@ const Ballot: React.FC<BallotProps> = ({
             }`}
           >
             <Crown className="w-4 h-4" />
-            <span>Queen (Girls)</span>
+            <span>Queen</span>
             {selectedFemale && <Check className="w-3.5 h-3.5 stroke-[3]" />}
           </button>
         </div>
@@ -179,8 +179,8 @@ const Ballot: React.FC<BallotProps> = ({
               <span className="text-[#455a64] block text-[10px] font-bold uppercase tracking-wider">
                 King
               </span>
-              <span className="font-bold text-[#1f2421] truncate block max-w-[96px] sm:max-w-[160px]">
-                {selectedMale ? `#${selectedMale.candidateNumber} ${selectedMale.name}` : 'Select'}
+              <span className="font-extrabold text-sm sm:text-base text-[#1f2421] tabular-nums whitespace-nowrap block">
+                {selectedMale ? `No. ${selectedMale.candidateNumber}` : 'Select'}
               </span>
             </button>
 
@@ -196,10 +196,8 @@ const Ballot: React.FC<BallotProps> = ({
               <span className="text-[#6e4a57] block text-[10px] font-bold uppercase tracking-wider">
                 Queen
               </span>
-              <span className="font-bold text-[#1f2421] truncate block max-w-[96px] sm:max-w-[160px]">
-                {selectedFemale
-                  ? `#${selectedFemale.candidateNumber} ${selectedFemale.name}`
-                  : 'Select'}
+              <span className="font-extrabold text-sm sm:text-base text-[#1f2421] tabular-nums whitespace-nowrap block">
+                {selectedFemale ? `No. ${selectedFemale.candidateNumber}` : 'Select'}
               </span>
             </button>
           </div>

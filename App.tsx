@@ -209,7 +209,7 @@ const App: React.FC = () => {
     <div className="min-h-screen flex flex-col">
       {/* Compact Pastel Top Bar */}
       <header className="bg-[#fffefe]/92 backdrop-blur-md border-b-[1.5px] border-dashed border-[#343a38]/40 sticky top-0 z-30">
-        <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-4">
+        <div className="max-w-6xl mx-auto px-3 sm:px-4 h-14 flex items-center justify-between gap-2.5">
           <button
             type="button"
             onClick={() => {
@@ -222,7 +222,7 @@ const App: React.FC = () => {
             <span>{view === 'verify' ? 'Candidates' : 'Home'}</span>
           </button>
 
-          <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-center justify-end sm:justify-center gap-2 min-w-0 flex-1">
             <img
               src={APP_LOGO_PATH}
               alt="TU Hmawbi Logo"
@@ -230,12 +230,12 @@ const App: React.FC = () => {
               onError={(e) => e.currentTarget.classList.add('hidden')}
               className="w-7 h-8 object-contain shrink-0"
             />
-            <span className="font-bold text-sm text-[#1f2421] truncate">
+            <span className="font-bold text-[13px] sm:text-sm text-[#1f2421] truncate">
               TU Hmawbi · King & Queen
             </span>
           </div>
 
-          {isAdmin ? (
+          {isAdmin && (
             <button
               type="button"
               onClick={() => setView('admin-dashboard')}
@@ -244,10 +244,6 @@ const App: React.FC = () => {
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>Admin</span>
             </button>
-          ) : (
-            <span className="text-[11px] font-medium text-[#545957] truncate max-w-[110px] shrink-0 bg-[#dff0f8]/80 px-2.5 py-1 rounded-full border border-[#2f3533]/25">
-              {telegramUser.telegramUsername || telegramUser.telegramName}
-            </span>
           )}
         </div>
       </header>

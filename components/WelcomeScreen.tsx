@@ -132,8 +132,8 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           </button>
         </div>
 
-        {/* Sage Green Dashed Card: Admin Access or Quick Start */}
-        {isAdmin && onOpenAdmin ? (
+        {/* Sage Green Dashed Card: Admin Access Only */}
+        {isAdmin && onOpenAdmin && (
           <button
             type="button"
             onClick={onOpenAdmin}
@@ -144,21 +144,6 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               <p className="font-bold text-sm text-[#1f2421]">Open Admin Console</p>
               <p className="text-xs text-[#3b4240]">
                 Live vote standings, student list & settings
-              </p>
-            </div>
-            <ChevronRight className="w-4 h-4 text-[#2f3533] shrink-0" />
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={onStartVoting}
-            style={{ '--stagger': 3 } as React.CSSProperties}
-            className="animate-staggerRise w-full text-left bg-[#dae4b8] hover:bg-[#d1ddaa] border-[1.5px] border-dashed border-[#343a38]/75 rounded-[20px] px-4 py-3.5 flex items-center justify-between gap-3 transition-all hover:-translate-y-0.5 cursor-pointer"
-          >
-            <div>
-              <p className="font-bold text-sm text-[#1f2421]">Enter Voting Booth</p>
-              <p className="text-xs text-[#3b4240]">
-                View all 7 King & 7 Queen contestants
               </p>
             </div>
             <ChevronRight className="w-4 h-4 text-[#2f3533] shrink-0" />

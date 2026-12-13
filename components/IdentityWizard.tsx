@@ -117,17 +117,16 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
     <div className="w-full max-w-xl mx-auto px-4 py-6 animate-fadeIn">
       {/* Selected Candidates Summary Bar (Baby Blue Dashed Card) */}
       <div className="bg-[#dff0f8] border-[1.5px] border-dashed border-[#343a38]/75 rounded-[20px] p-4 mb-5 flex items-center justify-between gap-3 shadow-2xs">
-        <div className="min-w-0 flex items-center gap-2.5 text-xs sm:text-sm">
+        <div className="min-w-0 flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-full bg-[#fffefe] border border-[#2f3533]/40 flex items-center justify-center text-[#1f2421] shrink-0">
             <Crown className="w-4 h-4" />
           </div>
-          <div className="min-w-0 truncate">
-            <span className="font-bold text-[#1f2421]">
-              King #{selectedKing?.candidateNumber} {selectedKing?.name}
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#fffefe] border border-[#2f3533]/55 text-xs sm:text-sm font-extrabold text-[#1f2421] tabular-nums whitespace-nowrap">
+              King No. {selectedKing?.candidateNumber ?? '—'}
             </span>
-            <span className="mx-1.5 text-[#545957]">·</span>
-            <span className="font-bold text-[#1f2421]">
-              Queen #{selectedQueen?.candidateNumber} {selectedQueen?.name}
+            <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#fbdce6] border border-[#2f3533]/55 text-xs sm:text-sm font-extrabold text-[#1f2421] tabular-nums whitespace-nowrap">
+              Queen No. {selectedQueen?.candidateNumber ?? '—'}
             </span>
           </div>
         </div>
