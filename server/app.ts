@@ -1133,11 +1133,30 @@ function isValidWebhookSecretHeader(headerVal: unknown): boolean {
 }
 
 function getWebAppBaseUrl(req: Request): string {
-  const host = req.headers['x-forwarded-host'] || req.headers.host;
-  const proto = req.headers['x-forwarded-proto'] || 'https';
-  const raw =
-    process.env.TELEGRAM_WEBAPP_URL || (host ? `${proto}://${host}` : '');
-  return String(raw || '').replace(/\/$/, '');
+  const rawEnv = (process.env.TELEGRAM_WEBAPP_URL || '').trim();
+  if (rawEnv) return rawEnv.replace(/\/$/, '');
+  const rawHost = req.headers['x-forwarded-host'] || req.headers.host || '';
+  const host = String(rawHost).split(',')[0].trim();
+  if (!host) return '';
+  const rawProto = req.headers['x-forwarded-proto'] || '';
+  const firstProto = String(rawProto).split(',')[0].trim().toLowerCase();
+  const isLocal = host.includes('localhost') || host.startsWith('127.0.0.1');
+  const proto = isLocal ? firstProto || 'http' : 'https';
+  return `${proto}://${host}`.replace(/\/$/, '');
+}
+
+function buildWebAppOnlyMarkup(webAppUrl: string, buttonLabel?: string) {
+  if (!webAppUrl.startsWith('https://')) return undefined;
+  return {
+    inline_keyboard: [
+      [
+        {
+          text: buttonLabel || 'Open Voting Web App',
+          web_app: { url: webAppUrl },
+        },
+      ],
+    ],
+  };
 }
 
 function buildBotKeyboard(
@@ -1352,7 +1371,7 @@ async function buildInteractiveBotReply(
     : 'You have not voted yet.';
 
   const menuText = [
-    `Hello, ${ctx.tgName}!`,
+    `သားသားချစ်တဲ့ ${ctx.tgName} ခင်ဗျာ`,
     '',
     welcomeBase,
     '',
@@ -1838,10 +1857,15 @@ export function createApiApp() {
           .replace(/\{king\}/g, `#${king.candidateNumber} ${king.name}`)
           .replace(/\{queen\}/g, `#${queen.candidateNumber} ${queen.name}`);
 
+        const dmWebAppMarkup = buildWebAppOnlyMarkup(
+          getWebAppBaseUrl(req),
+          botConfig.openAppButtonText
+        );
         try {
           const dmRes = await callTelegramApi('sendMessage', {
             chat_id: identity.telegramUserId,
             text: receiptText,
+            ...(dmWebAppMarkup ? { reply_markup: dmWebAppMarkup } : {}),
           });
           botDmSent = Boolean(dmRes?.ok);
           if (!botDmSent) {
@@ -1854,6 +1878,7 @@ export function createApiApp() {
             await callTelegramApi('sendMessage', {
               chat_id: identity.telegramUserId,
               text: supportNotice,
+              ...(dmWebAppMarkup ? { reply_markup: dmWebAppMarkup } : {}),
             }).catch((supportErr: any) => {
               console.warn(
                 `[Telegram DM] Failed to send support notice to ${identity.telegramUserId}: ${supportErr?.message || supportErr}`
@@ -2330,7 +2355,7 @@ export function createApiApp() {
         }
 
         const notifyResult = await broadcastToAllTelegramUsers(req, broadcastMsg, {
-          includeWebAppButton: !isLocked,
+          includeWebAppButton: true,
         });
 
         res.json({
