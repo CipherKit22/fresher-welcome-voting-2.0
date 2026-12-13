@@ -242,14 +242,23 @@ export const adminUpdateMajorPasscode = (
   );
 
 export const adminUpdateEventTime = (token: string, eventStartTime: string) =>
-  requestJson<{ eventStartTime: string }>(
+  requestJson<{
+    eventStartTime: string;
+    isLocked?: boolean;
+    notifiedUsersCount?: number;
+    failedUsersCount?: number;
+  }>(
     '/api/admin/event-time',
     { method: 'PUT', body: JSON.stringify({ eventStartTime }) },
     token
   );
 
 export const adminUpdateWinnerConfig = (token: string, config: WinnerConfig) =>
-  requestJson<{ winnerConfig: WinnerConfig }>(
+  requestJson<{
+    winnerConfig: WinnerConfig;
+    notifiedUsersCount?: number;
+    failedUsersCount?: number;
+  }>(
     '/api/admin/winner-config',
     { method: 'PUT', body: JSON.stringify(config) },
     token

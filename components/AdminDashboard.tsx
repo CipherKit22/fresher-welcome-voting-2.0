@@ -356,13 +356,21 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
       return;
     }
     try {
-      await adminUpdateWinnerConfig(adminToken, {
+      const res = await adminUpdateWinnerConfig(adminToken, {
         isAnnounced: announce,
         kingId: selectedKingId || null,
         queenId: selectedQueenId || null,
       });
       await loadOverview();
-      showToast(announce ? 'Winners published' : 'Winner reveal hidden');
+      if (announce) {
+        const sentNote =
+          typeof res.notifiedUsersCount === 'number' && res.notifiedUsersCount > 0
+            ? ` (notified ${res.notifiedUsersCount} bot users)`
+            : '';
+        showToast(`Winners published${sentNote}`);
+      } else {
+        showToast('Winner reveal hidden');
+      }
     } catch (err: any) {
       showToast(err?.message || 'Failed to update winners', 'error');
     }
@@ -370,9 +378,13 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   const handleUpdateTiming = async (isoTime: string) => {
     try {
-      await adminUpdateEventTime(adminToken, isoTime);
+      const res = await adminUpdateEventTime(adminToken, isoTime);
       await loadOverview();
-      showToast('Voting schedule updated');
+      const sentNote =
+        typeof res.notifiedUsersCount === 'number' && res.notifiedUsersCount > 0
+          ? ` (notified ${res.notifiedUsersCount} bot users)`
+          : '';
+      showToast(`Voting schedule updated${sentNote}`);
     } catch (err: any) {
       showToast(err?.message || 'Failed to update time', 'error');
     }

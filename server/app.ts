@@ -1396,6 +1396,8 @@ async function buildInteractiveBotReply(
       '2. Choose 1 King & 1 Queen candidate.',
       '3. Enter Year, Major, Roll Number & your Major Passcode.',
       '4. Confirm your name and submit your vote.',
+      '',
+      'သိလိုသည်များ မေးမြန်းလိုပါကဖြစ်စေ၊ အငြင်းပွားဖွယ်ရာ တစ်စုံတစ်ရာ ရှိပါကဖြစ်စေ Voting Head Account @MaMa_Ma_Kyite_Tae_Kyat_C_Buu_Kin သို့ စာပို့ ဆက်သွယ်နိုင်ပါသည်။',
     ];
 
     return {
@@ -1907,6 +1909,17 @@ export function createApiApp() {
             console.warn(
               `[Telegram DM] Failed to send vote receipt to ${identity.telegramUserId}: ${dmRes?.description || 'unknown error'}`
             );
+          } else {
+            const supportNotice =
+              'သိလိုတာမေးချင်တာဖြစ်စေ၊ အငြင်းပွားဖွယ်ရာ တစ်စုံတစ်ရာဖြစ်လာရင်ဖြစ်စေ Voting Head Account @MaMa_Ma_Kyite_Tae_Kyat_C_Buu_Kin ကို စာပို့ ဆက်သွယ်နိုင်ပါသည်။';
+            await callTelegramApi('sendMessage', {
+              chat_id: identity.telegramUserId,
+              text: supportNotice,
+            }).catch((supportErr: any) => {
+              console.warn(
+                `[Telegram DM] Failed to send support notice to ${identity.telegramUserId}: ${supportErr?.message || supportErr}`
+              );
+            });
           }
         } catch (dmErr: any) {
           console.warn(
@@ -2288,18 +2301,109 @@ export function createApiApp() {
     }
   );
 
+  async function broadcastToAllTelegramUsers(
+    req: Request,
+    messageText: string,
+    options: { includeWebAppButton?: boolean; buttonLabel?: string } = {}
+  ): Promise<{ sentCount: number; failedCount: number; totalTargets: number }> {
+    if (!process.env.TELEGRAM_BOT_TOKEN || !messageText.trim()) {
+      return { sentCount: 0, failedCount: 0, totalTargets: 0 };
+    }
+    const [botConfig, users] = await Promise.all([
+      getAppConfigValue<BotConfigRecord>('bot_config', DEFAULT_BOT_CONFIG),
+      listTelegramBotUsers(),
+    ]);
+    const chatIds = Array.from(
+      new Set(
+        users
+          .map((u) => u.telegramUserId)
+          .filter((id) => /^\d+$/.test(id))
+      )
+    );
+    if (chatIds.length === 0) {
+      return { sentCount: 0, failedCount: 0, totalTargets: 0 };
+    }
+
+    const webAppUrl = getWebAppBaseUrl(req);
+    const replyMarkup =
+      options.includeWebAppButton && webAppUrl.startsWith('https://')
+        ? {
+            inline_keyboard: [
+              [
+                {
+                  text:
+                    options.buttonLabel ||
+                    botConfig.openAppButtonText ||
+                    'Open Voting Web App',
+                  web_app: { url: webAppUrl },
+                },
+              ],
+            ],
+          }
+        : undefined;
+
+    let sentCount = 0;
+    let failedCount = 0;
+    const batchSize = 20;
+    for (let i = 0; i < chatIds.length; i += batchSize) {
+      const batch = chatIds.slice(i, i + batchSize);
+      const results = await Promise.all(
+        batch.map((chatId) =>
+          callTelegramApi('sendMessage', {
+            chat_id: chatId,
+            text: messageText,
+            ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
+          }).catch(() => ({ ok: false }))
+        )
+      );
+      for (const r of results) {
+        if (r?.ok) sentCount++;
+        else failedCount++;
+      }
+    }
+    return { sentCount, failedCount, totalTargets: chatIds.length };
+  }
+
   app.put(
     '/api/admin/event-time',
     requireAdminAuth,
     async (req: AuthenticatedRequest, res: Response) => {
       try {
         const isoDate = String(req.body?.eventStartTime || '');
-        if (!isoDate || Number.isNaN(new Date(isoDate).getTime())) {
+        const parsedMs = new Date(isoDate).getTime();
+        if (!isoDate || Number.isNaN(parsedMs)) {
           res.status(400).json({ error: 'Valid ISO timestamp required.' });
           return;
         }
         await setAppConfigValue('event_start_time', isoDate);
-        res.json({ eventStartTime: isoDate });
+
+        const nowMs = Date.now();
+        const isLocked = parsedMs > nowMs;
+        let broadcastMsg = '';
+        if (!isLocked) {
+          broadcastMsg =
+            'Voting ကို ဖွင့်လှစ် (Unlock) လိုက်ပါပြီ။\n\nအောက်ပါခလုတ်ကို နှိပ်၍ နှစ်သက်ရာ King & Queen များကို ယခုပင် မဲပေးနိုင်ပါပြီ။';
+        } else if (parsedMs - nowMs > 180 * 24 * 60 * 60 * 1000) {
+          broadcastMsg =
+            'Voting ကို ယာယီပိတ် (Lock) ထားလိုက်ပါပြီ။ မဲပေးချိန် ပြန်လည်ဖွင့်လှစ်သည့်အခါ ထပ်မံအကြောင်းကြားပေးပါမည်။';
+        } else {
+          const scheduleStr = new Date(parsedMs).toLocaleString('en-US', {
+            dateStyle: 'medium',
+            timeStyle: 'short',
+          });
+          broadcastMsg = `Voting စတင်ဖွင့်လှစ်မည့်အချိန်ကို သတ်မှတ် (Lock) ထားပါသည်။\nဖွင့်လှစ်မည့်အချိန်: ${scheduleStr}`;
+        }
+
+        const notifyResult = await broadcastToAllTelegramUsers(req, broadcastMsg, {
+          includeWebAppButton: !isLocked,
+        });
+
+        res.json({
+          eventStartTime: isoDate,
+          isLocked,
+          notifiedUsersCount: notifyResult.sentCount,
+          failedUsersCount: notifyResult.failedCount,
+        });
       } catch (err: any) {
         res.status(500).json({ error: err?.message || 'Failed to update event time' });
       }
@@ -2317,7 +2421,39 @@ export function createApiApp() {
           queenId: req.body?.queenId ? String(req.body.queenId) : null,
         };
         await setAppConfigValue('winner_config', config);
-        res.json({ winnerConfig: config });
+
+        let notifyResult = { sentCount: 0, failedCount: 0, totalTargets: 0 };
+        if (config.isAnnounced) {
+          const candidates = await listCandidates();
+          const king = candidates.find((c) => c.id === config.kingId);
+          const queen = candidates.find((c) => c.id === config.queenId);
+          const kingLine = king
+            ? `King: #${king.candidateNumber} ${king.name} (${king.major})`
+            : '';
+          const queenLine = queen
+            ? `Queen: #${queen.candidateNumber} ${queen.name} (${queen.major})`
+            : '';
+
+          const revealMessage = [
+            'TU Hmawbi Fresher Welcome · King & Queen Winner Reveal',
+            '',
+            'တရားဝင် ရွေးချယ်ခံရသော King နှင့် Queen များကို ကြေညာလိုက်ပါပြီ။',
+            ...(kingLine || queenLine ? ['', kingLine, queenLine].filter(Boolean) : []),
+            '',
+            'အောက်ပါခလုတ်ကို နှိပ်၍ Winner Reveal စာမျက်နှာတွင် ကြည့်ရှုနိုင်ပါသည်။',
+          ].join('\n');
+
+          notifyResult = await broadcastToAllTelegramUsers(req, revealMessage, {
+            includeWebAppButton: true,
+            buttonLabel: 'View Winner Reveal',
+          });
+        }
+
+        res.json({
+          winnerConfig: config,
+          notifiedUsersCount: notifyResult.sentCount,
+          failedUsersCount: notifyResult.failedCount,
+        });
       } catch (err: any) {
         res.status(500).json({ error: err?.message || 'Failed to update winner config' });
       }
