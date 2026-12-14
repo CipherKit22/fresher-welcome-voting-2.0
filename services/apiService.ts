@@ -174,6 +174,7 @@ export const fetchServerHealth = () =>
 export interface AdminOverviewResponse {
   candidates: Candidate[];
   students: StudentInfo[];
+  totalStudentsCount?: number;
   votes: VoteRecord[];
   tally: { Male: Record<string, number>; Female: Record<string, number> };
   totalVotes: number;

@@ -80,6 +80,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
   onSessionExpired,
 }) => {
   const isGod = adminRole === AdminRole.God;
+  const isCommittee = adminRole === AdminRole.Committee;
   const [activeTab, setActiveTab] = useState<AdminTab>('results');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -90,6 +91,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
   // Core data
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [students, setStudents] = useState<StudentInfo[]>([]);
+  const [totalStudentsCount, setTotalStudentsCount] = useState(0);
   const [votes, setVotes] = useState<VoteRecord[]>([]);
   const [tally, setTally] = useState<{
     Male: Record<string, number>;
@@ -182,6 +184,11 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
       setSupabaseKeyRole(data.supabaseKeyRole || '');
       setCandidates(data.candidates);
       setStudents(data.students);
+      setTotalStudentsCount(
+        typeof data.totalStudentsCount === 'number'
+          ? data.totalStudentsCount
+          : data.students.length
+      );
       setVotes(data.votes);
       setTally(data.tally);
       setTotalVotes(data.totalVotes);
@@ -575,24 +582,26 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
     URL.revokeObjectURL(url);
   };
 
-  const navItems: { id: AdminTab; label: string; icon: React.ReactNode }[] = [
-    { id: 'results', label: 'Results', icon: <BarChart3 className="w-4 h-4" /> },
-    { id: 'candidates', label: 'King & Queen', icon: <Crown className="w-4 h-4" /> },
-    { id: 'students', label: 'Students', icon: <Users className="w-4 h-4" /> },
-    { id: 'passcodes', label: 'Passcodes', icon: <KeyRound className="w-4 h-4" /> },
-    { id: 'bot', label: 'Bot Messages', icon: <Bot className="w-4 h-4" /> },
-    { id: 'announcement', label: 'Winners', icon: <Crown className="w-4 h-4" /> },
-    { id: 'settings', label: 'Settings', icon: <Settings className="w-4 h-4" /> },
-    ...(isGod
-      ? [{ id: 'god' as AdminTab, label: 'God Access', icon: <Zap className="w-4 h-4" /> }]
-      : []),
-  ];
+  const navItems: { id: AdminTab; label: string; icon: React.ReactNode }[] = isCommittee
+    ? [{ id: 'results', label: 'Voting Results', icon: <BarChart3 className="w-4 h-4" /> }]
+    : [
+        { id: 'results', label: 'Results', icon: <BarChart3 className="w-4 h-4" /> },
+        { id: 'candidates', label: 'King & Queen', icon: <Crown className="w-4 h-4" /> },
+        { id: 'students', label: 'Students', icon: <Users className="w-4 h-4" /> },
+        { id: 'passcodes', label: 'Passcodes', icon: <KeyRound className="w-4 h-4" /> },
+        { id: 'bot', label: 'Bot Messages', icon: <Bot className="w-4 h-4" /> },
+        { id: 'announcement', label: 'Winners', icon: <Crown className="w-4 h-4" /> },
+        { id: 'settings', label: 'Settings', icon: <Settings className="w-4 h-4" /> },
+        ...(isGod
+          ? [{ id: 'god' as AdminTab, label: 'God Access', icon: <Zap className="w-4 h-4" /> }]
+          : []),
+      ];
 
   const renderTallyPanel = (gender: 'Male' | 'Female') => {
     const list = candidates
       .filter((c) => c.gender === gender)
       .sort((a, b) => (tally[gender]?.[b.id] || 0) - (tally[gender]?.[a.id] || 0));
-    const totalStudents = students.length;
+    const totalStudents = totalStudentsCount || students.length;
     const maxCount = Math.max(1, ...list.map((c) => tally[gender]?.[c.id] || 0));
 
     return (
@@ -669,10 +678,15 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
             />
             <div className="min-w-0">
               <h1 className="text-base font-bold text-[#1f2421] truncate">
-                Committee Admin Console
+                {isCommittee ? 'Committee Voting Results' : 'Committee Admin Console'}
               </h1>
               <p className="text-xs text-[#4f5654] truncate">
-                {adminUsername} · {isLocked ? 'Voting Locked' : 'Voting Active'}
+                {adminUsername} ·{' '}
+                {isCommittee
+                  ? `Committee Member (View Only) · ${isLocked ? 'Voting Locked' : 'Voting Active'}`
+                  : isLocked
+                  ? 'Voting Locked'
+                  : 'Voting Active'}
               </p>
             </div>
           </div>
@@ -698,26 +712,28 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
         </div>
 
-        {/* Navigation Strip */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 overflow-x-auto border-t border-dashed border-[#343a38]/25">
-          <nav className="flex items-center gap-1.5 py-2">
-            {navItems.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setActiveTab(item.id)}
-                className={`min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer border ${
-                  activeTab === item.id
-                    ? 'bg-[#dae4b8] border-[#2f3533] text-[#1f2421]'
-                    : 'border-transparent text-[#4b514f] hover:bg-[#fdf3f7] hover:text-[#1f2421]'
-                }`}
-              >
-                {item.icon}
-                <span>{item.label}</span>
-              </button>
-            ))}
-          </nav>
-        </div>
+        {/* Navigation Strip (Hidden for read-only committee members) */}
+        {!isCommittee && (
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 overflow-x-auto border-t border-dashed border-[#343a38]/25">
+            <nav className="flex items-center gap-1.5 py-2">
+              {navItems.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveTab(item.id)}
+                  className={`min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer border ${
+                    activeTab === item.id
+                      ? 'bg-[#dae4b8] border-[#2f3533] text-[#1f2421]'
+                      : 'border-transparent text-[#4b514f] hover:bg-[#fdf3f7] hover:text-[#1f2421]'
+                  }`}
+                >
+                  {item.icon}
+                  <span>{item.label}</span>
+                </button>
+              ))}
+            </nav>
+          </div>
+        )}
       </header>
 
       {/* Toast */}
@@ -805,9 +821,13 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
         ) : (
           <>
             {/* RESULTS TAB */}
-            {activeTab === 'results' && (
+            {(activeTab === 'results' || isCommittee) && (
               <div className="space-y-6 animate-fadeIn">
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div
+                  className={`grid gap-4 ${
+                    isCommittee ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2 lg:grid-cols-4'
+                  }`}
+                >
                   <div className="bg-[#dff0f8] border-[1.5px] border-dashed border-[#343a38]/75 rounded-[20px] p-4">
                     <p className="text-xs text-[#3b4240] font-semibold">Total Votes Cast</p>
                     <p className="text-2xl font-bold text-[#1f2421] mt-1 tabular-nums">
@@ -817,23 +837,28 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <div className="bg-[#fffefe] border-[1.5px] border-dashed border-[#343a38]/75 rounded-[20px] p-4">
                     <p className="text-xs text-[#3b4240] font-semibold">Registered Students</p>
                     <p className="text-2xl font-bold text-[#1f2421] mt-1 tabular-nums">
-                      {students.length}
+                      {totalStudentsCount || students.length}
                     </p>
                   </div>
                   <div className="bg-[#fbdce6] border-[1.5px] border-dashed border-[#343a38]/75 rounded-[20px] p-4">
                     <p className="text-xs text-[#3b4240] font-semibold">Turnout Rate</p>
                     <p className="text-2xl font-bold text-[#1f2421] mt-1 tabular-nums">
-                      {students.length > 0
-                        ? `${((totalVotes / students.length) * 100).toFixed(1)}%`
+                      {(totalStudentsCount || students.length) > 0
+                        ? `${(
+                            (totalVotes / (totalStudentsCount || students.length)) *
+                            100
+                          ).toFixed(1)}%`
                         : '0.0%'}
                     </p>
                   </div>
-                  <div className="bg-[#dae4b8] border-[1.5px] border-dashed border-[#343a38]/75 rounded-[20px] p-4">
-                    <p className="text-xs text-[#3b4240] font-semibold">Bot Subscribers</p>
-                    <p className="text-2xl font-bold text-[#1f2421] mt-1 tabular-nums">
-                      {telegramUsers.length}
-                    </p>
-                  </div>
+                  {!isCommittee && (
+                    <div className="bg-[#dae4b8] border-[1.5px] border-dashed border-[#343a38]/75 rounded-[20px] p-4">
+                      <p className="text-xs text-[#3b4240] font-semibold">Bot Subscribers</p>
+                      <p className="text-2xl font-bold text-[#1f2421] mt-1 tabular-nums">
+                        {telegramUsers.length}
+                      </p>
+                    </div>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -841,6 +866,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   {renderTallyPanel('Female')}
                 </div>
 
+                {!isCommittee && (
                 <div className="bg-white/95 border border-sky-200/80 rounded-3xl overflow-hidden">
                   <div className="px-5 py-4 border-b border-sky-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                     <div>
@@ -954,11 +980,12 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     </table>
                   </div>
                 </div>
+                )}
               </div>
             )}
 
             {/* CANDIDATES TAB (Code-Managed in candidatesConfig.ts) */}
-            {activeTab === 'candidates' && (
+            {!isCommittee && activeTab === 'candidates' && (
               <div className="space-y-6 animate-fadeIn">
                 <div className="bg-white/95 border border-sky-200/80 rounded-3xl p-5 flex items-start gap-3">
                   <div className="w-10 h-10 rounded-2xl bg-sky-50 border border-sky-100 flex items-center justify-center text-sky-700 shrink-0">
@@ -1021,7 +1048,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
             )}
 
             {/* STUDENTS TAB (No Teachers, Full Student Editing) */}
-            {activeTab === 'students' && (
+            {!isCommittee && activeTab === 'students' && (
               <div className="space-y-4 animate-fadeIn">
                 <div className="bg-white/95 border border-sky-200/80 rounded-3xl p-4 sm:p-5 space-y-3.5 shadow-xs">
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
@@ -1425,7 +1452,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
             )}
 
             {/* PASSCODES TAB (Single Passcode Per Major) */}
-            {activeTab === 'passcodes' && (
+            {!isCommittee && activeTab === 'passcodes' && (
               <div className="space-y-4 animate-fadeIn">
                 <div className="bg-white/95 border border-sky-200/80 rounded-3xl p-5">
                   <h3 className="font-bold text-slate-900 text-base">
@@ -1504,7 +1531,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
             )}
 
             {/* BOT MESSAGES & BROADCAST TAB */}
-            {activeTab === 'bot' && (
+            {!isCommittee && activeTab === 'bot' && (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 animate-fadeIn">
                 <form
                   onSubmit={handleSaveBotConfig}
@@ -1848,7 +1875,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
             )}
 
             {/* WINNER ANNOUNCEMENT TAB */}
-            {activeTab === 'announcement' && (
+            {!isCommittee && activeTab === 'announcement' && (
               <div className="max-w-3xl mx-auto bg-white/95 border border-sky-200/80 rounded-3xl p-6 space-y-6 animate-fadeIn">
                 <div>
                   <h3 className="font-bold text-slate-900 text-lg">
@@ -1924,7 +1951,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
             )}
 
             {/* SETTINGS TAB */}
-            {activeTab === 'settings' && (
+            {!isCommittee && activeTab === 'settings' && (
               <div className="max-w-2xl mx-auto space-y-6 animate-fadeIn">
                 <div className="bg-white/95 border border-sky-200/80 rounded-3xl p-6 space-y-4">
                   <h3 className="font-bold text-slate-900 text-base">

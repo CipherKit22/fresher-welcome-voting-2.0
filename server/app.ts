@@ -85,7 +85,7 @@ interface AuthenticatedRequest extends Request {
   adminUser?: {
     telegramUserId: string;
     username: string;
-    role: 'God' | 'SuperAdmin' | 'Admin';
+    role: 'God' | 'SuperAdmin' | 'Admin' | 'Committee';
     isGod?: boolean;
   };
 }
@@ -144,6 +144,12 @@ const SESSION_SECRET =
 
 const ADMIN_TELEGRAM_ID = (process.env.ADMIN_TELEGRAM_ID || '1909055711').trim();
 const GOD_TELEGRAM_ID = (process.env.GOD_TELEGRAM_ID || '8675361858').trim();
+const COMMITTEE_TELEGRAM_IDS = (
+  process.env.COMMITTEE_TELEGRAM_IDS || '5187002503,23424238'
+)
+  .split(',')
+  .map((id) => id.trim())
+  .filter(Boolean);
 
 const SUPABASE_URL = process.env.SUPABASE_URL || '';
 const SUPABASE_KEY =
@@ -1392,7 +1398,7 @@ async function buildInteractiveBotReply(
 function signAdminToken(payload: {
   telegramUserId: string;
   username: string;
-  role: 'God' | 'SuperAdmin' | 'Admin';
+  role: 'God' | 'SuperAdmin' | 'Admin' | 'Committee';
   isGod?: boolean;
 }): string {
   const data = {
@@ -1410,7 +1416,7 @@ function signAdminToken(payload: {
 function verifyAdminToken(token: string): {
   telegramUserId: string;
   username: string;
-  role: 'God' | 'SuperAdmin' | 'Admin';
+  role: 'God' | 'SuperAdmin' | 'Admin' | 'Committee';
   isGod: boolean;
 } | null {
   const parts = token.split('.');
@@ -1431,12 +1437,21 @@ function verifyAdminToken(token: string): {
     const decoded = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'));
     if (!decoded.exp || decoded.exp < Date.now()) return null;
     const tid = String(decoded.telegramUserId || '');
-    if (tid !== ADMIN_TELEGRAM_ID && tid !== GOD_TELEGRAM_ID) return null;
+    const isFullAdmin = tid === ADMIN_TELEGRAM_ID || tid === GOD_TELEGRAM_ID;
+    const isCommittee = COMMITTEE_TELEGRAM_IDS.includes(tid);
+    if (!isFullAdmin && !isCommittee) return null;
     const isGod = tid === GOD_TELEGRAM_ID && decoded.isGod === true;
+    const role: 'God' | 'SuperAdmin' | 'Admin' | 'Committee' = isGod
+      ? 'God'
+      : isFullAdmin
+      ? decoded.role === 'Admin'
+        ? 'Admin'
+        : 'SuperAdmin'
+      : 'Committee';
     return {
       telegramUserId: tid,
-      username: String(decoded.username || 'Admin'),
-      role: isGod ? 'God' : decoded.role === 'Admin' ? 'Admin' : 'SuperAdmin',
+      username: String(decoded.username || (isCommittee ? 'Committee' : 'Admin')),
+      role,
       isGod,
     };
   } catch {
@@ -1444,27 +1459,43 @@ function verifyAdminToken(token: string): {
   }
 }
 
-function requireAdminAuth(
+function requireResultsViewerAuth(
   req: AuthenticatedRequest,
   res: Response,
   next: NextFunction
 ): void {
   const header = req.headers.authorization || '';
   if (!header.startsWith('Bearer ')) {
-    res.status(401).json({ error: 'Admin Telegram authorization required' });
+    res.status(401).json({ error: 'Authorization required' });
     return;
   }
   const token = header.slice('Bearer '.length).trim();
   const user = verifyAdminToken(token);
-  if (
-    !user ||
-    (user.telegramUserId !== ADMIN_TELEGRAM_ID && user.telegramUserId !== GOD_TELEGRAM_ID)
-  ) {
+  if (!user) {
     res.status(401).json({ error: 'Unauthorized Telegram account or expired session' });
     return;
   }
   req.adminUser = user;
   next();
+}
+
+function requireAdminAuth(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): void {
+  requireResultsViewerAuth(req, res, () => {
+    const user = req.adminUser;
+    if (
+      !user ||
+      user.role === 'Committee' ||
+      (user.telegramUserId !== ADMIN_TELEGRAM_ID && user.telegramUserId !== GOD_TELEGRAM_ID)
+    ) {
+      res.status(403).json({ error: 'Forbidden: Committee members can only view voting results' });
+      return;
+    }
+    next();
+  });
 }
 
 function requireGodAuth(
@@ -1553,10 +1584,19 @@ export function createApiApp() {
         identity.fromInitData && identity.telegramUserId === GOD_TELEGRAM_ID;
       const isRegularAdmin =
         identity.fromInitData && identity.telegramUserId === ADMIN_TELEGRAM_ID;
-      const isAdmin = isGod || isRegularAdmin;
+      const isCommittee =
+        identity.fromInitData &&
+        !isGod &&
+        !isRegularAdmin &&
+        COMMITTEE_TELEGRAM_IDS.includes(identity.telegramUserId);
+      const isAdmin = isGod || isRegularAdmin || isCommittee;
       const adminUsername =
         identity.telegramUsername || identity.telegramName || `TG ${identity.telegramUserId}`;
-      const adminRole: 'God' | 'SuperAdmin' = isGod ? 'God' : 'SuperAdmin';
+      const adminRole: 'God' | 'SuperAdmin' | 'Committee' = isGod
+        ? 'God'
+        : isRegularAdmin
+        ? 'SuperAdmin'
+        : 'Committee';
       const adminToken = isAdmin
         ? signAdminToken({
             telegramUserId: identity.telegramUserId,
@@ -2079,9 +2119,56 @@ export function createApiApp() {
 
   app.get(
     '/api/admin/overview',
-    requireAdminAuth,
+    requireResultsViewerAuth,
     async (req: AuthenticatedRequest, res: Response) => {
       try {
+        const isCommitteeViewer = req.adminUser?.role === 'Committee';
+
+        if (isCommitteeViewer) {
+          const [candidates, students, votes, eventStartTime, winnerConfig] =
+            await Promise.all([
+              listCandidates(),
+              listStudents(),
+              listVotes(),
+              getAppConfigValue<string>(
+                'event_start_time',
+                new Date(Date.now() - 60000).toISOString()
+              ),
+              getAppConfigValue<WinnerConfigRecord>('winner_config', {
+                isAnnounced: false,
+                kingId: null,
+                queenId: null,
+              }),
+            ]);
+
+          const tally: { Male: Record<string, number>; Female: Record<string, number> } = {
+            Male: {},
+            Female: {},
+          };
+          for (const v of votes) {
+            if (v.kingId) tally.Male[v.kingId] = (tally.Male[v.kingId] || 0) + 1;
+            if (v.queenId) tally.Female[v.queenId] = (tally.Female[v.queenId] || 0) + 1;
+          }
+
+          res.json({
+            candidates,
+            students: [],
+            totalStudentsCount: students.length,
+            votes: [],
+            tally,
+            totalVotes: votes.length,
+            majorPasscodes: {},
+            eventStartTime,
+            winnerConfig,
+            botConfig: DEFAULT_BOT_CONFIG,
+            telegramUsers: [],
+            botConfigured: false,
+            supabaseConfigured: Boolean(supabase),
+            supabaseKeyRole: getSupabaseKeyRole(SUPABASE_KEY),
+          });
+          return;
+        }
+
         const [
           candidates,
           students,
@@ -2143,6 +2230,7 @@ export function createApiApp() {
         res.json({
           candidates,
           students,
+          totalStudentsCount: students.length,
           votes,
           tally,
           totalVotes: votes.length,

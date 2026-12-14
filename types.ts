@@ -23,7 +23,8 @@ export enum Major {
 export enum AdminRole {
   God = "God",
   SuperAdmin = "SuperAdmin",
-  Admin = "Admin"
+  Admin = "Admin",
+  Committee = "Committee"
 }
 
 export interface TelegramUserInfo {

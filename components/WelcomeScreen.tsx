@@ -8,6 +8,7 @@ interface WelcomeScreenProps {
   rulesNotice: string;
   onStartVoting: () => void;
   isAdmin?: boolean;
+  isCommittee?: boolean;
   onOpenAdmin?: () => void;
   sessionError?: string;
 }
@@ -17,6 +18,7 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   rulesNotice,
   onStartVoting,
   isAdmin = false,
+  isCommittee = false,
   onOpenAdmin,
   sessionError,
 }) => {
@@ -141,9 +143,13 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             className="animate-staggerRise w-full text-left bg-[#dae4b8] hover:bg-[#d1ddaa] border-[1.5px] border-dashed border-[#343a38]/75 rounded-[20px] px-4 py-3.5 flex items-center justify-between gap-3 transition-all hover:-translate-y-0.5 cursor-pointer"
           >
             <div>
-              <p className="font-bold text-sm text-[#1f2421]">Open Admin Console</p>
+              <p className="font-bold text-sm text-[#1f2421]">
+                {isCommittee ? 'View Voting Results' : 'Open Admin Console'}
+              </p>
               <p className="text-xs text-[#3b4240]">
-                Live vote standings, student list & settings
+                {isCommittee
+                  ? 'Live King & Queen vote standings (view only)'
+                  : 'Live vote standings, student list & settings'}
               </p>
             </div>
             <ChevronRight className="w-4 h-4 text-[#2f3533] shrink-0" />
