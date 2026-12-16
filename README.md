@@ -1,170 +1,85 @@
+# TU Hmawbi Fresher Welcome Voting
 
-# TU Hmawbi Fresher Welcome Voting System
+Voting web app and Telegram Mini App for the TU Hmawbi Fresher Welcome King & Queen ceremony.
 
-A modern, secure, and interactive online voting system designed for the University Fresher Welcome Ceremony. This application allows students and teachers to vote for King, Queen, Prince, and Princess titles using a secure class-based authentication system.
+Students open the app through Telegram (or a regular browser), pick one King and one Queen candidate, and confirm their vote using their Year, Major, Roll Number, and the passcode for their major. Each student and each Telegram account can only vote once.
 
-## 🚀 Tech Stack
+## Stack
 
-### Frontend
-- **Framework:** React 19
-- **Language:** TypeScript
-- **Styling:** Tailwind CSS
-- **UI Design:** Glassmorphism aesthetics with "Cyber/Tech" fonts (Orbitron, Rajdhani).
-- **Animations:** CSS Keyframes (Blobs, Pulse, FadeIn).
+- Frontend: React 19, TypeScript, Tailwind CSS v4, Vite
+- Backend: Express (`server.ts` / `server/app.ts`)
+- Database: Supabase (PostgreSQL), with an automatic local JSON fallback (`data/store.json`) if Supabase keys are not set during local testing
+- Bot & Auth: Telegram Bot API + HMAC-verified Telegram `initData`
 
-### Backend & Database
-- **Platform:** Supabase (BaaS)
-- **Database:** PostgreSQL
-- **Authentication:** Custom Logic (Year + Major + Roll No + Passcode).
-- **Real-time:** Supabase Realtime (for live voting updates).
+## Project Layout
 
-### AI Integration
-- **Provider:** Google Gemini API (`@google/genai`)
-- **Features:** 
-  - AI Voting Assistant (Chatbot).
-  - "Vibe Check" generator for candidates.
+```
+App.tsx                  Main client flow (welcome, ballot, verification, receipt, winner reveal)
+candidatesConfig.ts      King (1-7) and Queen (1-7) candidate list
+components/              UI views and the admin/committee dashboard
+server/app.ts            Express API routes, Telegram bot webhook/polling, Supabase & local store logic
+server.ts                Node server entry point (dev Vite middleware + production static server)
+api/index.ts             Vercel serverless entry point
+sql/                     Supabase schema setup and student import SQL scripts
+public/images/           Candidate photos (1_king.jpg..7_king.jpg, 1_queen.jpg..7_queen.jpg) and logo.png
+```
 
----
+## Setup
 
-## ✨ Features
-
-1.  **Secure Login:**
-    - Students login using Year, Major, Roll Number, and a class-specific Fruit Passcode (e.g., "Apple").
-    - Teachers login using Department and a shared Teacher Passcode.
-2.  **Live Voting:**
-    - Real-time countdown timer synchronized across clients.
-    - Interactive ballot with gender-segregated selection.
-3.  **Admin Dashboard:**
-    - Manage Candidates (Add/Delete/Edit).
-    - Manage Students (Authorize/Revoke/Bulk Delete).
-    - View Live Results (Bar charts with percentage breakdowns).
-    - Emergency Controls (Lock/Unlock voting, Reset all votes).
-4.  **Resilience:**
-    - **Mock Mode:** Runs entirely in-memory if Supabase credentials are missing (great for testing).
-    - **Offline Handling:** Graceful error messages and retry logic.
-
----
-
-## 🛠️ Step-by-Step Setup Guide
-
-### 1. Prerequisites
-- Node.js (v18 or higher)
-- A Supabase Account
-- A Google AI Studio API Key (optional, for AI features)
-
-### 2. Installation
+1. Install packages:
 
 ```bash
-# Clone the repository (if applicable) or download source
 npm install
 ```
 
-### 3. Environment Variables
-
-Create a `.env` file in the root directory. This project uses `VITE_` prefix for client-side variables.
+2. Copy `.env.example` to `.env` and fill in your values:
 
 ```env
-# Supabase Configuration (Required for persistence)
-VITE_SUPABASE_URL=your_supabase_project_url
-VITE_SUPABASE_KEY=your_supabase_anon_key
-
-# Google Gemini AI (Optional)
-VITE_API_KEY=your_google_aistudio_key
+TELEGRAM_BOT_TOKEN=
+TELEGRAM_WEBAPP_URL=
+TELEGRAM_WEBHOOK_SECRET=
+ADMIN_TELEGRAM_ID=1909055711
+COMMITTEE_TELEGRAM_IDS=5187002503,23424238
+SESSION_SECRET=
+SUPABASE_URL=
+SUPABASE_SERVICE_ROLE_KEY=
+ENABLE_BOT_POLLING=false
 ```
 
-> **Note:** If you leave these blank, the app will automatically start in **MOCK MODE**, storing data only in the browser's memory.
+Use the Supabase `service_role` (or `sb_secret_...`) key on the server, not the `anon` key. The tables lock down direct browser access via RLS so all reads and writes go through the Express API.
 
-### 4. Database Setup (Supabase SQL)
+If `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are left empty, the server falls back to `data/store.json` locally.
 
-Run the following SQL in your Supabase SQL Editor to set up the required tables:
+3. Set up the database in Supabase:
 
-```sql
--- 1. Enable UUID extension
-create extension if not exists "uuid-ossp";
+Open the Supabase SQL Editor and run `sql/supabase_full_setup.sql`. To add students in bulk by major and year, edit and run `sql/add_students_by_year_major.sql`.
 
--- 2. Create Students Table (Note: Teachers are also stored here)
-create table students (
-  id uuid default uuid_generate_v4() primary key,
-  created_at timestamp with time zone default timezone('utc'::text, now()) not null,
-  name text not null,
-  year text not null,
-  major text not null,
-  roll_number text not null,
-  passcode text not null,
-  type text default 'Student', -- 'Student' or 'Teacher'
-  has_voted boolean default false
-);
+4. Update candidate details and photos:
 
--- 3. Create Candidates Table
-create table candidates (
-  id uuid default uuid_generate_v4() primary key,
-  created_at timestamp with time zone default timezone('utc'::text, now()) not null,
-  name text not null,
-  candidate_number int, -- Optional, app handles fallback if missing
-  major text not null,
-  year text,
-  gender text not null, -- 'Male' or 'Female'
-  image text -- Base64 or URL
-);
+- Replace `1_king.jpg` through `7_king.jpg`, `1_queen.jpg` through `7_queen.jpg`, and `logo.png` inside `public/images/`.
+- Update candidate names, majors, and years in `candidatesConfig.ts`.
 
--- 4. Create Votes Table
-create table votes (
-  id uuid default uuid_generate_v4() primary key,
-  created_at timestamp with time zone default timezone('utc'::text, now()) not null,
-  voter_id uuid references students(id) not null,
-  king_id uuid references candidates(id),
-  queen_id uuid references candidates(id),
-  prince_id uuid references candidates(id),
-  princess_id uuid references candidates(id)
-);
-
--- 5. App Config (For Timer)
-create table app_config (
-  key text primary key,
-  value text
-);
-
--- 6. Insert Default Config
-insert into app_config (key, value) values ('event_start_time', now());
-
--- 7. Manual Insert Example for Teacher
--- IMPORTANT: There is NO 'teachers' table. Everything is in 'students'.
--- If you want to insert a teacher manually via SQL, use this format:
--- INSERT INTO students (name, major, type, passcode, year, roll_number) 
--- VALUES ('Daw Su Yee H', 'EC', 'Teacher', 'TEEC', 'Teacher', 'T-EC-001');
-```
-
-### 5. Running the App
+## Running Locally
 
 ```bash
 npm run dev
 ```
 
-Open your browser to `http://localhost:5173` (or the port shown in your terminal).
+The server runs on port `3000` (`http://localhost:3000`). If you want to test bot commands locally without setting a public webhook, set `ENABLE_BOT_POLLING=true` in `.env`.
 
----
+## Production & Deployment
 
-## 🔐 Admin Access
+Build the frontend and start the server:
 
-To access the dashboard, click the "Admin" link on the login page.
+```bash
+npm run build
+npm start
+```
 
-**Default Credentials (Hardcoded in `AdminLogin.tsx`):**
-- **Super Admin:**
-  - Username: `superadmin`
-  - Password: `super123`
-- **Viewer Admin:**
-  - Username: `admin`
-  - Password: `admin123`
+Config files are included for Render (`render.yaml`) and Vercel (`vercel.json`). After deploying with HTTPS, open the app from the admin Telegram account, go to the Telegram Bot tab in the Admin Console, and register the webhook so `/start`, `/status`, `/rules`, vote receipts, and event notifications work.
 
----
+## Roles
 
-## 📱 Passcode Logic
-
-Passcodes are deterministically generated based on Year and Major to make distribution easier.
-See `constants.ts` for the full list.
-
-Example:
-- 1st Year Civil: **"Apple"**
-- 3rd Year CEIT: **"Grape"**
-
-Teachers default passcode: **"TEACHER"** (unless overridden in dashboard).
+- **Admin (`ADMIN_TELEGRAM_ID`)**: Full access to results, student roster, major passcodes, voting schedule/lock, winner reveal, and bot broadcasts.
+- **Committee (`COMMITTEE_TELEGRAM_IDS`)**: Read-only access to overall voting totals and live King/Queen standings.
+- **Students**: Can browse candidates, verify their student record (`CEIT`, `Civil`, `Archi`, `EP`, `EC`, `Mech`, `MC`), and cast one vote.
