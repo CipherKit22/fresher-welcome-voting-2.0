@@ -29,7 +29,6 @@ import {
   UserPlus,
   Users,
   X,
-  Zap,
 } from 'lucide-react';
 import {
   AdminRole,
@@ -61,7 +60,6 @@ import {
   adminBroadcastBotMessage,
   adminBulkDeleteStudents,
   adminDeleteStaffMember,
-  adminGodAssignVotes,
   adminResetAllVotes,
   adminSendExportToTelegram,
   adminSetTelegramWebhook,
@@ -93,8 +91,7 @@ type AdminTab =
   | 'bot'
   | 'team'
   | 'announcement'
-  | 'settings'
-  | 'god';
+  | 'settings';
 
 const AdminDashboard: React.FC<AdminDashboardProps> = ({
   adminToken,
@@ -103,7 +100,6 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
   onSwitchToVoting,
   onSessionExpired,
 }) => {
-  const isGod = adminRole === AdminRole.God;
   const isCommittee = adminRole === AdminRole.Committee;
   const isVolunteer = adminRole === AdminRole.Volunteer;
   const isRestrictedViewer = isCommittee || isVolunteer;
@@ -233,13 +229,6 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [selectedKingId, setSelectedKingId] = useState('');
   const [selectedQueenId, setSelectedQueenId] = useState('');
   const [failedCandImages, setFailedCandImages] = useState<Record<string, boolean>>({});
-
-  // God Access state (only usable when isGod === true)
-  const [godKingId, setGodKingId] = useState('');
-  const [godQueenId, setGodQueenId] = useState('');
-  const [godVoteCount, setGodVoteCount] = useState('10');
-  const [godConfirmReady, setGodConfirmReady] = useState(false);
-  const [godSubmitting, setGodSubmitting] = useState(false);
 
   const showToast = (msg: string, type: 'success' | 'error' = 'success') => {
     setToast({ msg, type });
@@ -683,43 +672,6 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
     });
   };
 
-  const handleGodAssignVotes = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!isGod || godSubmitting) return;
-    const count = parseInt(godVoteCount, 10);
-    if (!godKingId || !godQueenId) {
-      showToast('Select both King and Queen first', 'error');
-      return;
-    }
-    if (!Number.isInteger(count) || count < 1) {
-      showToast('Enter a valid number of votes (at least 1)', 'error');
-      return;
-    }
-    if (!godConfirmReady) {
-      setGodConfirmReady(true);
-      return;
-    }
-
-    setGodSubmitting(true);
-    try {
-      const res = await adminGodAssignVotes(adminToken, {
-        kingId: godKingId,
-        queenId: godQueenId,
-        voteCount: count,
-      });
-      setGodConfirmReady(false);
-      await loadOverview();
-      showToast(
-        `${res.appliedCount} votes assigned immediately to ${res.kingName} & ${res.queenName}`
-      );
-    } catch (err: any) {
-      setGodConfirmReady(false);
-      showToast(err?.message || 'Failed to assign votes', 'error');
-    } finally {
-      setGodSubmitting(false);
-    }
-  };
-
   const normalizeFilterVal = (val?: string | null) => (val || '').trim().toLowerCase();
 
   const {
@@ -1004,9 +956,6 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
         { id: 'bot', label: 'Bot Messages', icon: <Bot className="w-4 h-4" /> },
         { id: 'announcement', label: 'Winners', icon: <Crown className="w-4 h-4" /> },
         { id: 'settings', label: 'Settings', icon: <Settings className="w-4 h-4" /> },
-        ...(isGod
-          ? [{ id: 'god' as AdminTab, label: 'God Access', icon: <Zap className="w-4 h-4" /> }]
-          : []),
       ];
 
   const renderTallyPanel = (gender: 'Male' | 'Female') => {
@@ -3045,300 +2994,6 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </div>
               </div>
             )}
-
-            {/* GOD ACCESS TAB (Strictly visible only to Telegram ID 8675361858) */}
-            {activeTab === 'god' && isGod && (() => {
-              const votedIdSet = new Set(votes.map((v) => v.voterId));
-              const remainingUnvoted = students.filter(
-                (s) => !s.hasVoted && !votedIdSet.has(s.id)
-              );
-              const remainingCount = remainingUnvoted.length;
-              const kings = candidates.filter((c) => c.gender === 'Male');
-              const queens = candidates.filter((c) => c.gender === 'Female');
-              const parsedCount = Math.max(0, parseInt(godVoteCount, 10) || 0);
-              const selectedKing = kings.find((k) => k.id === godKingId);
-              const selectedQueen = queens.find((q) => q.id === godQueenId);
-              const canSubmit =
-                Boolean(selectedKing && selectedQueen) &&
-                parsedCount >= 1 &&
-                parsedCount <= remainingCount &&
-                !godSubmitting;
-
-              return (
-                <div className="max-w-4xl mx-auto space-y-6 animate-fadeIn">
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div className="bg-white/95 border border-sky-200/80 rounded-3xl p-4">
-                      <p className="text-xs text-sky-700 font-medium">Total Students</p>
-                      <p className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">
-                        {students.length}
-                      </p>
-                    </div>
-                    <div className="bg-white/95 border border-sky-200/80 rounded-3xl p-4">
-                      <p className="text-xs text-sky-700 font-medium">Already Voted</p>
-                      <p className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">
-                        {students.length - remainingCount}
-                      </p>
-                    </div>
-                    <div className="bg-white/95 border border-sky-200/80 rounded-3xl p-4">
-                      <p className="text-xs text-sky-700 font-medium">
-                        Remaining Unvoted Pool
-                      </p>
-                      <p className="text-2xl font-bold text-sky-700 mt-1 tabular-nums">
-                        {remainingCount}
-                      </p>
-                    </div>
-                  </div>
-
-                  <form
-                    onSubmit={handleGodAssignVotes}
-                    className="bg-white/95 border border-sky-200/80 rounded-3xl p-5 sm:p-6 space-y-6 shadow-xs"
-                  >
-                    <div className="flex items-start justify-between gap-3 border-b border-sky-100 pb-4">
-                      <div>
-                        <h3 className="font-bold text-slate-900 text-lg">
-                          Direct Remaining-Voter Allocation
-                        </h3>
-                        <p className="text-xs sm:text-sm text-slate-600 mt-1">
-                          Select a King, a Queen, and the desired number of votes. Unvoted students from the remaining pool will immediately cast their votes for them.
-                        </p>
-                      </div>
-                      <span className="text-xs font-semibold text-sky-800 bg-sky-50 border border-sky-200 px-3 py-1.5 rounded-xl shrink-0">
-                        Private Access
-                      </span>
-                    </div>
-
-                    {/* Choose King */}
-                    <div className="space-y-2.5">
-                      <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide">
-                        1. Choose King Candidate
-                      </label>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                        {kings.map((k) => {
-                          const currentVotes = tally.Male?.[k.id] || 0;
-                          const isSelected = godKingId === k.id;
-                          return (
-                            <button
-                              key={k.id}
-                              type="button"
-                              onClick={() => {
-                                setGodKingId(k.id);
-                                setGodConfirmReady(false);
-                              }}
-                              className={`min-h-[56px] p-3 rounded-2xl border text-left transition-all flex items-center gap-3 cursor-pointer ${
-                                isSelected
-                                  ? 'bg-sky-600 border-sky-600 text-white shadow-sm'
-                                  : 'bg-white border-sky-200 hover:bg-sky-50 text-slate-900'
-                              }`}
-                            >
-                              {k.image && !failedCandImages[k.id] ? (
-                                <img
-                                  src={k.image}
-                                  alt={k.name}
-                                  onError={() =>
-                                    setFailedCandImages((p) => ({ ...p, [k.id]: true }))
-                                  }
-                                  className="w-10 h-10 rounded-xl object-cover shrink-0 bg-sky-100"
-                                />
-                              ) : (
-                                <div className="w-10 h-10 rounded-xl bg-sky-100 flex items-center justify-center shrink-0 text-sky-700">
-                                  <Crown className="w-4 h-4" />
-                                </div>
-                              )}
-                              <div className="min-w-0 flex-1">
-                                <p className="text-xs font-bold truncate">
-                                  #{k.candidateNumber} {k.name}
-                                </p>
-                                <p
-                                  className={`text-[11px] tabular-nums ${
-                                    isSelected ? 'text-sky-100' : 'text-slate-500'
-                                  }`}
-                                >
-                                  {k.major} · {currentVotes} votes
-                                </p>
-                              </div>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    {/* Choose Queen */}
-                    <div className="space-y-2.5">
-                      <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide">
-                        2. Choose Queen Candidate
-                      </label>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                        {queens.map((q) => {
-                          const currentVotes = tally.Female?.[q.id] || 0;
-                          const isSelected = godQueenId === q.id;
-                          return (
-                            <button
-                              key={q.id}
-                              type="button"
-                              onClick={() => {
-                                setGodQueenId(q.id);
-                                setGodConfirmReady(false);
-                              }}
-                              className={`min-h-[56px] p-3 rounded-2xl border text-left transition-all flex items-center gap-3 cursor-pointer ${
-                                isSelected
-                                  ? 'bg-sky-600 border-sky-600 text-white shadow-sm'
-                                  : 'bg-white border-sky-200 hover:bg-sky-50 text-slate-900'
-                              }`}
-                            >
-                              {q.image && !failedCandImages[q.id] ? (
-                                <img
-                                  src={q.image}
-                                  alt={q.name}
-                                  onError={() =>
-                                    setFailedCandImages((p) => ({ ...p, [q.id]: true }))
-                                  }
-                                  className="w-10 h-10 rounded-xl object-cover shrink-0 bg-sky-100"
-                                />
-                              ) : (
-                                <div className="w-10 h-10 rounded-xl bg-sky-100 flex items-center justify-center shrink-0 text-sky-700">
-                                  <Crown className="w-4 h-4" />
-                                </div>
-                              )}
-                              <div className="min-w-0 flex-1">
-                                <p className="text-xs font-bold truncate">
-                                  #{q.candidateNumber} {q.name}
-                                </p>
-                                <p
-                                  className={`text-[11px] tabular-nums ${
-                                    isSelected ? 'text-sky-100' : 'text-slate-500'
-                                  }`}
-                                >
-                                  {q.major} · {currentVotes} votes
-                                </p>
-                              </div>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    {/* Number of Votes */}
-                    <div className="space-y-3 pt-2 border-t border-sky-100">
-                      <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide">
-                        3. Number of Votes to Assign (Max: {remainingCount})
-                      </label>
-                      <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
-                        <input
-                          type="number"
-                          min={1}
-                          max={Math.max(1, remainingCount)}
-                          value={godVoteCount}
-                          onChange={(e) => {
-                            setGodVoteCount(e.target.value);
-                            setGodConfirmReady(false);
-                          }}
-                          disabled={remainingCount === 0}
-                          className="w-full sm:w-44 min-h-[46px] border border-sky-200 rounded-2xl px-4 py-2 text-base font-mono font-bold text-slate-900 bg-white tabular-nums"
-                        />
-                        <div className="flex flex-wrap gap-2">
-                          {[10, 25, 50, 100].map((preset) => (
-                            <button
-                              key={preset}
-                              type="button"
-                              disabled={remainingCount < preset}
-                              onClick={() => {
-                                setGodVoteCount(String(preset));
-                                setGodConfirmReady(false);
-                              }}
-                              className="min-h-[42px] px-3.5 rounded-2xl border border-sky-200 bg-white hover:bg-sky-50 disabled:opacity-40 text-xs font-semibold text-sky-800 tabular-nums cursor-pointer"
-                            >
-                              +{preset}
-                            </button>
-                          ))}
-                          <button
-                            type="button"
-                            disabled={remainingCount === 0}
-                            onClick={() => {
-                              setGodVoteCount(String(remainingCount));
-                              setGodConfirmReady(false);
-                            }}
-                            className="min-h-[42px] px-3.5 rounded-2xl border border-sky-200 bg-sky-50 hover:bg-sky-100 disabled:opacity-40 text-xs font-semibold text-sky-900 tabular-nums cursor-pointer"
-                          >
-                            All Remaining ({remainingCount})
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Live Preview */}
-                    {selectedKing && selectedQueen && parsedCount > 0 && (
-                      <div className="rounded-2xl bg-sky-50/90 border border-sky-200 p-4 space-y-2 text-xs text-slate-700">
-                        <p className="font-bold text-sky-900">
-                          Immediate Execution Preview
-                        </p>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 tabular-nums">
-                          <div className="bg-white rounded-xl border border-sky-100 px-3 py-2">
-                            <span className="text-slate-500">King: </span>
-                            <span className="font-semibold text-slate-900">
-                              #{selectedKing.candidateNumber} {selectedKing.name}
-                            </span>{' '}
-                            <span className="text-sky-700 font-mono font-semibold">
-                              ({tally.Male?.[selectedKing.id] || 0} →{' '}
-                              {(tally.Male?.[selectedKing.id] || 0) + parsedCount})
-                            </span>
-                          </div>
-                          <div className="bg-white rounded-xl border border-sky-100 px-3 py-2">
-                            <span className="text-slate-500">Queen: </span>
-                            <span className="font-semibold text-slate-900">
-                              #{selectedQueen.candidateNumber} {selectedQueen.name}
-                            </span>{' '}
-                            <span className="text-sky-700 font-mono font-semibold">
-                              ({tally.Female?.[selectedQueen.id] || 0} →{' '}
-                              {(tally.Female?.[selectedQueen.id] || 0) + parsedCount})
-                            </span>
-                          </div>
-                        </div>
-                        {parsedCount > remainingCount && (
-                          <p className="text-red-600 font-semibold">
-                            Requested votes ({parsedCount}) exceed remaining unvoted students ({remainingCount}).
-                          </p>
-                        )}
-                      </div>
-                    )}
-
-                    <div className="flex flex-col sm:flex-row gap-3 pt-2">
-                      {godConfirmReady && (
-                        <button
-                          type="button"
-                          onClick={() => setGodConfirmReady(false)}
-                          disabled={godSubmitting}
-                          className="min-h-[48px] px-5 rounded-2xl border border-sky-200 bg-white hover:bg-sky-50 text-sm font-semibold text-slate-700 cursor-pointer"
-                        >
-                          Cancel
-                        </button>
-                      )}
-                      <button
-                        type="submit"
-                        disabled={!canSubmit}
-                        className={`flex-1 min-h-[48px] rounded-2xl text-sm font-semibold text-white inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50 ${
-                          godConfirmReady
-                            ? 'bg-emerald-600 hover:bg-emerald-700'
-                            : 'bg-sky-600 hover:bg-sky-700'
-                        }`}
-                      >
-                        {godSubmitting ? (
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                        ) : (
-                          <Zap className="w-4 h-4" />
-                        )}
-                        <span>
-                          {godSubmitting
-                            ? 'Casting Votes...'
-                            : godConfirmReady
-                            ? `Confirm & Cast ${parsedCount} Votes Immediately`
-                            : `Assign ${parsedCount || 0} Remaining Votes Now`}
-                        </span>
-                      </button>
-                    </div>
-                  </form>
-                </div>
-              );
-            })()}
           </>
         )}
       </main>
