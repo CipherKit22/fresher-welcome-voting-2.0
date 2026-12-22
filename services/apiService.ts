@@ -5,7 +5,9 @@ import {
   StudentInfo,
   TelegramBotUser,
   TelegramUserInfo,
+  VoteActivityRecord,
   VoteRecord,
+  VotingStatusConfig,
   WinnerConfig,
 } from '../types';
 import { getTelegramContext } from '../src/utils/telegram';
@@ -77,11 +79,20 @@ export interface BootstrapResponse {
   candidates: Candidate[];
   eventStartTime: string;
   winnerConfig: WinnerConfig;
+  votingStatusConfig: VotingStatusConfig;
   rulesNotice: string;
 }
 
 export const fetchPublicBootstrap = () =>
   requestJson<BootstrapResponse>('/api/public/bootstrap');
+
+export const fetchMyVoteActivity = () => {
+  const { initData, telegramUser } = getTelegramContext();
+  return requestJson<{ activities: VoteActivityRecord[] }>('/api/votes/my-activity', {
+    method: 'POST',
+    body: JSON.stringify({ initData, fallbackTelegramUser: telegramUser }),
+  });
+};
 
 export interface TelegramSessionResponse {
   telegramUser: TelegramUserInfo | null;
@@ -181,6 +192,7 @@ export interface AdminOverviewResponse {
   majorPasscodes: Record<string, string>;
   eventStartTime: string;
   winnerConfig: WinnerConfig;
+  votingStatusConfig: VotingStatusConfig;
   botConfig: BotConfig;
   telegramUsers: TelegramBotUser[];
   botConfigured: boolean;
@@ -242,15 +254,33 @@ export const adminUpdateMajorPasscode = (
     token
   );
 
-export const adminUpdateEventTime = (token: string, eventStartTime: string) =>
+export const adminUpdateEventTime = (
+  token: string,
+  eventStartTime: string,
+  labels?: { lockReason?: string; unlockLabel?: string }
+) =>
   requestJson<{
     eventStartTime: string;
     isLocked?: boolean;
+    votingStatusConfig?: VotingStatusConfig;
     notifiedUsersCount?: number;
     failedUsersCount?: number;
   }>(
     '/api/admin/event-time',
-    { method: 'PUT', body: JSON.stringify({ eventStartTime }) },
+    {
+      method: 'PUT',
+      body: JSON.stringify({ eventStartTime, ...(labels || {}) }),
+    },
+    token
+  );
+
+export const adminUpdateVotingStatus = (
+  token: string,
+  payload: Partial<VotingStatusConfig>
+) =>
+  requestJson<{ votingStatusConfig: VotingStatusConfig }>(
+    '/api/admin/voting-status',
+    { method: 'PUT', body: JSON.stringify(payload) },
     token
   );
 
@@ -265,10 +295,10 @@ export const adminUpdateWinnerConfig = (token: string, config: WinnerConfig) =>
     token
   );
 
-export const adminResetAllVotes = (token: string) =>
-  requestJson<{ success: boolean }>(
+export const adminResetAllVotes = (token: string, resetActivity = false) =>
+  requestJson<{ success: boolean; activityReset?: boolean }>(
     '/api/admin/votes/reset',
-    { method: 'POST' },
+    { method: 'POST', body: JSON.stringify({ resetActivity }) },
     token
   );
 

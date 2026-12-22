@@ -70,6 +70,26 @@ interface WinnerConfigRecord {
   queenId: string | null;
 }
 
+interface VotingStatusConfigRecord {
+  lockReason: string;
+  unlockLabel: string;
+  autoNotifyUsers: boolean;
+}
+
+interface VoteActivityRecord {
+  id: string;
+  roundLabel: string;
+  kingId: string | null;
+  kingName: string;
+  queenId: string | null;
+  queenName: string;
+  studentName: string;
+  studentYear: string;
+  studentMajor: string;
+  studentRollNumber: string;
+  votedAt: string;
+}
+
 interface LocalStoreData {
   candidates: CandidateRecord[];
   students: StudentRecord[];
@@ -78,6 +98,8 @@ interface LocalStoreData {
   majorPasscodes: Record<string, string>;
   eventStartTime: string;
   winnerConfig: WinnerConfigRecord;
+  votingStatusConfig: VotingStatusConfigRecord;
+  voteActivities: Record<string, VoteActivityRecord[]>;
   botConfig: BotConfigRecord;
 }
 
@@ -121,6 +143,12 @@ const DEFAULT_MAJOR_PASSCODES: Record<string, string> = {
   CEIT: 'QWES',
   Mech: 'UYWX',
   MC: 'YWOS',
+};
+
+const DEFAULT_VOTING_STATUS_CONFIG: VotingStatusConfigRecord = {
+  lockReason: '',
+  unlockLabel: '',
+  autoNotifyUsers: false,
 };
 
 const DEFAULT_BOT_CONFIG: BotConfigRecord = {
@@ -282,6 +310,8 @@ function createDefaultStore(): LocalStoreData {
     majorPasscodes: { ...DEFAULT_MAJOR_PASSCODES },
     eventStartTime: new Date(Date.now() - 60 * 1000).toISOString(),
     winnerConfig: { isAnnounced: false, kingId: null, queenId: null },
+    votingStatusConfig: { ...DEFAULT_VOTING_STATUS_CONFIG },
+    voteActivities: {},
     botConfig: { ...DEFAULT_BOT_CONFIG },
   };
 }
@@ -307,6 +337,11 @@ function readLocalStore(): LocalStoreData {
       majorPasscodes: { ...DEFAULT_MAJOR_PASSCODES, ...(parsed.majorPasscodes || {}) },
       eventStartTime: parsed.eventStartTime || fallback.eventStartTime,
       winnerConfig: parsed.winnerConfig || fallback.winnerConfig,
+      votingStatusConfig: {
+        ...DEFAULT_VOTING_STATUS_CONFIG,
+        ...(parsed.votingStatusConfig || {}),
+      },
+      voteActivities: parsed.voteActivities || {},
       botConfig: { ...DEFAULT_BOT_CONFIG, ...(parsed.botConfig || {}) },
     };
   } catch {
@@ -359,6 +394,7 @@ async function getAppConfigValue<T>(key: string, fallback: T): Promise<T> {
     if (key === 'major_passcodes') return store.majorPasscodes as unknown as T;
     if (key === 'event_start_time') return store.eventStartTime as unknown as T;
     if (key === 'winner_config') return store.winnerConfig as unknown as T;
+    if (key === 'voting_status_config') return store.votingStatusConfig as unknown as T;
     if (key === 'bot_config') return normalizeConfig(store.botConfig as unknown as T);
     return fallback;
   }
@@ -389,6 +425,8 @@ async function setAppConfigValue(key: string, value: unknown): Promise<void> {
     if (key === 'major_passcodes') store.majorPasscodes = value as Record<string, string>;
     else if (key === 'event_start_time') store.eventStartTime = String(value);
     else if (key === 'winner_config') store.winnerConfig = value as WinnerConfigRecord;
+    else if (key === 'voting_status_config')
+      store.votingStatusConfig = value as VotingStatusConfigRecord;
     else if (key === 'bot_config') store.botConfig = value as BotConfigRecord;
     writeLocalStore(store);
     return;
@@ -398,6 +436,65 @@ async function setAppConfigValue(key: string, value: unknown): Promise<void> {
   const { error } = await supabase
     .from('app_config')
     .upsert({ key, value: serialized }, { onConflict: 'key' });
+  if (error) throw error;
+}
+
+async function listUserVoteActivities(
+  telegramUserId: string
+): Promise<VoteActivityRecord[]> {
+  if (!telegramUserId) return [];
+  if (!supabase) {
+    const store = readLocalStore();
+    return store.voteActivities[telegramUserId] || [];
+  }
+  const { data, error } = await supabase
+    .from('app_config')
+    .select('value')
+    .eq('key', `vote_activity_${telegramUserId}`)
+    .maybeSingle();
+  if (error || !data?.value) return [];
+  try {
+    const parsed = JSON.parse(data.value);
+    return Array.isArray(parsed) ? (parsed as VoteActivityRecord[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+async function appendUserVoteActivity(
+  telegramUserId: string,
+  activity: VoteActivityRecord
+): Promise<void> {
+  if (!telegramUserId) return;
+  if (!supabase) {
+    const store = readLocalStore();
+    const existing = store.voteActivities[telegramUserId] || [];
+    store.voteActivities[telegramUserId] = [activity, ...existing];
+    writeLocalStore(store);
+    return;
+  }
+  const existing = await listUserVoteActivities(telegramUserId);
+  const updated = [activity, ...existing];
+  const { error } = await supabase
+    .from('app_config')
+    .upsert(
+      { key: `vote_activity_${telegramUserId}`, value: JSON.stringify(updated) },
+      { onConflict: 'key' }
+    );
+  if (error) throw error;
+}
+
+async function clearAllVoteActivities(): Promise<void> {
+  if (!supabase) {
+    const store = readLocalStore();
+    store.voteActivities = {};
+    writeLocalStore(store);
+    return;
+  }
+  const { error } = await supabase
+    .from('app_config')
+    .delete()
+    .like('key', 'vote_activity_%');
   if (error) throw error;
 }
 
@@ -1531,24 +1628,48 @@ export function createApiApp() {
 
   app.get('/api/public/bootstrap', async (_req: Request, res: Response) => {
     try {
-      const [candidates, eventStartTime, winnerConfig, botConfig] = await Promise.all([
-        listCandidates(),
-        getAppConfigValue<string>('event_start_time', new Date(Date.now() - 60000).toISOString()),
-        getAppConfigValue<WinnerConfigRecord>('winner_config', {
-          isAnnounced: false,
-          kingId: null,
-          queenId: null,
-        }),
-        getAppConfigValue<BotConfigRecord>('bot_config', DEFAULT_BOT_CONFIG),
-      ]);
+      const [candidates, eventStartTime, winnerConfig, votingStatusConfig, botConfig] =
+        await Promise.all([
+          listCandidates(),
+          getAppConfigValue<string>('event_start_time', new Date(Date.now() - 60000).toISOString()),
+          getAppConfigValue<WinnerConfigRecord>('winner_config', {
+            isAnnounced: false,
+            kingId: null,
+            queenId: null,
+          }),
+          getAppConfigValue<VotingStatusConfigRecord>(
+            'voting_status_config',
+            DEFAULT_VOTING_STATUS_CONFIG
+          ),
+          getAppConfigValue<BotConfigRecord>('bot_config', DEFAULT_BOT_CONFIG),
+        ]);
       res.json({
         candidates,
         eventStartTime,
         winnerConfig,
+        votingStatusConfig,
         rulesNotice: botConfig.rulesNotice || DEFAULT_BOT_CONFIG.rulesNotice,
       });
     } catch (err: any) {
       res.status(500).json({ error: err?.message || 'Failed to load voting data' });
+    }
+  });
+
+  app.post('/api/votes/my-activity', async (req: Request, res: Response) => {
+    try {
+      const { identity, error } = resolveTelegramIdentity(req.body);
+      if (error) {
+        res.status(401).json({ error });
+        return;
+      }
+      if (!identity?.telegramUserId) {
+        res.json({ activities: [] });
+        return;
+      }
+      const activities = await listUserVoteActivities(identity.telegramUserId);
+      res.json({ activities });
+    } catch (err: any) {
+      res.status(500).json({ error: err?.message || 'Failed to load voting activity' });
     }
   });
 
@@ -1713,13 +1834,17 @@ export function createApiApp() {
         return;
       }
 
-      const [eventStartTime, winnerConfig, botConfig] = await Promise.all([
+      const [eventStartTime, winnerConfig, votingStatusConfig, botConfig] = await Promise.all([
         getAppConfigValue<string>('event_start_time', new Date(Date.now() - 60000).toISOString()),
         getAppConfigValue<WinnerConfigRecord>('winner_config', {
           isAnnounced: false,
           kingId: null,
           queenId: null,
         }),
+        getAppConfigValue<VotingStatusConfigRecord>(
+          'voting_status_config',
+          DEFAULT_VOTING_STATUS_CONFIG
+        ),
         getAppConfigValue<BotConfigRecord>('bot_config', DEFAULT_BOT_CONFIG),
       ]);
 
@@ -1881,6 +2006,24 @@ export function createApiApp() {
           telegramName: identity.telegramName,
           hasVoted: true,
         });
+      }
+
+      try {
+        await appendUserVoteActivity(identity.telegramUserId, {
+          id: `act-${crypto.randomUUID().slice(0, 8)}`,
+          roundLabel: votingStatusConfig.unlockLabel?.trim() || 'General Voting',
+          kingId: king.id,
+          kingName: `#${king.candidateNumber} ${king.name}`,
+          queenId: queen.id,
+          queenName: `#${queen.candidateNumber} ${queen.name}`,
+          studentName: student.name,
+          studentYear: student.year,
+          studentMajor: student.major,
+          studentRollNumber: student.rollNumber,
+          votedAt: now,
+        });
+      } catch (actErr: any) {
+        console.warn('[Vote Activity] Failed to append activity:', actErr?.message || actErr);
       }
 
       let botDmSent = false;
@@ -2125,7 +2268,7 @@ export function createApiApp() {
         const isCommitteeViewer = req.adminUser?.role === 'Committee';
 
         if (isCommitteeViewer) {
-          const [candidates, students, votes, eventStartTime, winnerConfig] =
+          const [candidates, students, votes, eventStartTime, winnerConfig, votingStatusConfig] =
             await Promise.all([
               listCandidates(),
               listStudents(),
@@ -2139,6 +2282,10 @@ export function createApiApp() {
                 kingId: null,
                 queenId: null,
               }),
+              getAppConfigValue<VotingStatusConfigRecord>(
+                'voting_status_config',
+                DEFAULT_VOTING_STATUS_CONFIG
+              ),
             ]);
 
           const tally: { Male: Record<string, number>; Female: Record<string, number> } = {
@@ -2160,6 +2307,7 @@ export function createApiApp() {
             majorPasscodes: {},
             eventStartTime,
             winnerConfig,
+            votingStatusConfig,
             botConfig: DEFAULT_BOT_CONFIG,
             telegramUsers: [],
             botConfigured: false,
@@ -2176,6 +2324,7 @@ export function createApiApp() {
           majorPasscodes,
           eventStartTime,
           winnerConfig,
+          votingStatusConfig,
           botConfig,
           rawWebhookInfo,
         ] = await Promise.all([
@@ -2195,6 +2344,10 @@ export function createApiApp() {
             kingId: null,
             queenId: null,
           }),
+          getAppConfigValue<VotingStatusConfigRecord>(
+            'voting_status_config',
+            DEFAULT_VOTING_STATUS_CONFIG
+          ),
           getAppConfigValue<BotConfigRecord>('bot_config', DEFAULT_BOT_CONFIG),
           process.env.TELEGRAM_BOT_TOKEN
             ? callTelegramApi('getWebhookInfo', {}).catch(() => null)
@@ -2237,6 +2390,7 @@ export function createApiApp() {
           majorPasscodes,
           eventStartTime,
           winnerConfig,
+          votingStatusConfig,
           botConfig,
           telegramUsers,
           botConfigured: Boolean(process.env.TELEGRAM_BOT_TOKEN),
@@ -2425,35 +2579,100 @@ export function createApiApp() {
         }
         await setAppConfigValue('event_start_time', isoDate);
 
-        const nowMs = Date.now();
-        const isLocked = parsedMs > nowMs;
-        let broadcastMsg = '';
-        if (!isLocked) {
-          broadcastMsg =
-            'Voting ကို ဖွင့်လှစ် (Unlock) လိုက်ပါပြီ။\n\nအောက်ပါခလုတ်ကို နှိပ်၍ နှစ်သက်ရာ King & Queen များကို ယခုပင် မဲပေးနိုင်ပါပြီ။';
-        } else if (parsedMs - nowMs > 180 * 24 * 60 * 60 * 1000) {
-          broadcastMsg =
-            'Voting ကို ယာယီပိတ် (Lock) ထားလိုက်ပါပြီ။ မဲပေးချိန် ပြန်လည်ဖွင့်လှစ်သည့်အခါ ထပ်မံအကြောင်းကြားပေးပါမည်။';
-        } else {
-          const scheduleStr = new Date(parsedMs).toLocaleString('en-US', {
-            dateStyle: 'medium',
-            timeStyle: 'short',
-          });
-          broadcastMsg = `Voting စတင်ဖွင့်လှစ်မည့်အချိန်ကို သတ်မှတ် (Lock) ထားပါသည်။\nဖွင့်လှစ်မည့်အချိန်: ${scheduleStr}`;
+        const currentStatus = await getAppConfigValue<VotingStatusConfigRecord>(
+          'voting_status_config',
+          DEFAULT_VOTING_STATUS_CONFIG
+        );
+        const nextStatus: VotingStatusConfigRecord = {
+          lockReason:
+            typeof req.body?.lockReason === 'string'
+              ? req.body.lockReason.trim()
+              : currentStatus.lockReason,
+          unlockLabel:
+            typeof req.body?.unlockLabel === 'string'
+              ? req.body.unlockLabel.trim()
+              : currentStatus.unlockLabel,
+          autoNotifyUsers: currentStatus.autoNotifyUsers,
+        };
+        if (
+          typeof req.body?.lockReason === 'string' ||
+          typeof req.body?.unlockLabel === 'string'
+        ) {
+          await setAppConfigValue('voting_status_config', nextStatus);
         }
 
-        const notifyResult = await broadcastToAllTelegramUsers(req, broadcastMsg, {
-          includeWebAppButton: true,
-        });
+        const nowMs = Date.now();
+        const isLocked = parsedMs > nowMs;
+        let notifyResult = { sentCount: 0, failedCount: 0, totalTargets: 0 };
+
+        if (nextStatus.autoNotifyUsers) {
+          let broadcastMsg = '';
+          if (!isLocked) {
+            const roundLine = nextStatus.unlockLabel
+              ? `\nအစီအစဉ်: ${nextStatus.unlockLabel}`
+              : '';
+            broadcastMsg = `Voting ကို ဖွင့်လှစ် (Unlock) လိုက်ပါပြီ။${roundLine}\n\nအောက်ပါခလုတ်ကို နှိပ်၍ နှစ်သက်ရာ King & Queen များကို ယခုပင် မဲပေးနိုင်ပါပြီ။`;
+          } else if (parsedMs - nowMs > 180 * 24 * 60 * 60 * 1000) {
+            const reasonLine = nextStatus.lockReason
+              ? `\nအကြောင်းအရာ: ${nextStatus.lockReason}`
+              : '';
+            broadcastMsg = `Voting ကို ယာယီပိတ် (Lock) ထားလိုက်ပါပြီ။${reasonLine}\nမဲပေးချိန် ပြန်လည်ဖွင့်လှစ်သည့်အခါ ထပ်မံအကြောင်းကြားပေးပါမည်။`;
+          } else {
+            const scheduleStr = new Date(parsedMs).toLocaleString('en-US', {
+              dateStyle: 'medium',
+              timeStyle: 'short',
+            });
+            const reasonLine = nextStatus.lockReason
+              ? `\nအကြောင်းအရာ: ${nextStatus.lockReason}`
+              : '';
+            broadcastMsg = `Voting စတင်ဖွင့်လှစ်မည့်အချိန်ကို သတ်မှတ် (Lock) ထားပါသည်။${reasonLine}\nဖွင့်လှစ်မည့်အချိန်: ${scheduleStr}`;
+          }
+
+          notifyResult = await broadcastToAllTelegramUsers(req, broadcastMsg, {
+            includeWebAppButton: true,
+          });
+        }
 
         res.json({
           eventStartTime: isoDate,
           isLocked,
+          votingStatusConfig: nextStatus,
           notifiedUsersCount: notifyResult.sentCount,
           failedUsersCount: notifyResult.failedCount,
         });
       } catch (err: any) {
         res.status(500).json({ error: err?.message || 'Failed to update event time' });
+      }
+    }
+  );
+
+  app.put(
+    '/api/admin/voting-status',
+    requireAdminAuth,
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const current = await getAppConfigValue<VotingStatusConfigRecord>(
+          'voting_status_config',
+          DEFAULT_VOTING_STATUS_CONFIG
+        );
+        const next: VotingStatusConfigRecord = {
+          lockReason:
+            typeof req.body?.lockReason === 'string'
+              ? req.body.lockReason.trim()
+              : current.lockReason,
+          unlockLabel:
+            typeof req.body?.unlockLabel === 'string'
+              ? req.body.unlockLabel.trim()
+              : current.unlockLabel,
+          autoNotifyUsers:
+            typeof req.body?.autoNotifyUsers === 'boolean'
+              ? req.body.autoNotifyUsers
+              : current.autoNotifyUsers,
+        };
+        await setAppConfigValue('voting_status_config', next);
+        res.json({ votingStatusConfig: next });
+      } catch (err: any) {
+        res.status(500).json({ error: err?.message || 'Failed to update voting status' });
       }
     }
   );
@@ -2470,8 +2689,13 @@ export function createApiApp() {
         };
         await setAppConfigValue('winner_config', config);
 
+        const votingStatus = await getAppConfigValue<VotingStatusConfigRecord>(
+          'voting_status_config',
+          DEFAULT_VOTING_STATUS_CONFIG
+        );
+
         let notifyResult = { sentCount: 0, failedCount: 0, totalTargets: 0 };
-        if (config.isAnnounced) {
+        if (config.isAnnounced && votingStatus.autoNotifyUsers) {
           const candidates = await listCandidates();
           const king = candidates.find((c) => c.id === config.kingId);
           const queen = candidates.find((c) => c.id === config.queenId);
@@ -2511,8 +2735,9 @@ export function createApiApp() {
   app.post(
     '/api/admin/votes/reset',
     requireAdminAuth,
-    async (_req: AuthenticatedRequest, res: Response) => {
+    async (req: AuthenticatedRequest, res: Response) => {
       try {
+        const resetActivity = Boolean(req.body?.resetActivity);
         if (!supabase) {
           const store = readLocalStore();
           store.votes = [];
@@ -2526,6 +2751,9 @@ export function createApiApp() {
           store.telegramUsers.forEach((u) => {
             u.hasVoted = false;
           });
+          if (resetActivity) {
+            store.voteActivities = {};
+          }
           writeLocalStore(store);
         } else {
           await supabase
@@ -2550,8 +2778,11 @@ export function createApiApp() {
           } catch {
             // optional table
           }
+          if (resetActivity) {
+            await clearAllVoteActivities();
+          }
         }
-        res.json({ success: true });
+        res.json({ success: true, activityReset: resetActivity });
       } catch (err: any) {
         res.status(500).json({ error: err?.message || 'Failed to reset votes' });
       }

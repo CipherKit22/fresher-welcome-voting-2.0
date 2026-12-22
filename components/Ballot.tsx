@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { ArrowRight, Check, Clock, Crown, Lock } from 'lucide-react';
-import { Candidate, Votes } from '../types';
+import { ArrowRight, Check, Clock, Crown, Lock, Sparkles } from 'lucide-react';
+import { Candidate, Votes, VotingStatusConfig } from '../types';
 import CandidateCard from './CandidateCard';
 
 interface BallotProps {
   candidates: Candidate[];
   eventStartTime: string;
+  votingStatusConfig?: VotingStatusConfig;
   initialVotes: Votes;
   onProceedToVerify: (votes: Votes) => void;
 }
@@ -13,6 +14,7 @@ interface BallotProps {
 const Ballot: React.FC<BallotProps> = ({
   candidates,
   eventStartTime,
+  votingStatusConfig,
   initialVotes,
   onProceedToVerify,
 }) => {
@@ -87,7 +89,9 @@ const Ballot: React.FC<BallotProps> = ({
             </div>
             <div>
               <h2 className="text-sm font-bold text-[#1f2421]">
-                Voting opens shortly
+                {votingStatusConfig?.lockReason?.trim()
+                  ? `Voting Locked · ${votingStatusConfig.lockReason.trim()}`
+                  : 'Voting opens shortly'}
               </h2>
               <p className="text-xs text-[#3b4240] mt-0.5">
                 You can browse and pre-select candidates now. Submission unlocks when the timer reaches zero.
@@ -103,9 +107,17 @@ const Ballot: React.FC<BallotProps> = ({
       {/* Heading & Section Switcher */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-[#1f2421]">
-            Select King & Queen
-          </h2>
+          <div className="flex items-center gap-2 flex-wrap">
+            <h2 className="text-xl sm:text-2xl font-bold text-[#1f2421]">
+              Select King & Queen
+            </h2>
+            {isEventStarted && votingStatusConfig?.unlockLabel?.trim() && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#eef6e6] border border-[#4c6b36]/50 text-[11px] font-bold text-[#2d421f]">
+                <Sparkles className="w-3 h-3" />
+                {votingStatusConfig.unlockLabel.trim()}
+              </span>
+            )}
+          </div>
           <p className="text-sm text-[#4a4f4d] mt-0.5">
             နှစ်သက်ရာ King (၁) ဦးနှင့် Queen (၁) ဦးကို ရွေးချယ်ပါ
           </p>

@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   BarChart3,
+  Bell,
+  BellOff,
   Bot,
   Check,
   Code2,
@@ -10,12 +12,14 @@ import {
   Eye,
   KeyRound,
   Loader2,
+  Lock,
   Plus,
   RefreshCw,
   RotateCcw,
   Search,
   Send,
   Settings,
+  Unlock,
   Users,
   X,
   Zap,
@@ -28,6 +32,7 @@ import {
   StudentInfo,
   TelegramBotUser,
   VoteRecord,
+  VotingStatusConfig,
   WinnerConfig,
   Year,
 } from '../types';
@@ -49,6 +54,7 @@ import {
   adminUpdateEventTime,
   adminUpdateMajorPasscode,
   adminUpdateStudent,
+  adminUpdateVotingStatus,
   adminUpdateWinnerConfig,
   fetchAdminOverview,
   fetchServerHealth,
@@ -108,6 +114,33 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
     kingId: null,
     queenId: null,
   });
+  const [votingStatusConfig, setVotingStatusConfig] = useState<VotingStatusConfig>({
+    lockReason: '',
+    unlockLabel: '',
+    autoNotifyUsers: false,
+  });
+  const [lockReasonInput, setLockReasonInput] = useState('');
+  const [unlockLabelInput, setUnlockLabelInput] = useState('');
+  const [savingVotingStatus, setSavingVotingStatus] = useState(false);
+
+  const [confirmModal, setConfirmModal] = useState<
+    | {
+        type: 'lock' | 'unlock' | 'save-time' | 'announce-winners' | 'hide-winners';
+        title: string;
+        description: string;
+        confirmLabel: string;
+        tone: 'danger' | 'success' | 'primary';
+        onConfirm: () => Promise<void>;
+      }
+    | {
+        type: 'reset-votes';
+        title: string;
+        description: string;
+      }
+    | null
+  >(null);
+  const [resetAlsoActivity, setResetAlsoActivity] = useState(false);
+  const [confirmSubmitting, setConfirmSubmitting] = useState(false);
   const [botConfig, setBotConfig] = useState<BotConfig>(DEFAULT_BOT_CONFIG);
   const [telegramUsers, setTelegramUsers] = useState<TelegramBotUser[]>([]);
   const [botConfigured, setBotConfigured] = useState(false);
@@ -195,6 +228,11 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
       setMajorPasscodes(data.majorPasscodes);
       setEventStartTime(data.eventStartTime);
       setWinnerConfig(data.winnerConfig);
+      if (data.votingStatusConfig) {
+        setVotingStatusConfig(data.votingStatusConfig);
+        setLockReasonInput(data.votingStatusConfig.lockReason || '');
+        setUnlockLabelInput(data.votingStatusConfig.unlockLabel || '');
+      }
       setSelectedKingId(data.winnerConfig.kingId || '');
       setSelectedQueenId(data.winnerConfig.queenId || '');
       setBotConfig(data.botConfig);
@@ -383,9 +421,52 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
     }
   };
 
-  const handleUpdateTiming = async (isoTime: string) => {
+  const handleToggleAutoNotify = async () => {
+    if (savingVotingStatus) return;
+    setSavingVotingStatus(true);
     try {
-      const res = await adminUpdateEventTime(adminToken, isoTime);
+      const nextVal = !votingStatusConfig.autoNotifyUsers;
+      const res = await adminUpdateVotingStatus(adminToken, {
+        autoNotifyUsers: nextVal,
+      });
+      setVotingStatusConfig(res.votingStatusConfig);
+      showToast(
+        nextVal
+          ? 'Bot Auto-Notify turned ON'
+          : 'Bot Auto-Notify turned OFF'
+      );
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to update notification toggle', 'error');
+    } finally {
+      setSavingVotingStatus(false);
+    }
+  };
+
+  const handleSaveLabels = async () => {
+    if (savingVotingStatus) return;
+    setSavingVotingStatus(true);
+    try {
+      const res = await adminUpdateVotingStatus(adminToken, {
+        lockReason: lockReasonInput.trim(),
+        unlockLabel: unlockLabelInput.trim(),
+      });
+      setVotingStatusConfig(res.votingStatusConfig);
+      setLockReasonInput(res.votingStatusConfig.lockReason);
+      setUnlockLabelInput(res.votingStatusConfig.unlockLabel);
+      showToast('Round & lock labels saved');
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to save labels', 'error');
+    } finally {
+      setSavingVotingStatus(false);
+    }
+  };
+
+  const handleUpdateTiming = async (
+    isoTime: string,
+    labels?: { lockReason?: string; unlockLabel?: string }
+  ) => {
+    try {
+      const res = await adminUpdateEventTime(adminToken, isoTime, labels);
       await loadOverview();
       const sentNote =
         typeof res.notifiedUsersCount === 'number' && res.notifiedUsersCount > 0
@@ -397,14 +478,115 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
     }
   };
 
-  const handleResetVotes = async () => {
+  const handleResetVotes = async (resetActivity: boolean) => {
     try {
-      await adminResetAllVotes(adminToken);
+      await adminResetAllVotes(adminToken, resetActivity);
       await loadOverview();
-      showToast('All votes and Telegram voter locks cleared');
+      showToast(
+        resetActivity
+          ? 'All votes, Telegram locks & user activity logs cleared'
+          : 'All votes and Telegram voter locks cleared (activity logs kept)'
+      );
     } catch (err: any) {
       showToast(err?.message || 'Reset failed', 'error');
     }
+  };
+
+  const requestConfirmTiming = (actionType: 'lock' | 'unlock' | 'save-time') => {
+    const notifyNote = votingStatusConfig.autoNotifyUsers
+      ? 'Bot Auto-Notify is ON — all bot users will receive a message.'
+      : 'Bot Auto-Notify is OFF — no bot message will be sent.';
+
+    if (actionType === 'unlock') {
+      const labelNote = unlockLabelInput.trim()
+        ? `Round Label: "${unlockLabelInput.trim()}". `
+        : '';
+      setConfirmModal({
+        type: 'unlock',
+        title: 'Confirm Unlock Voting',
+        description: `Voting will be unlocked immediately so students can submit votes. ${labelNote}${notifyNote}`,
+        confirmLabel: 'Yes, Unlock Voting',
+        tone: 'success',
+        onConfirm: () =>
+          handleUpdateTiming(new Date().toISOString(), {
+            lockReason: lockReasonInput.trim(),
+            unlockLabel: unlockLabelInput.trim(),
+          }),
+      });
+      return;
+    }
+
+    if (actionType === 'lock') {
+      const reasonNote = lockReasonInput.trim()
+        ? `Lock Reason: "${lockReasonInput.trim()}". `
+        : '';
+      setConfirmModal({
+        type: 'lock',
+        title: 'Confirm Lock Voting',
+        description: `Voting will be locked immediately and students cannot submit votes. ${reasonNote}${notifyNote}`,
+        confirmLabel: 'Yes, Lock Voting',
+        tone: 'danger',
+        onConfirm: () =>
+          handleUpdateTiming(
+            new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
+            {
+              lockReason: lockReasonInput.trim(),
+              unlockLabel: unlockLabelInput.trim(),
+            }
+          ),
+      });
+      return;
+    }
+
+    if (!editingEventTime) {
+      showToast('Select a valid date & time first', 'error');
+      return;
+    }
+    const targetIso = new Date(editingEventTime).toISOString();
+    setConfirmModal({
+      type: 'save-time',
+      title: 'Confirm Schedule Update',
+      description: `Set voting start time to ${new Date(targetIso).toLocaleString()}. ${notifyNote}`,
+      confirmLabel: 'Save Schedule',
+      tone: 'primary',
+      onConfirm: () =>
+        handleUpdateTiming(targetIso, {
+          lockReason: lockReasonInput.trim(),
+          unlockLabel: unlockLabelInput.trim(),
+        }),
+    });
+  };
+
+  const requestConfirmWinners = (announce: boolean) => {
+    if (announce && (!selectedKingId || !selectedQueenId)) {
+      showToast('Select both King and Queen first', 'error');
+      return;
+    }
+    const notifyNote =
+      announce && votingStatusConfig.autoNotifyUsers
+        ? 'Bot Auto-Notify is ON — all bot users will be notified.'
+        : 'Bot Auto-Notify is OFF — no bot message will be sent.';
+
+    setConfirmModal({
+      type: announce ? 'announce-winners' : 'hide-winners',
+      title: announce ? 'Confirm Winner Announcement' : 'Hide Winner Reveal?',
+      description: announce
+        ? `This will publish the selected King & Queen to the Winner Reveal page. ${notifyNote}`
+        : 'This will hide the Winner Reveal page and re-open the voting view.',
+      confirmLabel: announce ? 'Announce Winners' : 'Hide Winner Reveal',
+      tone: announce ? 'primary' : 'danger',
+      onConfirm: () => handleSaveWinners(announce),
+    });
+  };
+
+  const requestConfirmResetVotes = () => {
+    setResetAlsoActivity(false);
+    setConfirmModal({
+      type: 'reset-votes',
+      title: 'Reset All Votes?',
+      description:
+        'This will permanently clear all vote tallies, student voted flags, and Telegram voter locks.',
+    });
   };
 
   const handleGodAssignVotes = async (e: React.FormEvent) => {
@@ -1932,7 +2114,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   {!winnerConfig.isAnnounced ? (
                     <button
                       type="button"
-                      onClick={() => handleSaveWinners(true)}
+                      onClick={() => requestConfirmWinners(true)}
                       className="flex-1 min-h-[48px] bg-sky-600 hover:bg-sky-700 text-white rounded-2xl text-sm font-semibold cursor-pointer"
                     >
                       Announce Winners & Reveal Page
@@ -1940,7 +2122,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   ) : (
                     <button
                       type="button"
-                      onClick={() => handleSaveWinners(false)}
+                      onClick={() => requestConfirmWinners(false)}
                       className="flex-1 min-h-[48px] border border-sky-200 hover:bg-sky-50 text-sky-900 rounded-2xl text-sm font-semibold cursor-pointer"
                     >
                       Hide Winner Reveal & Re-open Voting
@@ -1953,10 +2135,205 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
             {/* SETTINGS TAB */}
             {!isCommittee && activeTab === 'settings' && (
               <div className="max-w-2xl mx-auto space-y-6 animate-fadeIn">
+                {/* Current Voting Status Overview */}
+                <div
+                  className={`rounded-3xl p-5 border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                    isLocked
+                      ? 'bg-red-50/90 border-red-200'
+                      : 'bg-emerald-50/90 border-emerald-200'
+                  }`}
+                >
+                  <div className="flex items-start gap-3">
+                    <div
+                      className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${
+                        isLocked
+                          ? 'bg-red-100 text-red-700'
+                          : 'bg-emerald-100 text-emerald-700'
+                      }`}
+                    >
+                      {isLocked ? (
+                        <Lock className="w-5 h-5" />
+                      ) : (
+                        <Unlock className="w-5 h-5" />
+                      )}
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span
+                          className={`text-sm font-bold ${
+                            isLocked ? 'text-red-900' : 'text-emerald-900'
+                          }`}
+                        >
+                          {isLocked ? 'Voting is Currently LOCKED' : 'Voting is Currently UNLOCKED'}
+                        </span>
+                      </div>
+                      <p
+                        className={`text-xs mt-0.5 ${
+                          isLocked ? 'text-red-700' : 'text-emerald-700'
+                        }`}
+                      >
+                        {isLocked
+                          ? votingStatusConfig.lockReason
+                            ? `Lock Reason: ${votingStatusConfig.lockReason}`
+                            : 'No lock reason label set'
+                          : votingStatusConfig.unlockLabel
+                          ? `Current Round: ${votingStatusConfig.unlockLabel}`
+                          : 'No round label set'}
+                      </p>
+                    </div>
+                  </div>
+                  <span
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 ${
+                      votingStatusConfig.autoNotifyUsers
+                        ? 'bg-sky-100 text-sky-800 border border-sky-200'
+                        : 'bg-slate-100 text-slate-600 border border-slate-200'
+                    }`}
+                  >
+                    {votingStatusConfig.autoNotifyUsers ? (
+                      <Bell className="w-3.5 h-3.5" />
+                    ) : (
+                      <BellOff className="w-3.5 h-3.5" />
+                    )}
+                    Bot Auto-Notify: {votingStatusConfig.autoNotifyUsers ? 'ON' : 'OFF'}
+                  </span>
+                </div>
+
+                {/* Bot Auto-Notification Toggle */}
+                <div className="bg-white/95 border border-sky-200/80 rounded-3xl p-6 flex items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      {votingStatusConfig.autoNotifyUsers ? (
+                        <Bell className="w-4 h-4 text-sky-600" />
+                      ) : (
+                        <BellOff className="w-4 h-4 text-slate-400" />
+                      )}
+                      <h3 className="font-bold text-slate-900 text-base">
+                        Bot Auto-Notify on Major Actions
+                      </h3>
+                    </div>
+                    <p className="text-xs text-slate-500 leading-relaxed">
+                      Off ထားချိန်တွင် Lock / Unlock / Winner Reveal လုပ်သည့်အခါ Bot မှ User များထံ စာမပို့ပါ။ On ထားမှသာ အလိုအလျောက် စာပို့ပါမည်။
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={votingStatusConfig.autoNotifyUsers}
+                    disabled={savingVotingStatus}
+                    onClick={handleToggleAutoNotify}
+                    className={`relative inline-flex h-8 w-14 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none disabled:opacity-50 ${
+                      votingStatusConfig.autoNotifyUsers ? 'bg-sky-600' : 'bg-slate-300'
+                    }`}
+                  >
+                    <span
+                      className={`pointer-events-none inline-block h-7 w-7 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                        votingStatusConfig.autoNotifyUsers ? 'translate-x-6' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                {/* Round & Lock Labels */}
+                <div className="bg-white/95 border border-sky-200/80 rounded-3xl p-6 space-y-5">
+                  <div>
+                    <h3 className="font-bold text-slate-900 text-base">
+                      Round & Lock Labels
+                    </h3>
+                    <p className="text-xs text-slate-500 mt-1">
+                      Lock နေချိန်တွင် ဘာအတွက် lock နေကြောင်းနှင့် Unlock နေချိန်တွင် ဘာအချိန် (Round) ဖြစ်ကြောင်း သတ်မှတ်နိုင်ပါသည်။
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="block text-xs font-semibold text-slate-700">
+                      Unlock Round Label (မဲပေးချိန် အမည်)
+                    </label>
+                    <input
+                      type="text"
+                      value={unlockLabelInput}
+                      onChange={(e) => setUnlockLabelInput(e.target.value)}
+                      placeholder="e.g. Traditional Round, Evening Round, Performance Round"
+                      className="w-full min-h-[42px] border border-sky-200 rounded-2xl px-3.5 py-2 text-sm"
+                    />
+                    <div className="flex flex-wrap gap-1.5 pt-0.5">
+                      {[
+                        'Traditional Round',
+                        'Evening Round',
+                        'Performance Round',
+                        'Final Round',
+                      ].map((preset) => (
+                        <button
+                          key={preset}
+                          type="button"
+                          onClick={() => setUnlockLabelInput(preset)}
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-medium border cursor-pointer transition-colors ${
+                            unlockLabelInput === preset
+                              ? 'bg-emerald-100 border-emerald-300 text-emerald-900'
+                              : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                          }`}
+                        >
+                          {preset}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="block text-xs font-semibold text-slate-700">
+                      Lock Reason Label (Lock ချရသည့် အကြောင်းအရာ)
+                    </label>
+                    <input
+                      type="text"
+                      value={lockReasonInput}
+                      onChange={(e) => setLockReasonInput(e.target.value)}
+                      placeholder="e.g. Break Time, Preparing Evening Round, Counting Votes"
+                      className="w-full min-h-[42px] border border-sky-200 rounded-2xl px-3.5 py-2 text-sm"
+                    />
+                    <div className="flex flex-wrap gap-1.5 pt-0.5">
+                      {[
+                        'Break Time',
+                        'Preparing Next Round',
+                        'Counting Votes',
+                        'Voting Closed',
+                      ].map((preset) => (
+                        <button
+                          key={preset}
+                          type="button"
+                          onClick={() => setLockReasonInput(preset)}
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-medium border cursor-pointer transition-colors ${
+                            lockReasonInput === preset
+                              ? 'bg-red-100 border-red-300 text-red-900'
+                              : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                          }`}
+                        >
+                          {preset}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      disabled={savingVotingStatus}
+                      onClick={handleSaveLabels}
+                      className="min-h-[40px] px-4 bg-slate-800 hover:bg-slate-900 text-white rounded-2xl text-xs font-semibold cursor-pointer disabled:opacity-50"
+                    >
+                      Save Labels Only
+                    </button>
+                  </div>
+                </div>
+
+                {/* Voting Schedule & Lock */}
                 <div className="bg-white/95 border border-sky-200/80 rounded-3xl p-6 space-y-4">
-                  <h3 className="font-bold text-slate-900 text-base">
-                    Voting Schedule & Lock
-                  </h3>
+                  <div>
+                    <h3 className="font-bold text-slate-900 text-base">
+                      Voting Schedule & Lock Actions
+                    </h3>
+                    <p className="text-xs text-slate-500 mt-1">
+                      မတော်တဆ ထိမိခြင်းမဖြစ်စေရန် ခလုတ်နှိပ်တိုင်း Confirm ထပ်မံမေးမြန်းပါမည်။
+                    </p>
+                  </div>
                   <div className="flex flex-col sm:flex-row gap-3">
                     <input
                       type="datetime-local"
@@ -1966,37 +2343,33 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     />
                     <button
                       type="button"
-                      onClick={() =>
-                        editingEventTime &&
-                        handleUpdateTiming(new Date(editingEventTime).toISOString())
-                      }
-                      className="min-h-[44px] px-5 bg-sky-600 text-white rounded-2xl text-xs font-semibold cursor-pointer"
+                      onClick={() => requestConfirmTiming('save-time')}
+                      className="min-h-[44px] px-5 bg-sky-600 hover:bg-sky-700 text-white rounded-2xl text-xs font-semibold cursor-pointer"
                     >
                       Save Time
                     </button>
                   </div>
-                  <div className="grid grid-cols-2 gap-3 pt-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                     <button
                       type="button"
-                      onClick={() => handleUpdateTiming(new Date().toISOString())}
-                      className="min-h-[44px] bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl text-xs font-semibold cursor-pointer"
+                      onClick={() => requestConfirmTiming('unlock')}
+                      className="min-h-[48px] bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
                     >
-                      Unlock & Start Now
+                      <Unlock className="w-4 h-4" />
+                      <span>Unlock & Start Now</span>
                     </button>
                     <button
                       type="button"
-                      onClick={() =>
-                        handleUpdateTiming(
-                          new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString()
-                        )
-                      }
-                      className="min-h-[44px] bg-red-600 hover:bg-red-700 text-white rounded-2xl text-xs font-semibold cursor-pointer"
+                      onClick={() => requestConfirmTiming('lock')}
+                      className="min-h-[48px] bg-red-600 hover:bg-red-700 text-white rounded-2xl text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
                     >
-                      Lock Voting
+                      <Lock className="w-4 h-4" />
+                      <span>Lock Voting</span>
                     </button>
                   </div>
                 </div>
 
+                {/* Reset All Votes */}
                 <div className="bg-red-50 border border-red-200 rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
                     <h3 className="font-bold text-red-900 text-base">Reset All Votes</h3>
@@ -2006,7 +2379,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   </div>
                   <button
                     type="button"
-                    onClick={handleResetVotes}
+                    onClick={requestConfirmResetVotes}
                     className="min-h-[44px] px-5 bg-red-600 hover:bg-red-700 text-white rounded-2xl text-xs font-semibold shrink-0 cursor-pointer"
                   >
                     Reset Votes
@@ -2425,6 +2798,106 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </button>
             </div>
           </form>
+        </div>
+      )}
+      {/* Confirmation Modal for Settings & Major Actions */}
+      {confirmModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-xl border border-sky-200/80 animate-fadeIn">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div
+                  className={`w-9 h-9 rounded-2xl flex items-center justify-center shrink-0 ${
+                    confirmModal.type === 'reset-votes' || confirmModal.tone === 'danger'
+                      ? 'bg-red-100 text-red-700'
+                      : confirmModal.tone === 'success'
+                      ? 'bg-emerald-100 text-emerald-700'
+                      : 'bg-sky-100 text-sky-700'
+                  }`}
+                >
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+                <h3 className="font-bold text-slate-900 text-base">
+                  {confirmModal.title}
+                </h3>
+              </div>
+              <button
+                type="button"
+                disabled={confirmSubmitting}
+                onClick={() => setConfirmModal(null)}
+                className="text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <p className="text-sm text-slate-600 leading-relaxed">
+              {confirmModal.description}
+            </p>
+
+            {confirmModal.type === 'reset-votes' && (
+              <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 space-y-2">
+                <label className="flex items-start gap-2.5 text-xs text-amber-950 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={resetAlsoActivity}
+                    onChange={(e) => setResetAlsoActivity(e.target.checked)}
+                    className="mt-0.5 rounded border-amber-400"
+                  />
+                  <span>
+                    <strong className="block font-semibold">
+                      Also reset all users&apos; Voting Activity Logs?
+                    </strong>
+                    <span className="text-amber-800 block mt-0.5">
+                      Uncheck to keep users&apos; past voting history across rounds. Check to erase all activity logs too.
+                    </span>
+                  </span>
+                </label>
+              </div>
+            )}
+
+            <div className="flex gap-3 pt-2">
+              <button
+                type="button"
+                disabled={confirmSubmitting}
+                onClick={() => setConfirmModal(null)}
+                className="flex-1 min-h-[44px] border border-slate-200 hover:bg-slate-50 rounded-2xl text-sm font-semibold text-slate-700 cursor-pointer disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={confirmSubmitting}
+                onClick={async () => {
+                  setConfirmSubmitting(true);
+                  try {
+                    if (confirmModal.type === 'reset-votes') {
+                      await handleResetVotes(resetAlsoActivity);
+                    } else {
+                      await confirmModal.onConfirm();
+                    }
+                    setConfirmModal(null);
+                  } finally {
+                    setConfirmSubmitting(false);
+                  }
+                }}
+                className={`flex-1 min-h-[44px] rounded-2xl text-sm font-semibold text-white inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 ${
+                  confirmModal.type === 'reset-votes' || confirmModal.tone === 'danger'
+                    ? 'bg-red-600 hover:bg-red-700'
+                    : confirmModal.tone === 'success'
+                    ? 'bg-emerald-600 hover:bg-emerald-700'
+                    : 'bg-sky-600 hover:bg-sky-700'
+                }`}
+              >
+                {confirmSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                <span>
+                  {confirmModal.type === 'reset-votes'
+                    ? 'Confirm Reset'
+                    : confirmModal.confirmLabel}
+                </span>
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

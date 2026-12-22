@@ -11,6 +11,7 @@ import {
   Candidate,
   TelegramUserInfo,
   Votes,
+  VotingStatusConfig,
   WinnerConfig,
 } from './types';
 import { APP_LOGO_PATH, CODE_CANDIDATES, DEFAULT_BOT_CONFIG } from './constants';
@@ -40,6 +41,11 @@ const App: React.FC = () => {
     isAnnounced: false,
     kingId: null,
     queenId: null,
+  });
+  const [votingStatusConfig, setVotingStatusConfig] = useState<VotingStatusConfig>({
+    lockReason: '',
+    unlockLabel: '',
+    autoNotifyUsers: false,
   });
 
   const [telegramUser, setTelegramUser] = useState<TelegramUserInfo>(
@@ -75,6 +81,9 @@ const App: React.FC = () => {
         setEventStartTime(data.eventStartTime);
       }
       setWinnerConfig(safeWinnerConfig);
+      if (data.votingStatusConfig) {
+        setVotingStatusConfig(data.votingStatusConfig);
+      }
       if (data.rulesNotice) setRulesNotice(data.rulesNotice);
 
       if (safeWinnerConfig.isAnnounced) {
@@ -199,6 +208,8 @@ const App: React.FC = () => {
       <WelcomeScreen
         telegramUser={telegramUser}
         rulesNotice={rulesNotice}
+        eventStartTime={eventStartTime}
+        votingStatusConfig={votingStatusConfig}
         onStartVoting={() => setView('ballot')}
         isAdmin={isAdmin}
         isCommittee={isCommittee}
@@ -256,6 +267,7 @@ const App: React.FC = () => {
           <Ballot
             candidates={candidates}
             eventStartTime={eventStartTime}
+            votingStatusConfig={votingStatusConfig}
             initialVotes={selectedVotes}
             onProceedToVerify={(votes) => {
               setSelectedVotes(votes);

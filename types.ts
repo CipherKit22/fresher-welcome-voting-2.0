@@ -69,6 +69,26 @@ export interface WinnerConfig {
   queenId: string | null;
 }
 
+export interface VotingStatusConfig {
+  lockReason: string;
+  unlockLabel: string;
+  autoNotifyUsers: boolean;
+}
+
+export interface VoteActivityRecord {
+  id: string;
+  roundLabel: string;
+  kingId: string | null;
+  kingName: string;
+  queenId: string | null;
+  queenName: string;
+  studentName: string;
+  studentYear: string;
+  studentMajor: string;
+  studentRollNumber: string;
+  votedAt: string;
+}
+
 export interface BotConfig {
   welcomeMessage: string;
   openAppButtonText: string;

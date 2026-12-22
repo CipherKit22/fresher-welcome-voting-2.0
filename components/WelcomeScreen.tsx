@@ -1,11 +1,26 @@
 import React, { useState } from 'react';
-import { ChevronRight, Info, ShieldCheck } from 'lucide-react';
-import { TelegramUserInfo } from '../types';
+import {
+  ChevronRight,
+  Clock,
+  Crown,
+  History,
+  Info,
+  Loader2,
+  Lock,
+  RefreshCw,
+  ShieldCheck,
+  Sparkles,
+  X,
+} from 'lucide-react';
+import { TelegramUserInfo, VoteActivityRecord, VotingStatusConfig } from '../types';
 import { APP_LOGO_PATH } from '../constants';
+import { fetchMyVoteActivity } from '../services/apiService';
 
 interface WelcomeScreenProps {
   telegramUser: TelegramUserInfo;
   rulesNotice: string;
+  eventStartTime?: string;
+  votingStatusConfig?: VotingStatusConfig;
   onStartVoting: () => void;
   isAdmin?: boolean;
   isCommittee?: boolean;
@@ -16,6 +31,8 @@ interface WelcomeScreenProps {
 const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   telegramUser,
   rulesNotice,
+  eventStartTime,
+  votingStatusConfig,
   onStartVoting,
   isAdmin = false,
   isCommittee = false,
@@ -23,6 +40,34 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   sessionError,
 }) => {
   const [logoHidden, setLogoHidden] = useState(false);
+  const [activityOpen, setActivityOpen] = useState(false);
+  const [activityLoading, setActivityLoading] = useState(false);
+  const [activityError, setActivityError] = useState('');
+  const [activities, setActivities] = useState<VoteActivityRecord[]>([]);
+
+  const isLocked = Boolean(
+    eventStartTime &&
+      !Number.isNaN(new Date(eventStartTime).getTime()) &&
+      new Date(eventStartTime).getTime() > Date.now()
+  );
+
+  const loadActivities = async () => {
+    setActivityLoading(true);
+    setActivityError('');
+    try {
+      const res = await fetchMyVoteActivity();
+      setActivities(Array.isArray(res.activities) ? res.activities : []);
+    } catch (err: any) {
+      setActivityError(err?.message || 'Failed to load voting activity');
+    } finally {
+      setActivityLoading(false);
+    }
+  };
+
+  const handleOpenActivity = () => {
+    setActivityOpen(true);
+    loadActivities();
+  };
 
   return (
     <div className="min-h-screen flex flex-col justify-between px-4 py-7 sm:px-6 animate-fadeIn">
@@ -81,6 +126,30 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           </div>
         )}
 
+        {/* Current Voting Round / Lock Status Pill */}
+        {(isLocked || Boolean(votingStatusConfig?.unlockLabel?.trim())) && (
+          <div
+            className={`px-4 py-3 rounded-[18px] border-[1.5px] border-dashed flex items-center gap-2.5 text-xs font-semibold ${
+              isLocked
+                ? 'bg-[#fdebec] border-[#9e3b42]/55 text-[#6e1f26]'
+                : 'bg-[#eef6e6] border-[#4c6b36]/55 text-[#2d421f]'
+            }`}
+          >
+            {isLocked ? (
+              <Lock className="w-4 h-4 shrink-0" />
+            ) : (
+              <Sparkles className="w-4 h-4 shrink-0" />
+            )}
+            <span className="leading-snug">
+              {isLocked
+                ? votingStatusConfig?.lockReason?.trim()
+                  ? `Voting Locked · ${votingStatusConfig.lockReason.trim()}`
+                  : 'Voting is currently locked'
+                : `Voting Open · ${votingStatusConfig?.unlockLabel?.trim()}`}
+            </span>
+          </div>
+        )}
+
         {/* White Dashed Card: Voting Rules, Steps & Blush Pink Action Button */}
         <div
           style={{ '--stagger': 2 } as React.CSSProperties}
@@ -134,6 +203,29 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           </button>
         </div>
 
+        {/* User Voting Activity Log Button */}
+        <button
+          type="button"
+          onClick={handleOpenActivity}
+          style={{ '--stagger': 3 } as React.CSSProperties}
+          className="animate-staggerRise w-full text-left bg-[#fdf3f7] hover:bg-[#fbe6ee] border-[1.5px] border-dashed border-[#343a38]/70 rounded-[20px] px-4 py-3.5 flex items-center justify-between gap-3 transition-all hover:-translate-y-0.5 cursor-pointer"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-xl bg-white border border-[#2f3533]/30 flex items-center justify-center text-[#1f2421] shrink-0">
+              <History className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <p className="font-bold text-sm text-[#1f2421]">
+                My Voting Activity · မဲပေးမှုမှတ်တမ်း
+              </p>
+              <p className="text-xs text-[#4a4f4d] truncate">
+                မိမိမဲပေးခဲ့သမျှ မှတ်တမ်းများကို ပြန်လည်ကြည့်ရှုရန်
+              </p>
+            </div>
+          </div>
+          <ChevronRight className="w-4 h-4 text-[#2f3533] shrink-0" />
+        </button>
+
         {/* Sage Green Dashed Card: Admin Access Only */}
         {isAdmin && onOpenAdmin && (
           <button
@@ -166,6 +258,111 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           CEIT 4th year Tay Zar Min Htay
         </p>
       </footer>
+
+      {/* My Voting Activity Modal */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 bg-[#1f2421]/45 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-[#fffefe] border-[1.5px] border-dashed border-[#343a38]/80 rounded-[26px] max-w-md w-full max-h-[82vh] flex flex-col shadow-xl animate-fadeIn overflow-hidden">
+            <div className="px-5 py-4 border-b border-dashed border-[#343a38]/30 flex items-center justify-between gap-3 bg-[#fdf3f7]">
+              <div className="flex items-center gap-2">
+                <History className="w-4 h-4 text-[#1f2421]" />
+                <h3 className="font-bold text-sm text-[#1f2421]">
+                  My Voting Activity
+                </h3>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={loadActivities}
+                  disabled={activityLoading}
+                  className="p-1.5 rounded-full hover:bg-white/80 text-[#3b4240] cursor-pointer disabled:opacity-50"
+                  title="Refresh"
+                >
+                  <RefreshCw
+                    className={`w-4 h-4 ${activityLoading ? 'animate-spin' : ''}`}
+                  />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActivityOpen(false)}
+                  className="p-1.5 rounded-full hover:bg-white/80 text-[#3b4240] cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="p-5 overflow-y-auto space-y-3 flex-1">
+              {activityLoading ? (
+                <div className="py-10 flex flex-col items-center justify-center text-xs text-[#4a4f4d] gap-2">
+                  <Loader2 className="w-5 h-5 animate-spin text-[#1f2421]" />
+                  <span>Loading your voting activity...</span>
+                </div>
+              ) : activityError ? (
+                <div className="p-4 rounded-2xl bg-[#fdebec] border border-[#9e3b42]/40 text-xs text-[#6e1f26]">
+                  {activityError}
+                </div>
+              ) : activities.length === 0 ? (
+                <div className="py-10 text-center space-y-1.5">
+                  <p className="text-sm font-semibold text-[#1f2421]">
+                    No voting activity yet
+                  </p>
+                  <p className="text-xs text-[#5e5a58]">
+                    သင်မဲပေးပြီးသည့်အခါ ဤနေရာတွင် မှတ်တမ်းအဖြစ် ပေါ်လာပါမည်။
+                  </p>
+                </div>
+              ) : (
+                activities.map((act) => (
+                  <div
+                    key={act.id}
+                    className="bg-[#dff0f8]/55 border-[1.5px] border-dashed border-[#343a38]/55 rounded-[18px] p-4 space-y-2.5 text-xs"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#dae4b8] border border-[#2f3533]/40 text-[11px] font-bold text-[#1f2421]">
+                        {act.roundLabel || 'General Voting'}
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-[11px] text-[#4a4f4d] tabular-nums">
+                        <Clock className="w-3 h-3" />
+                        {new Date(act.votedAt).toLocaleString('en-US', {
+                          month: 'short',
+                          day: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </span>
+                    </div>
+
+                    <div className="space-y-1 pt-1 border-t border-dashed border-[#343a38]/25">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[#4a4f4d] inline-flex items-center gap-1">
+                          <Crown className="w-3.5 h-3.5 text-[#1f2421]" />
+                          King
+                        </span>
+                        <span className="font-bold text-[#1f2421] text-right">
+                          {act.kingName}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[#4a4f4d] inline-flex items-center gap-1">
+                          <Crown className="w-3.5 h-3.5 text-[#1f2421]" />
+                          Queen
+                        </span>
+                        <span className="font-bold text-[#1f2421] text-right">
+                          {act.queenName}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="pt-1 border-t border-dashed border-[#343a38]/25 text-[11px] text-[#4a4f4d]">
+                      Voter: <span className="font-semibold text-[#1f2421]">{act.studentName}</span> · {act.studentYear} · {act.studentMajor} · Roll {act.studentRollNumber}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
