@@ -24,6 +24,7 @@ interface WelcomeScreenProps {
   onStartVoting: () => void;
   isAdmin?: boolean;
   isCommittee?: boolean;
+  isVolunteer?: boolean;
   onOpenAdmin?: () => void;
   sessionError?: string;
 }
@@ -36,6 +37,7 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   onStartVoting,
   isAdmin = false,
   isCommittee = false,
+  isVolunteer = false,
   onOpenAdmin,
   sessionError,
 }) => {
@@ -236,10 +238,16 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           >
             <div>
               <p className="font-bold text-sm text-[#1f2421]">
-                {isCommittee ? 'View Voting Results' : 'Open Admin Console'}
+                {isVolunteer
+                  ? 'Open Volunteer Console'
+                  : isCommittee
+                  ? 'View Voting Results'
+                  : 'Open Admin Console'}
               </p>
               <p className="text-xs text-[#3b4240]">
-                {isCommittee
+                {isVolunteer
+                  ? 'Major passcodes & student voting status (view only)'
+                  : isCommittee
                   ? 'Live King & Queen vote standings (view only)'
                   : 'Live vote standings, student list & settings'}
               </p>

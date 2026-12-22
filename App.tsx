@@ -174,6 +174,7 @@ const App: React.FC = () => {
 
   const isAdmin = Boolean(adminSession);
   const isCommittee = adminSession?.role === AdminRole.Committee;
+  const isVolunteer = adminSession?.role === AdminRole.Volunteer;
 
   if (view === 'admin-dashboard' && adminSession) {
     return (
@@ -197,6 +198,7 @@ const App: React.FC = () => {
         queenId={winnerConfig?.queenId ?? null}
         isAdmin={isAdmin}
         isCommittee={isCommittee}
+        isVolunteer={isVolunteer}
         onOpenAdmin={() => setView('admin-dashboard')}
         sessionError={sessionError}
       />
@@ -213,6 +215,7 @@ const App: React.FC = () => {
         onStartVoting={() => setView('ballot')}
         isAdmin={isAdmin}
         isCommittee={isCommittee}
+        isVolunteer={isVolunteer}
         onOpenAdmin={() => setView('admin-dashboard')}
         sessionError={sessionError}
       />
@@ -256,7 +259,7 @@ const App: React.FC = () => {
               className="min-h-[36px] px-3 rounded-full bg-[#dae4b8] border border-[#2f3533] text-xs font-semibold text-[#1f2421] hover:bg-[#cedb9f] inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
             >
               <ShieldCheck className="w-3.5 h-3.5" />
-              <span>{isCommittee ? 'Results' : 'Admin'}</span>
+              <span>{isVolunteer ? 'Volunteer' : isCommittee ? 'Results' : 'Admin'}</span>
             </button>
           )}
         </div>

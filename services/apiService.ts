@@ -2,6 +2,8 @@ import {
   AdminRole,
   BotConfig,
   Candidate,
+  StaffMember,
+  StaffRole,
   StudentInfo,
   TelegramBotUser,
   TelegramUserInfo,
@@ -195,6 +197,7 @@ export interface AdminOverviewResponse {
   votingStatusConfig: VotingStatusConfig;
   botConfig: BotConfig;
   telegramUsers: TelegramBotUser[];
+  staffMembers?: StaffMember[];
   botConfigured: boolean;
   supabaseConfigured?: boolean;
   supabaseKeyRole?: string;
@@ -299,6 +302,23 @@ export const adminResetAllVotes = (token: string, resetActivity = false) =>
   requestJson<{ success: boolean; activityReset?: boolean }>(
     '/api/admin/votes/reset',
     { method: 'POST', body: JSON.stringify({ resetActivity }) },
+    token
+  );
+
+export const adminUpsertStaffMember = (
+  token: string,
+  payload: { telegramUserId: string; name?: string; role: StaffRole }
+) =>
+  requestJson<{ staffMembers: StaffMember[] }>(
+    '/api/admin/staff',
+    { method: 'POST', body: JSON.stringify(payload) },
+    token
+  );
+
+export const adminDeleteStaffMember = (token: string, telegramUserId: string) =>
+  requestJson<{ staffMembers: StaffMember[] }>(
+    `/api/admin/staff/${encodeURIComponent(telegramUserId)}`,
+    { method: 'DELETE' },
     token
   );
 

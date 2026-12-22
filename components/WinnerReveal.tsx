@@ -9,6 +9,7 @@ interface WinnerRevealProps {
   queenId: string | null;
   isAdmin?: boolean;
   isCommittee?: boolean;
+  isVolunteer?: boolean;
   onOpenAdmin?: () => void;
   sessionError?: string;
 }
@@ -19,6 +20,7 @@ const WinnerReveal: React.FC<WinnerRevealProps> = ({
   queenId,
   isAdmin = false,
   isCommittee = false,
+  isVolunteer = false,
   onOpenAdmin,
   sessionError,
 }) => {
@@ -135,7 +137,7 @@ const WinnerReveal: React.FC<WinnerRevealProps> = ({
               onClick={onOpenAdmin}
               className="min-h-[40px] px-4 rounded-full bg-[#dae4b8] border border-[#2f3533] text-xs font-bold text-[#1f2421] hover:bg-[#cedb9f] cursor-pointer"
             >
-              {isCommittee ? 'Voting Results' : 'Admin Console'}
+              {isVolunteer ? 'Volunteer Console' : isCommittee ? 'Voting Results' : 'Admin Console'}
             </button>
           )}
           {sessionError && (

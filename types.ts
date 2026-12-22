@@ -24,7 +24,24 @@ export enum AdminRole {
   God = "God",
   SuperAdmin = "SuperAdmin",
   Admin = "Admin",
-  Committee = "Committee"
+  Committee = "Committee",
+  Volunteer = "Volunteer"
+}
+
+export type StaffRole = 'Committee' | 'Volunteer';
+
+export interface StaffMember {
+  telegramUserId: string;
+  name: string;
+  role: StaffRole;
+  addedAt: string;
+  lastActiveAt?: string | null;
+  lastAction?: string | null;
+  accessCount?: number;
+  telegramUsername?: string | null;
+  telegramName?: string | null;
+  hasVoted?: boolean;
+  isEnv?: boolean;
 }
 
 export interface TelegramUserInfo {

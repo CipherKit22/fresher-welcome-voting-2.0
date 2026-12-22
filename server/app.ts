@@ -90,6 +90,19 @@ interface VoteActivityRecord {
   votedAt: string;
 }
 
+interface StaffMemberRecord {
+  telegramUserId: string;
+  name: string;
+  role: 'Committee' | 'Volunteer';
+  addedAt: string;
+  lastActiveAt?: string | null;
+  lastAction?: string | null;
+  accessCount?: number;
+  telegramUsername?: string | null;
+  telegramName?: string | null;
+  isEnv?: boolean;
+}
+
 interface LocalStoreData {
   candidates: CandidateRecord[];
   students: StudentRecord[];
@@ -100,6 +113,7 @@ interface LocalStoreData {
   winnerConfig: WinnerConfigRecord;
   votingStatusConfig: VotingStatusConfigRecord;
   voteActivities: Record<string, VoteActivityRecord[]>;
+  staffMembers: StaffMemberRecord[];
   botConfig: BotConfigRecord;
 }
 
@@ -107,7 +121,7 @@ interface AuthenticatedRequest extends Request {
   adminUser?: {
     telegramUserId: string;
     username: string;
-    role: 'God' | 'SuperAdmin' | 'Admin' | 'Committee';
+    role: 'God' | 'SuperAdmin' | 'Admin' | 'Committee' | 'Volunteer';
     isGod?: boolean;
   };
 }
@@ -312,6 +326,7 @@ function createDefaultStore(): LocalStoreData {
     winnerConfig: { isAnnounced: false, kingId: null, queenId: null },
     votingStatusConfig: { ...DEFAULT_VOTING_STATUS_CONFIG },
     voteActivities: {},
+    staffMembers: [],
     botConfig: { ...DEFAULT_BOT_CONFIG },
   };
 }
@@ -342,6 +357,7 @@ function readLocalStore(): LocalStoreData {
         ...(parsed.votingStatusConfig || {}),
       },
       voteActivities: parsed.voteActivities || {},
+      staffMembers: Array.isArray(parsed.staffMembers) ? parsed.staffMembers : [],
       botConfig: { ...DEFAULT_BOT_CONFIG, ...(parsed.botConfig || {}) },
     };
   } catch {
@@ -395,6 +411,7 @@ async function getAppConfigValue<T>(key: string, fallback: T): Promise<T> {
     if (key === 'event_start_time') return store.eventStartTime as unknown as T;
     if (key === 'winner_config') return store.winnerConfig as unknown as T;
     if (key === 'voting_status_config') return store.votingStatusConfig as unknown as T;
+    if (key === 'staff_members') return store.staffMembers as unknown as T;
     if (key === 'bot_config') return normalizeConfig(store.botConfig as unknown as T);
     return fallback;
   }
@@ -427,6 +444,8 @@ async function setAppConfigValue(key: string, value: unknown): Promise<void> {
     else if (key === 'winner_config') store.winnerConfig = value as WinnerConfigRecord;
     else if (key === 'voting_status_config')
       store.votingStatusConfig = value as VotingStatusConfigRecord;
+    else if (key === 'staff_members')
+      store.staffMembers = Array.isArray(value) ? (value as StaffMemberRecord[]) : [];
     else if (key === 'bot_config') store.botConfig = value as BotConfigRecord;
     writeLocalStore(store);
     return;
@@ -496,6 +515,67 @@ async function clearAllVoteActivities(): Promise<void> {
     .delete()
     .like('key', 'vote_activity_%');
   if (error) throw error;
+}
+
+async function listStaffMembers(): Promise<StaffMemberRecord[]> {
+  const stored = await getAppConfigValue<StaffMemberRecord[]>('staff_members', []);
+  const list = Array.isArray(stored) ? [...stored] : [];
+  const existingIds = new Set(list.map((m) => m.telegramUserId));
+  for (const envId of COMMITTEE_TELEGRAM_IDS) {
+    if (envId && !existingIds.has(envId)) {
+      list.push({
+        telegramUserId: envId,
+        name: `Committee (${envId})`,
+        role: 'Committee',
+        addedAt: new Date(0).toISOString(),
+        lastActiveAt: null,
+        lastAction: null,
+        accessCount: 0,
+        isEnv: true,
+      });
+    }
+  }
+  return list;
+}
+
+async function saveStaffMembers(members: StaffMemberRecord[]): Promise<void> {
+  const cleaned = members.map(({ isEnv: _isEnv, ...rest }) => rest);
+  await setAppConfigValue('staff_members', cleaned);
+}
+
+async function resolveStaffRole(
+  telegramUserId: string
+): Promise<'Committee' | 'Volunteer' | null> {
+  if (!telegramUserId) return null;
+  const members = await listStaffMembers();
+  const found = members.find((m) => m.telegramUserId === telegramUserId);
+  return found ? found.role : null;
+}
+
+async function recordStaffActivity(
+  telegramUserId: string,
+  action: string,
+  identity?: { telegramUsername?: string; telegramName?: string }
+): Promise<void> {
+  if (!telegramUserId) return;
+  try {
+    const members = await listStaffMembers();
+    const idx = members.findIndex((m) => m.telegramUserId === telegramUserId);
+    if (idx === -1) return;
+    const now = new Date().toISOString();
+    const current = members[idx];
+    members[idx] = {
+      ...current,
+      lastActiveAt: now,
+      lastAction: action,
+      accessCount: (current.accessCount || 0) + 1,
+      telegramUsername: identity?.telegramUsername || current.telegramUsername || null,
+      telegramName: identity?.telegramName || current.telegramName || null,
+    };
+    await saveStaffMembers(members);
+  } catch (err: any) {
+    console.warn('[Staff Activity] Failed to record:', err?.message || err);
+  }
 }
 
 async function listCandidates(): Promise<CandidateRecord[]> {
@@ -1495,7 +1575,7 @@ async function buildInteractiveBotReply(
 function signAdminToken(payload: {
   telegramUserId: string;
   username: string;
-  role: 'God' | 'SuperAdmin' | 'Admin' | 'Committee';
+  role: 'God' | 'SuperAdmin' | 'Admin' | 'Committee' | 'Volunteer';
   isGod?: boolean;
 }): string {
   const data = {
@@ -1510,12 +1590,12 @@ function signAdminToken(payload: {
   return `${encoded}.${sig}`;
 }
 
-function verifyAdminToken(token: string): {
+async function verifyAdminToken(token: string): Promise<{
   telegramUserId: string;
   username: string;
-  role: 'God' | 'SuperAdmin' | 'Admin' | 'Committee';
+  role: 'God' | 'SuperAdmin' | 'Admin' | 'Committee' | 'Volunteer';
   isGod: boolean;
-} | null {
+} | null> {
   const parts = token.split('.');
   if (parts.length !== 2) return null;
   const [encoded, sig] = parts;
@@ -1535,19 +1615,19 @@ function verifyAdminToken(token: string): {
     if (!decoded.exp || decoded.exp < Date.now()) return null;
     const tid = String(decoded.telegramUserId || '');
     const isFullAdmin = tid === ADMIN_TELEGRAM_ID || tid === GOD_TELEGRAM_ID;
-    const isCommittee = COMMITTEE_TELEGRAM_IDS.includes(tid);
-    if (!isFullAdmin && !isCommittee) return null;
+    const staffRole = isFullAdmin ? null : await resolveStaffRole(tid);
+    if (!isFullAdmin && !staffRole) return null;
     const isGod = tid === GOD_TELEGRAM_ID && decoded.isGod === true;
-    const role: 'God' | 'SuperAdmin' | 'Admin' | 'Committee' = isGod
+    const role: 'God' | 'SuperAdmin' | 'Admin' | 'Committee' | 'Volunteer' = isGod
       ? 'God'
       : isFullAdmin
       ? decoded.role === 'Admin'
         ? 'Admin'
         : 'SuperAdmin'
-      : 'Committee';
+      : (staffRole as 'Committee' | 'Volunteer');
     return {
       telegramUserId: tid,
-      username: String(decoded.username || (isCommittee ? 'Committee' : 'Admin')),
+      username: String(decoded.username || role || 'Admin'),
       role,
       isGod,
     };
@@ -1556,18 +1636,18 @@ function verifyAdminToken(token: string): {
   }
 }
 
-function requireResultsViewerAuth(
+async function requireResultsViewerAuth(
   req: AuthenticatedRequest,
   res: Response,
   next: NextFunction
-): void {
+): Promise<void> {
   const header = req.headers.authorization || '';
   if (!header.startsWith('Bearer ')) {
     res.status(401).json({ error: 'Authorization required' });
     return;
   }
   const token = header.slice('Bearer '.length).trim();
-  const user = verifyAdminToken(token);
+  const user = await verifyAdminToken(token);
   if (!user) {
     res.status(401).json({ error: 'Unauthorized Telegram account or expired session' });
     return;
@@ -1586,9 +1666,10 @@ function requireAdminAuth(
     if (
       !user ||
       user.role === 'Committee' ||
+      user.role === 'Volunteer' ||
       (user.telegramUserId !== ADMIN_TELEGRAM_ID && user.telegramUserId !== GOD_TELEGRAM_ID)
     ) {
-      res.status(403).json({ error: 'Forbidden: Committee members can only view voting results' });
+      res.status(403).json({ error: 'Forbidden: Full admin access required' });
       return;
     }
     next();
@@ -1705,19 +1786,27 @@ export function createApiApp() {
         identity.fromInitData && identity.telegramUserId === GOD_TELEGRAM_ID;
       const isRegularAdmin =
         identity.fromInitData && identity.telegramUserId === ADMIN_TELEGRAM_ID;
-      const isCommittee =
-        identity.fromInitData &&
-        !isGod &&
-        !isRegularAdmin &&
-        COMMITTEE_TELEGRAM_IDS.includes(identity.telegramUserId);
-      const isAdmin = isGod || isRegularAdmin || isCommittee;
+      const staffRole =
+        identity.fromInitData && !isGod && !isRegularAdmin
+          ? await resolveStaffRole(identity.telegramUserId)
+          : null;
+      const isCommittee = staffRole === 'Committee';
+      const isVolunteer = staffRole === 'Volunteer';
+      const isAdmin = isGod || isRegularAdmin || isCommittee || isVolunteer;
       const adminUsername =
         identity.telegramUsername || identity.telegramName || `TG ${identity.telegramUserId}`;
-      const adminRole: 'God' | 'SuperAdmin' | 'Committee' = isGod
+      const adminRole: 'God' | 'SuperAdmin' | 'Committee' | 'Volunteer' = isGod
         ? 'God'
         : isRegularAdmin
         ? 'SuperAdmin'
+        : isVolunteer
+        ? 'Volunteer'
         : 'Committee';
+
+      if (isCommittee || isVolunteer) {
+        await recordStaffActivity(identity.telegramUserId, 'Opened App', identity);
+      }
+
       const adminToken = isAdmin
         ? signAdminToken({
             telegramUserId: identity.telegramUserId,
@@ -2266,8 +2355,71 @@ export function createApiApp() {
     async (req: AuthenticatedRequest, res: Response) => {
       try {
         const isCommitteeViewer = req.adminUser?.role === 'Committee';
+        const isVolunteerViewer = req.adminUser?.role === 'Volunteer';
+
+        if (isVolunteerViewer) {
+          if (req.adminUser?.telegramUserId) {
+            await recordStaffActivity(
+              req.adminUser.telegramUserId,
+              'Viewed Students & Passcodes'
+            );
+          }
+          const [students, majorPasscodes, eventStartTime, winnerConfig, votingStatusConfig] =
+            await Promise.all([
+              listStudents(),
+              getAppConfigValue<Record<string, string>>(
+                'major_passcodes',
+                DEFAULT_MAJOR_PASSCODES
+              ),
+              getAppConfigValue<string>(
+                'event_start_time',
+                new Date(Date.now() - 60000).toISOString()
+              ),
+              getAppConfigValue<WinnerConfigRecord>('winner_config', {
+                isAnnounced: false,
+                kingId: null,
+                queenId: null,
+              }),
+              getAppConfigValue<VotingStatusConfigRecord>(
+                'voting_status_config',
+                DEFAULT_VOTING_STATUS_CONFIG
+              ),
+            ]);
+
+          const safeStudents = students.map((s) => ({
+            id: s.id,
+            name: s.name,
+            year: s.year,
+            major: s.major,
+            rollNumber: s.rollNumber,
+            hasVoted: s.hasVoted,
+            votedAt: s.votedAt ?? null,
+          }));
+
+          res.json({
+            candidates: [],
+            students: safeStudents,
+            totalStudentsCount: safeStudents.length,
+            votes: [],
+            tally: { Male: {}, Female: {} },
+            totalVotes: 0,
+            majorPasscodes,
+            eventStartTime,
+            winnerConfig,
+            votingStatusConfig,
+            botConfig: DEFAULT_BOT_CONFIG,
+            telegramUsers: [],
+            botConfigured: false,
+            supabaseConfigured: Boolean(supabase),
+            supabaseKeyRole: getSupabaseKeyRole(SUPABASE_KEY),
+          });
+          return;
+        }
 
         if (isCommitteeViewer) {
+          if (req.adminUser?.telegramUserId) {
+            await recordStaffActivity(req.adminUser.telegramUserId, 'Viewed Results');
+          }
           const [candidates, students, votes, eventStartTime, winnerConfig, votingStatusConfig] =
             await Promise.all([
               listCandidates(),
@@ -2359,7 +2511,23 @@ export function createApiApp() {
           await syncPendingTelegramUpdates(getWebAppBaseUrl(req)).catch(() => 0);
         }
 
-        const telegramUsers = await listTelegramBotUsers();
+        const [telegramUsers, rawStaffMembers] = await Promise.all([
+          listTelegramBotUsers(),
+          listStaffMembers(),
+        ]);
+
+        const tgUserMap = new Map(
+          telegramUsers.map((u) => [u.telegramUserId, u])
+        );
+        const staffMembers = rawStaffMembers.map((m) => {
+          const tg = tgUserMap.get(m.telegramUserId);
+          return {
+            ...m,
+            telegramUsername: m.telegramUsername || tg?.telegramUsername || null,
+            telegramName: m.telegramName || tg?.telegramName || null,
+            hasVoted: Boolean(tg?.hasVoted),
+          };
+        });
 
         const tally: { Male: Record<string, number>; Female: Record<string, number> } = {
           Male: {},
@@ -2393,6 +2561,7 @@ export function createApiApp() {
           votingStatusConfig,
           botConfig,
           telegramUsers,
+          staffMembers,
           botConfigured: Boolean(process.env.TELEGRAM_BOT_TOKEN),
           supabaseConfigured: Boolean(supabase),
           supabaseKeyRole: getSupabaseKeyRole(SUPABASE_KEY),
@@ -2911,6 +3080,71 @@ export function createApiApp() {
         res.json({ sentCount, failedCount, totalTargets: chatIds.length });
       } catch (err: any) {
         res.status(500).json({ error: err?.message || 'Broadcast failed' });
+      }
+    }
+  );
+
+  app.post(
+    '/api/admin/staff',
+    requireAdminAuth,
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const telegramUserId = String(req.body?.telegramUserId || '').trim();
+        const name = String(req.body?.name || '').trim();
+        const role = req.body?.role === 'Volunteer' ? 'Volunteer' : 'Committee';
+
+        if (!/^\d{4,20}$/.test(telegramUserId)) {
+          res.status(400).json({ error: 'Valid numeric Telegram User ID is required.' });
+          return;
+        }
+        if (telegramUserId === ADMIN_TELEGRAM_ID || telegramUserId === GOD_TELEGRAM_ID) {
+          res.status(400).json({ error: 'This Telegram ID already has full Admin access.' });
+          return;
+        }
+
+        const members = await listStaffMembers();
+        const existingIdx = members.findIndex(
+          (m) => m.telegramUserId === telegramUserId
+        );
+        const now = new Date().toISOString();
+        if (existingIdx !== -1) {
+          members[existingIdx] = {
+            ...members[existingIdx],
+            name: name || members[existingIdx].name,
+            role,
+            isEnv: false,
+          };
+        } else {
+          members.unshift({
+            telegramUserId,
+            name: name || `${role} (${telegramUserId})`,
+            role,
+            addedAt: now,
+            lastActiveAt: null,
+            lastAction: null,
+            accessCount: 0,
+          });
+        }
+        await saveStaffMembers(members);
+        res.json({ staffMembers: await listStaffMembers() });
+      } catch (err: any) {
+        res.status(500).json({ error: err?.message || 'Failed to save staff member' });
+      }
+    }
+  );
+
+  app.delete(
+    '/api/admin/staff/:telegramUserId',
+    requireAdminAuth,
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const targetId = String(req.params.telegramUserId || '').trim();
+        const members = await listStaffMembers();
+        const filtered = members.filter((m) => m.telegramUserId !== targetId);
+        await saveStaffMembers(filtered);
+        res.json({ staffMembers: await listStaffMembers() });
+      } catch (err: any) {
+        res.status(500).json({ error: err?.message || 'Failed to remove staff member' });
       }
     }
   );

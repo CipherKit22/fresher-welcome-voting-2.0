@@ -19,7 +19,10 @@ import {
   Search,
   Send,
   Settings,
+  ShieldCheck,
+  Trash2,
   Unlock,
+  UserPlus,
   Users,
   X,
   Zap,
@@ -29,6 +32,8 @@ import {
   BotConfig,
   Candidate,
   Major,
+  StaffMember,
+  StaffRole,
   StudentInfo,
   TelegramBotUser,
   VoteRecord,
@@ -47,6 +52,7 @@ import {
   adminAddStudent,
   adminBroadcastBotMessage,
   adminBulkDeleteStudents,
+  adminDeleteStaffMember,
   adminGodAssignVotes,
   adminResetAllVotes,
   adminSetTelegramWebhook,
@@ -56,6 +62,7 @@ import {
   adminUpdateStudent,
   adminUpdateVotingStatus,
   adminUpdateWinnerConfig,
+  adminUpsertStaffMember,
   fetchAdminOverview,
   fetchServerHealth,
 } from '../services/apiService';
@@ -74,6 +81,7 @@ type AdminTab =
   | 'students'
   | 'passcodes'
   | 'bot'
+  | 'team'
   | 'announcement'
   | 'settings'
   | 'god';
@@ -87,7 +95,11 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
 }) => {
   const isGod = adminRole === AdminRole.God;
   const isCommittee = adminRole === AdminRole.Committee;
-  const [activeTab, setActiveTab] = useState<AdminTab>('results');
+  const isVolunteer = adminRole === AdminRole.Volunteer;
+  const isRestrictedViewer = isCommittee || isVolunteer;
+  const [activeTab, setActiveTab] = useState<AdminTab>(
+    adminRole === AdminRole.Volunteer ? 'students' : 'results'
+  );
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' } | null>(
@@ -143,6 +155,11 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [confirmSubmitting, setConfirmSubmitting] = useState(false);
   const [botConfig, setBotConfig] = useState<BotConfig>(DEFAULT_BOT_CONFIG);
   const [telegramUsers, setTelegramUsers] = useState<TelegramBotUser[]>([]);
+  const [staffMembers, setStaffMembers] = useState<StaffMember[]>([]);
+  const [newStaffId, setNewStaffId] = useState('');
+  const [newStaffName, setNewStaffName] = useState('');
+  const [newStaffRole, setNewStaffRole] = useState<StaffRole>('Volunteer');
+  const [staffSaving, setStaffSaving] = useState(false);
   const [botConfigured, setBotConfigured] = useState(false);
   const [webhookInfo, setWebhookInfo] = useState<{
     url: string;
@@ -237,6 +254,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
       setSelectedQueenId(data.winnerConfig.queenId || '');
       setBotConfig(data.botConfig);
       setTelegramUsers(data.telegramUsers);
+      setStaffMembers(Array.isArray(data.staffMembers) ? data.staffMembers : []);
       setBotConfigured(data.botConfigured);
       setWebhookInfo(data.webhookInfo || null);
 
@@ -579,6 +597,44 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
     });
   };
 
+  const handleAddStaffMember = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const tid = newStaffId.trim();
+    if (!/^\d{4,20}$/.test(tid)) {
+      showToast('Enter a valid numeric Telegram User ID', 'error');
+      return;
+    }
+    setStaffSaving(true);
+    try {
+      const res = await adminUpsertStaffMember(adminToken, {
+        telegramUserId: tid,
+        name: newStaffName.trim() || undefined,
+        role: newStaffRole,
+      });
+      setStaffMembers(res.staffMembers);
+      setNewStaffId('');
+      setNewStaffName('');
+      showToast(`${newStaffRole} (${tid}) saved`);
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to save staff member', 'error');
+    } finally {
+      setStaffSaving(false);
+    }
+  };
+
+  const handleRemoveStaffMember = async (telegramUserId: string) => {
+    setStaffSaving(true);
+    try {
+      const res = await adminDeleteStaffMember(adminToken, telegramUserId);
+      setStaffMembers(res.staffMembers);
+      showToast(`Removed ${telegramUserId}`);
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to remove staff member', 'error');
+    } finally {
+      setStaffSaving(false);
+    }
+  };
+
   const requestConfirmResetVotes = () => {
     setResetAlsoActivity(false);
     setConfirmModal({
@@ -766,11 +822,17 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   const navItems: { id: AdminTab; label: string; icon: React.ReactNode }[] = isCommittee
     ? [{ id: 'results', label: 'Voting Results', icon: <BarChart3 className="w-4 h-4" /> }]
+    : isVolunteer
+    ? [
+        { id: 'students', label: 'Students', icon: <Users className="w-4 h-4" /> },
+        { id: 'passcodes', label: 'Passcodes', icon: <KeyRound className="w-4 h-4" /> },
+      ]
     : [
         { id: 'results', label: 'Results', icon: <BarChart3 className="w-4 h-4" /> },
         { id: 'candidates', label: 'King & Queen', icon: <Crown className="w-4 h-4" /> },
         { id: 'students', label: 'Students', icon: <Users className="w-4 h-4" /> },
         { id: 'passcodes', label: 'Passcodes', icon: <KeyRound className="w-4 h-4" /> },
+        { id: 'team', label: 'Team', icon: <ShieldCheck className="w-4 h-4" /> },
         { id: 'bot', label: 'Bot Messages', icon: <Bot className="w-4 h-4" /> },
         { id: 'announcement', label: 'Winners', icon: <Crown className="w-4 h-4" /> },
         { id: 'settings', label: 'Settings', icon: <Settings className="w-4 h-4" /> },
@@ -860,11 +922,17 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
             />
             <div className="min-w-0">
               <h1 className="text-base font-bold text-[#1f2421] truncate">
-                {isCommittee ? 'Committee Voting Results' : 'Committee Admin Console'}
+                {isVolunteer
+                  ? 'Volunteer Console'
+                  : isCommittee
+                  ? 'Committee Voting Results'
+                  : 'Committee Admin Console'}
               </h1>
               <p className="text-xs text-[#4f5654] truncate">
                 {adminUsername} ·{' '}
-                {isCommittee
+                {isVolunteer
+                  ? `Volunteer (View Only) · ${isLocked ? 'Voting Locked' : 'Voting Active'}`
+                  : isCommittee
                   ? `Committee Member (View Only) · ${isLocked ? 'Voting Locked' : 'Voting Active'}`
                   : isLocked
                   ? 'Voting Locked'
@@ -1003,7 +1071,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
         ) : (
           <>
             {/* RESULTS TAB */}
-            {(activeTab === 'results' || isCommittee) && (
+            {!isVolunteer && (activeTab === 'results' || isCommittee) && (
               <div className="space-y-6 animate-fadeIn">
                 <div
                   className={`grid gap-4 ${
@@ -1167,7 +1235,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
             )}
 
             {/* CANDIDATES TAB (Code-Managed in candidatesConfig.ts) */}
-            {!isCommittee && activeTab === 'candidates' && (
+            {!isRestrictedViewer && activeTab === 'candidates' && (
               <div className="space-y-6 animate-fadeIn">
                 <div className="bg-white/95 border border-sky-200/80 rounded-3xl p-5 flex items-start gap-3">
                   <div className="w-10 h-10 rounded-2xl bg-sky-50 border border-sky-100 flex items-center justify-center text-sky-700 shrink-0">
@@ -1356,36 +1424,38 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       )}
                     </div>
 
-                    <div className="flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setShowAddStudent((v) => !v)}
-                        className="min-h-[40px] px-4 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                        <span>{showAddStudent ? 'Close Form' : 'Add Student'}</span>
-                      </button>
-                      {selectedStudentIds.size > 0 && (
+                    {!isVolunteer && (
+                      <div className="flex flex-wrap gap-2">
                         <button
                           type="button"
-                          onClick={handleBulkDeleteStudents}
-                          className="min-h-[40px] px-4 rounded-2xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold cursor-pointer"
+                          onClick={() => setShowAddStudent((v) => !v)}
+                          className="min-h-[40px] px-4 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                         >
-                          Delete ({selectedStudentIds.size})
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>{showAddStudent ? 'Close Form' : 'Add Student'}</span>
                         </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={exportStudentsCSV}
-                        className="min-h-[40px] px-4 rounded-2xl border border-sky-200 bg-white hover:bg-sky-50 text-sky-800 text-xs font-semibold cursor-pointer"
-                      >
-                        Export CSV
-                      </button>
-                    </div>
+                        {selectedStudentIds.size > 0 && (
+                          <button
+                            type="button"
+                            onClick={handleBulkDeleteStudents}
+                            className="min-h-[40px] px-4 rounded-2xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold cursor-pointer"
+                          >
+                            Delete ({selectedStudentIds.size})
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={exportStudentsCSV}
+                          className="min-h-[40px] px-4 rounded-2xl border border-sky-200 bg-white hover:bg-sky-50 text-sky-800 text-xs font-semibold cursor-pointer"
+                        >
+                          Export CSV
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
 
-                {showAddStudent && (
+                {!isVolunteer && showAddStudent && (
                   <form
                     onSubmit={handleAddStudent}
                     className="bg-white/95 border border-sky-200 rounded-3xl p-5 grid grid-cols-1 sm:grid-cols-5 gap-3 items-end"
@@ -1503,6 +1573,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         <table className="w-full text-left text-sm">
                           <thead className="bg-sky-50/70 border-b border-sky-100 text-xs text-slate-600">
                             <tr>
+                              {!isVolunteer && (
                               <th className="py-3 px-4 w-10">
                                 <input
                                   type="checkbox"
@@ -1524,17 +1595,23 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                   }}
                                 />
                               </th>
+                              )}
                               <th className="py-3 px-4 font-semibold">Name</th>
                               <th className="py-3 px-4 font-semibold">Year & Major</th>
                               <th className="py-3 px-4 font-semibold">Roll</th>
-                              <th className="py-3 px-4 font-semibold">Telegram Account</th>
+                              {!isVolunteer && (
+                                <th className="py-3 px-4 font-semibold">Telegram Account</th>
+                              )}
                               <th className="py-3 px-4 font-semibold">Status</th>
-                              <th className="py-3 px-4 font-semibold text-right">Actions</th>
+                              {!isVolunteer && (
+                                <th className="py-3 px-4 font-semibold text-right">Actions</th>
+                              )}
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-sky-100/70">
                             {pagedStudents.map((s) => (
                               <tr key={s.id} className="hover:bg-sky-50/40">
+                                {!isVolunteer && (
                                 <td className="py-3 px-4">
                                   <input
                                     type="checkbox"
@@ -1547,6 +1624,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                     }}
                                   />
                                 </td>
+                                )}
                                 <td className="py-3 px-4 font-medium text-slate-900 whitespace-nowrap">
                                   {s.name}
                                 </td>
@@ -1556,6 +1634,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                 <td className="py-3 px-4 font-mono text-xs text-slate-700 tabular-nums">
                                   {s.rollNumber}
                                 </td>
+                                {!isVolunteer && (
                                 <td className="py-3 px-4 text-xs text-slate-600 whitespace-nowrap">
                                   {s.telegramUserId ? (
                                     <span>
@@ -1567,6 +1646,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                     <span className="text-slate-400">—</span>
                                   )}
                                 </td>
+                                )}
                                 <td className="py-3 px-4 whitespace-nowrap">
                                   <span
                                     className={`text-xs font-semibold ${
@@ -1576,6 +1656,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                     {s.hasVoted ? 'Voted' : 'Pending'}
                                   </span>
                                 </td>
+                                {!isVolunteer && (
                                 <td className="py-3 px-4 text-right whitespace-nowrap">
                                   <button
                                     type="button"
@@ -1588,12 +1669,13 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                     <span>Edit</span>
                                   </button>
                                 </td>
+                                )}
                               </tr>
                             ))}
                             {pagedStudents.length === 0 && (
                               <tr>
                                 <td
-                                  colSpan={7}
+                                  colSpan={isVolunteer ? 4 : 7}
                                   className="py-10 px-4 text-center text-sm text-slate-500"
                                 >
                                   {students.length > 0 ? (
@@ -1641,14 +1723,16 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     Major Passcodes (1 Passcode per Major)
                   </h3>
                   <p className="text-sm text-slate-600 mt-1">
-                    Each Major shares a single passcode across all student years.
+                    {isVolunteer
+                      ? 'View-only list of Major passcodes for assisting students.'
+                      : 'Each Major shares a single passcode across all student years.'}
                   </p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   {STUDENT_MAJORS.map((m) => {
                     const code = majorPasscodes[m] || DEFAULT_MAJOR_PASSCODES[m];
-                    const isEditing = editingPasscodeMajor === m;
+                    const isEditing = !isVolunteer && editingPasscodeMajor === m;
 
                     return (
                       <div
@@ -1669,42 +1753,43 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           )}
                         </div>
 
-                        {isEditing ? (
-                          <div className="flex gap-2">
-                            <input
-                              type="text"
-                              value={editingPasscodeValue}
-                              onChange={(e) => setEditingPasscodeValue(e.target.value)}
-                              className="flex-1 min-h-[40px] border border-sky-300 rounded-xl px-3 py-2 text-sm font-mono"
-                              placeholder="New passcode"
-                            />
+                        {!isVolunteer &&
+                          (isEditing ? (
+                            <div className="flex gap-2">
+                              <input
+                                type="text"
+                                value={editingPasscodeValue}
+                                onChange={(e) => setEditingPasscodeValue(e.target.value)}
+                                className="flex-1 min-h-[40px] border border-sky-300 rounded-xl px-3 py-2 text-sm font-mono"
+                                placeholder="New passcode"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => handleSavePasscode(m)}
+                                className="min-h-[40px] px-3 bg-sky-600 text-white rounded-xl text-xs font-semibold cursor-pointer"
+                              >
+                                <Check className="w-4 h-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setEditingPasscodeMajor(null)}
+                                className="min-h-[40px] px-3 border border-sky-200 rounded-xl text-xs font-semibold text-slate-600 cursor-pointer"
+                              >
+                                <X className="w-4 h-4" />
+                              </button>
+                            </div>
+                          ) : (
                             <button
                               type="button"
-                              onClick={() => handleSavePasscode(m)}
-                              className="min-h-[40px] px-3 bg-sky-600 text-white rounded-xl text-xs font-semibold cursor-pointer"
+                              onClick={() => {
+                                setEditingPasscodeMajor(m);
+                                setEditingPasscodeValue(code);
+                              }}
+                              className="w-full min-h-[40px] border border-sky-200 hover:bg-sky-50 rounded-2xl text-xs font-semibold text-sky-800 cursor-pointer"
                             >
-                              <Check className="w-4 h-4" />
+                              Change {m} Passcode
                             </button>
-                            <button
-                              type="button"
-                              onClick={() => setEditingPasscodeMajor(null)}
-                              className="min-h-[40px] px-3 border border-sky-200 rounded-xl text-xs font-semibold text-slate-600 cursor-pointer"
-                            >
-                              <X className="w-4 h-4" />
-                            </button>
-                          </div>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEditingPasscodeMajor(m);
-                              setEditingPasscodeValue(code);
-                            }}
-                            className="w-full min-h-[40px] border border-sky-200 hover:bg-sky-50 rounded-2xl text-xs font-semibold text-sky-800 cursor-pointer"
-                          >
-                            Change {m} Passcode
-                          </button>
-                        )}
+                          ))}
                       </div>
                     );
                   })}
@@ -1712,8 +1797,231 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </div>
             )}
 
+            {/* TEAM TAB (Committee & Volunteer Management) */}
+            {!isRestrictedViewer && activeTab === 'team' && (
+              <div className="space-y-6 animate-fadeIn">
+                <form
+                  onSubmit={handleAddStaffMember}
+                  className="bg-white/95 border border-sky-200/80 rounded-3xl p-6 space-y-4"
+                >
+                  <div className="flex items-center gap-2">
+                    <UserPlus className="w-5 h-5 text-sky-600" />
+                    <div>
+                      <h3 className="font-bold text-slate-900 text-base">
+                        Add Committee or Volunteer by Telegram ID
+                      </h3>
+                      <p className="text-xs text-slate-500">
+                        Committee members can view live voting results. Volunteers can view student voting status and major passcodes (read-only).
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Telegram User ID
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={newStaffId}
+                        onChange={(e) => setNewStaffId(e.target.value)}
+                        placeholder="e.g. 1909055711"
+                        className="w-full min-h-[42px] border border-sky-200 rounded-2xl px-3 py-2 text-sm font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Name / Label (Optional)
+                      </label>
+                      <input
+                        type="text"
+                        value={newStaffName}
+                        onChange={(e) => setNewStaffName(e.target.value)}
+                        placeholder="e.g. Mg Mg (CEIT)"
+                        className="w-full min-h-[42px] border border-sky-200 rounded-2xl px-3 py-2 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Role
+                      </label>
+                      <select
+                        value={newStaffRole}
+                        onChange={(e) => setNewStaffRole(e.target.value as StaffRole)}
+                        className="w-full min-h-[42px] border border-sky-200 rounded-2xl px-3 py-2 text-sm bg-white"
+                      >
+                        <option value="Volunteer">Volunteer (Passcodes & Students)</option>
+                        <option value="Committee">Committee (Results View)</option>
+                      </select>
+                    </div>
+                    <div className="flex items-end">
+                      <button
+                        type="submit"
+                        disabled={staffSaving}
+                        className="w-full min-h-[42px] bg-sky-600 hover:bg-sky-700 text-white rounded-2xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                      >
+                        <Plus className="w-4 h-4" />
+                        <span>Add / Update</span>
+                      </button>
+                    </div>
+                  </div>
+                </form>
+
+                <div className="bg-white/95 border border-sky-200/80 rounded-3xl overflow-hidden">
+                  <div className="p-5 border-b border-sky-100 flex items-center justify-between gap-3">
+                    <div>
+                      <h3 className="font-bold text-slate-900 text-base">
+                        Committee & Volunteers ({staffMembers.length})
+                      </h3>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        Live activity, last seen time, and voting status of all assigned staff.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-sm">
+                      <thead className="bg-sky-50/70 border-b border-sky-100 text-xs text-slate-600">
+                        <tr>
+                          <th className="py-3 px-4 font-semibold">Member</th>
+                          <th className="py-3 px-4 font-semibold">Telegram ID</th>
+                          <th className="py-3 px-4 font-semibold">Role</th>
+                          <th className="py-3 px-4 font-semibold">Status</th>
+                          <th className="py-3 px-4 font-semibold">Last Activity</th>
+                          <th className="py-3 px-4 font-semibold">Voted</th>
+                          <th className="py-3 px-4 font-semibold text-right">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-sky-100/70">
+                        {staffMembers.map((m) => {
+                          const lastMs = m.lastActiveAt
+                            ? new Date(m.lastActiveAt).getTime()
+                            : 0;
+                          const diffMs = lastMs ? Date.now() - lastMs : Infinity;
+                          const statusInfo = !lastMs
+                            ? {
+                                label: 'Never Opened',
+                                cls: 'bg-amber-50 text-amber-800 border-amber-200',
+                              }
+                            : diffMs < 5 * 60 * 1000
+                            ? {
+                                label: 'Active Now',
+                                cls: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+                              }
+                            : diffMs < 60 * 60 * 1000
+                            ? {
+                                label: 'Recently Active',
+                                cls: 'bg-sky-50 text-sky-800 border-sky-200',
+                              }
+                            : {
+                                label: 'Offline',
+                                cls: 'bg-slate-100 text-slate-600 border-slate-200',
+                              };
+
+                          return (
+                            <tr key={m.telegramUserId} className="hover:bg-sky-50/40">
+                              <td className="py-3 px-4 whitespace-nowrap">
+                                <div className="font-semibold text-slate-900">
+                                  {m.name || m.telegramName || `User ${m.telegramUserId}`}
+                                </div>
+                                {(m.telegramName || m.telegramUsername) && (
+                                  <div className="text-xs text-slate-500">
+                                    {m.telegramName || ''}{' '}
+                                    {m.telegramUsername ? `(${m.telegramUsername})` : ''}
+                                  </div>
+                                )}
+                              </td>
+                              <td className="py-3 px-4 font-mono text-xs text-slate-700 whitespace-nowrap">
+                                {m.telegramUserId}
+                              </td>
+                              <td className="py-3 px-4 whitespace-nowrap">
+                                <span
+                                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
+                                    m.role === 'Committee'
+                                      ? 'bg-purple-50 text-purple-800 border-purple-200'
+                                      : 'bg-teal-50 text-teal-800 border-teal-200'
+                                  }`}
+                                >
+                                  {m.role}
+                                </span>
+                                {m.isEnv && (
+                                  <span className="ml-1.5 text-[10px] font-mono text-slate-400">
+                                    env
+                                  </span>
+                                )}
+                              </td>
+                              <td className="py-3 px-4 whitespace-nowrap">
+                                <span
+                                  className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${statusInfo.cls}`}
+                                >
+                                  {statusInfo.label}
+                                </span>
+                              </td>
+                              <td className="py-3 px-4 text-xs text-slate-600 whitespace-nowrap">
+                                {m.lastActiveAt ? (
+                                  <div>
+                                    <div className="font-medium text-slate-800">
+                                      {m.lastAction || 'Active'} ({m.accessCount || 1}x)
+                                    </div>
+                                    <div className="text-[11px] text-slate-400">
+                                      {new Date(m.lastActiveAt).toLocaleString()}
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <span className="text-slate-400">No activity yet</span>
+                                )}
+                              </td>
+                              <td className="py-3 px-4 whitespace-nowrap">
+                                <span
+                                  className={`text-xs font-semibold ${
+                                    m.hasVoted ? 'text-emerald-700' : 'text-slate-500'
+                                  }`}
+                                >
+                                  {m.hasVoted ? 'Voted' : 'Not Voted'}
+                                </span>
+                              </td>
+                              <td className="py-3 px-4 text-right whitespace-nowrap">
+                                {!m.isEnv ? (
+                                  <button
+                                    type="button"
+                                    disabled={staffSaving}
+                                    onClick={() =>
+                                      handleRemoveStaffMember(m.telegramUserId)
+                                    }
+                                    className="min-h-[34px] px-3 rounded-xl border border-red-200 hover:bg-red-50 text-xs font-semibold text-red-700 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                    <span>Remove</span>
+                                  </button>
+                                ) : (
+                                  <span className="text-[11px] text-slate-400">
+                                    Env Configured
+                                  </span>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                        {staffMembers.length === 0 && (
+                          <tr>
+                            <td
+                              colSpan={7}
+                              className="py-10 text-center text-sm text-slate-500"
+                            >
+                              No Committee or Volunteer members added yet.
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* BOT MESSAGES & BROADCAST TAB */}
-            {!isCommittee && activeTab === 'bot' && (
+            {!isRestrictedViewer && activeTab === 'bot' && (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 animate-fadeIn">
                 <form
                   onSubmit={handleSaveBotConfig}
@@ -2057,7 +2365,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
             )}
 
             {/* WINNER ANNOUNCEMENT TAB */}
-            {!isCommittee && activeTab === 'announcement' && (
+            {!isRestrictedViewer && activeTab === 'announcement' && (
               <div className="max-w-3xl mx-auto bg-white/95 border border-sky-200/80 rounded-3xl p-6 space-y-6 animate-fadeIn">
                 <div>
                   <h3 className="font-bold text-slate-900 text-lg">
@@ -2133,7 +2441,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
             )}
 
             {/* SETTINGS TAB */}
-            {!isCommittee && activeTab === 'settings' && (
+            {!isRestrictedViewer && activeTab === 'settings' && (
               <div className="max-w-2xl mx-auto space-y-6 animate-fadeIn">
                 {/* Current Voting Status Overview */}
                 <div
