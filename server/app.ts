@@ -103,6 +103,15 @@ interface StaffMemberRecord {
   isEnv?: boolean;
 }
 
+interface EventInfoConfigRecord {
+  eventScope: string;
+  appTitle: string;
+  appSubtitle: string;
+  badgeText: string;
+  footerText: string;
+  winnerHeading: string;
+}
+
 interface LocalStoreData {
   candidates: CandidateRecord[];
   students: StudentRecord[];
@@ -112,6 +121,7 @@ interface LocalStoreData {
   eventStartTime: string;
   winnerConfig: WinnerConfigRecord;
   votingStatusConfig: VotingStatusConfigRecord;
+  eventInfoConfig: EventInfoConfigRecord;
   voteActivities: Record<string, VoteActivityRecord[]>;
   staffMembers: StaffMemberRecord[];
   botConfig: BotConfigRecord;
@@ -163,6 +173,15 @@ const DEFAULT_VOTING_STATUS_CONFIG: VotingStatusConfigRecord = {
   lockReason: '',
   unlockLabel: '',
   autoNotifyUsers: false,
+};
+
+const DEFAULT_EVENT_INFO_CONFIG: EventInfoConfigRecord = {
+  eventScope: 'ALL',
+  appTitle: 'TU Hmawbi · King & Queen',
+  appSubtitle: 'Fresher Welcome Ceremony Voting',
+  badgeText: 'Engineering Students Only · One Vote Each',
+  footerText: 'TU Hmawbi · Fresher Welcome Voting',
+  winnerHeading: 'TU Hmawbi Fresher Welcome Ceremony',
 };
 
 const DEFAULT_BOT_CONFIG: BotConfigRecord = {
@@ -325,6 +344,7 @@ function createDefaultStore(): LocalStoreData {
     eventStartTime: new Date(Date.now() - 60 * 1000).toISOString(),
     winnerConfig: { isAnnounced: false, kingId: null, queenId: null },
     votingStatusConfig: { ...DEFAULT_VOTING_STATUS_CONFIG },
+    eventInfoConfig: { ...DEFAULT_EVENT_INFO_CONFIG },
     voteActivities: {},
     staffMembers: [],
     botConfig: { ...DEFAULT_BOT_CONFIG },
@@ -355,6 +375,10 @@ function readLocalStore(): LocalStoreData {
       votingStatusConfig: {
         ...DEFAULT_VOTING_STATUS_CONFIG,
         ...(parsed.votingStatusConfig || {}),
+      },
+      eventInfoConfig: {
+        ...DEFAULT_EVENT_INFO_CONFIG,
+        ...(parsed.eventInfoConfig || {}),
       },
       voteActivities: parsed.voteActivities || {},
       staffMembers: Array.isArray(parsed.staffMembers) ? parsed.staffMembers : [],
@@ -411,6 +435,7 @@ async function getAppConfigValue<T>(key: string, fallback: T): Promise<T> {
     if (key === 'event_start_time') return store.eventStartTime as unknown as T;
     if (key === 'winner_config') return store.winnerConfig as unknown as T;
     if (key === 'voting_status_config') return store.votingStatusConfig as unknown as T;
+    if (key === 'event_info_config') return store.eventInfoConfig as unknown as T;
     if (key === 'staff_members') return store.staffMembers as unknown as T;
     if (key === 'bot_config') return normalizeConfig(store.botConfig as unknown as T);
     return fallback;
@@ -444,6 +469,8 @@ async function setAppConfigValue(key: string, value: unknown): Promise<void> {
     else if (key === 'winner_config') store.winnerConfig = value as WinnerConfigRecord;
     else if (key === 'voting_status_config')
       store.votingStatusConfig = value as VotingStatusConfigRecord;
+    else if (key === 'event_info_config')
+      store.eventInfoConfig = value as EventInfoConfigRecord;
     else if (key === 'staff_members')
       store.staffMembers = Array.isArray(value) ? (value as StaffMemberRecord[]) : [];
     else if (key === 'bot_config') store.botConfig = value as BotConfigRecord;
@@ -1709,26 +1736,37 @@ export function createApiApp() {
 
   app.get('/api/public/bootstrap', async (_req: Request, res: Response) => {
     try {
-      const [candidates, eventStartTime, winnerConfig, votingStatusConfig, botConfig] =
-        await Promise.all([
-          listCandidates(),
-          getAppConfigValue<string>('event_start_time', new Date(Date.now() - 60000).toISOString()),
-          getAppConfigValue<WinnerConfigRecord>('winner_config', {
-            isAnnounced: false,
-            kingId: null,
-            queenId: null,
-          }),
-          getAppConfigValue<VotingStatusConfigRecord>(
-            'voting_status_config',
-            DEFAULT_VOTING_STATUS_CONFIG
-          ),
-          getAppConfigValue<BotConfigRecord>('bot_config', DEFAULT_BOT_CONFIG),
-        ]);
+      const [
+        candidates,
+        eventStartTime,
+        winnerConfig,
+        votingStatusConfig,
+        eventInfoConfig,
+        botConfig,
+      ] = await Promise.all([
+        listCandidates(),
+        getAppConfigValue<string>('event_start_time', new Date(Date.now() - 60000).toISOString()),
+        getAppConfigValue<WinnerConfigRecord>('winner_config', {
+          isAnnounced: false,
+          kingId: null,
+          queenId: null,
+        }),
+        getAppConfigValue<VotingStatusConfigRecord>(
+          'voting_status_config',
+          DEFAULT_VOTING_STATUS_CONFIG
+        ),
+        getAppConfigValue<EventInfoConfigRecord>(
+          'event_info_config',
+          DEFAULT_EVENT_INFO_CONFIG
+        ),
+        getAppConfigValue<BotConfigRecord>('bot_config', DEFAULT_BOT_CONFIG),
+      ]);
       res.json({
         candidates,
         eventStartTime,
         winnerConfig,
         votingStatusConfig,
+        eventInfoConfig,
         rulesNotice: botConfig.rulesNotice || DEFAULT_BOT_CONFIG.rulesNotice,
       });
     } catch (err: any) {
@@ -2364,27 +2402,37 @@ export function createApiApp() {
               'Viewed Students & Passcodes'
             );
           }
-          const [students, majorPasscodes, eventStartTime, winnerConfig, votingStatusConfig] =
-            await Promise.all([
-              listStudents(),
-              getAppConfigValue<Record<string, string>>(
-                'major_passcodes',
-                DEFAULT_MAJOR_PASSCODES
-              ),
-              getAppConfigValue<string>(
-                'event_start_time',
-                new Date(Date.now() - 60000).toISOString()
-              ),
-              getAppConfigValue<WinnerConfigRecord>('winner_config', {
-                isAnnounced: false,
-                kingId: null,
-                queenId: null,
-              }),
-              getAppConfigValue<VotingStatusConfigRecord>(
-                'voting_status_config',
-                DEFAULT_VOTING_STATUS_CONFIG
-              ),
-            ]);
+          const [
+            students,
+            majorPasscodes,
+            eventStartTime,
+            winnerConfig,
+            votingStatusConfig,
+            eventInfoConfig,
+          ] = await Promise.all([
+            listStudents(),
+            getAppConfigValue<Record<string, string>>(
+              'major_passcodes',
+              DEFAULT_MAJOR_PASSCODES
+            ),
+            getAppConfigValue<string>(
+              'event_start_time',
+              new Date(Date.now() - 60000).toISOString()
+            ),
+            getAppConfigValue<WinnerConfigRecord>('winner_config', {
+              isAnnounced: false,
+              kingId: null,
+              queenId: null,
+            }),
+            getAppConfigValue<VotingStatusConfigRecord>(
+              'voting_status_config',
+              DEFAULT_VOTING_STATUS_CONFIG
+            ),
+            getAppConfigValue<EventInfoConfigRecord>(
+              'event_info_config',
+              DEFAULT_EVENT_INFO_CONFIG
+            ),
+          ]);
 
           const safeStudents = students.map((s) => ({
             id: s.id,
@@ -2407,6 +2455,7 @@ export function createApiApp() {
             eventStartTime,
             winnerConfig,
             votingStatusConfig,
+            eventInfoConfig,
             botConfig: DEFAULT_BOT_CONFIG,
             telegramUsers: [],
             botConfigured: false,
@@ -2420,25 +2469,36 @@ export function createApiApp() {
           if (req.adminUser?.telegramUserId) {
             await recordStaffActivity(req.adminUser.telegramUserId, 'Viewed Results');
           }
-          const [candidates, students, votes, eventStartTime, winnerConfig, votingStatusConfig] =
-            await Promise.all([
-              listCandidates(),
-              listStudents(),
-              listVotes(),
-              getAppConfigValue<string>(
-                'event_start_time',
-                new Date(Date.now() - 60000).toISOString()
-              ),
-              getAppConfigValue<WinnerConfigRecord>('winner_config', {
-                isAnnounced: false,
-                kingId: null,
-                queenId: null,
-              }),
-              getAppConfigValue<VotingStatusConfigRecord>(
-                'voting_status_config',
-                DEFAULT_VOTING_STATUS_CONFIG
-              ),
-            ]);
+          const [
+            candidates,
+            students,
+            votes,
+            eventStartTime,
+            winnerConfig,
+            votingStatusConfig,
+            eventInfoConfig,
+          ] = await Promise.all([
+            listCandidates(),
+            listStudents(),
+            listVotes(),
+            getAppConfigValue<string>(
+              'event_start_time',
+              new Date(Date.now() - 60000).toISOString()
+            ),
+            getAppConfigValue<WinnerConfigRecord>('winner_config', {
+              isAnnounced: false,
+              kingId: null,
+              queenId: null,
+            }),
+            getAppConfigValue<VotingStatusConfigRecord>(
+              'voting_status_config',
+              DEFAULT_VOTING_STATUS_CONFIG
+            ),
+            getAppConfigValue<EventInfoConfigRecord>(
+              'event_info_config',
+              DEFAULT_EVENT_INFO_CONFIG
+            ),
+          ]);
 
           const tally: { Male: Record<string, number>; Female: Record<string, number> } = {
             Male: {},
@@ -2460,6 +2520,7 @@ export function createApiApp() {
             eventStartTime,
             winnerConfig,
             votingStatusConfig,
+            eventInfoConfig,
             botConfig: DEFAULT_BOT_CONFIG,
             telegramUsers: [],
             botConfigured: false,
@@ -2477,6 +2538,7 @@ export function createApiApp() {
           eventStartTime,
           winnerConfig,
           votingStatusConfig,
+          eventInfoConfig,
           botConfig,
           rawWebhookInfo,
         ] = await Promise.all([
@@ -2499,6 +2561,10 @@ export function createApiApp() {
           getAppConfigValue<VotingStatusConfigRecord>(
             'voting_status_config',
             DEFAULT_VOTING_STATUS_CONFIG
+          ),
+          getAppConfigValue<EventInfoConfigRecord>(
+            'event_info_config',
+            DEFAULT_EVENT_INFO_CONFIG
           ),
           getAppConfigValue<BotConfigRecord>('bot_config', DEFAULT_BOT_CONFIG),
           process.env.TELEGRAM_BOT_TOKEN
@@ -2559,6 +2625,7 @@ export function createApiApp() {
           eventStartTime,
           winnerConfig,
           votingStatusConfig,
+          eventInfoConfig,
           botConfig,
           telegramUsers,
           staffMembers,
@@ -2842,6 +2909,36 @@ export function createApiApp() {
         res.json({ votingStatusConfig: next });
       } catch (err: any) {
         res.status(500).json({ error: err?.message || 'Failed to update voting status' });
+      }
+    }
+  );
+
+  app.put(
+    '/api/admin/event-info',
+    requireAdminAuth,
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const current = await getAppConfigValue<EventInfoConfigRecord>(
+          'event_info_config',
+          DEFAULT_EVENT_INFO_CONFIG
+        );
+        const next: EventInfoConfigRecord = {
+          eventScope: String(req.body?.eventScope ?? current.eventScope).trim() || 'ALL',
+          appTitle: String(req.body?.appTitle ?? current.appTitle).trim() || current.appTitle,
+          appSubtitle:
+            String(req.body?.appSubtitle ?? current.appSubtitle).trim() || current.appSubtitle,
+          badgeText:
+            String(req.body?.badgeText ?? current.badgeText).trim() || current.badgeText,
+          footerText:
+            String(req.body?.footerText ?? current.footerText).trim() || current.footerText,
+          winnerHeading:
+            String(req.body?.winnerHeading ?? current.winnerHeading).trim() ||
+            current.winnerHeading,
+        };
+        await setAppConfigValue('event_info_config', next);
+        res.json({ eventInfoConfig: next });
+      } catch (err: any) {
+        res.status(500).json({ error: err?.message || 'Failed to update event info' });
       }
     }
   );

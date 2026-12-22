@@ -1,4 +1,4 @@
-import { Major, Year, BotConfig } from './types';
+import { Major, Year, BotConfig, EventInfoConfig, EventScope } from './types';
 export { CODE_CANDIDATES } from './candidatesConfig';
 
 export const APP_LOGO_PATH = '/images/logo.png';
@@ -59,3 +59,26 @@ export const DEFAULT_BOT_CONFIG: BotConfig = {
 };
 
 export const DEFAULT_EVENT_TIME = new Date(Date.now() - 60 * 1000).toISOString();
+
+export const getDefaultEventInfoForScope = (scope: EventScope): EventInfoConfig => {
+  if (scope === 'ALL') {
+    return {
+      eventScope: 'ALL',
+      appTitle: 'TU Hmawbi · King & Queen',
+      appSubtitle: 'Fresher Welcome Ceremony Voting',
+      badgeText: 'Engineering Students Only · One Vote Each',
+      footerText: 'TU Hmawbi · Fresher Welcome Voting',
+      winnerHeading: 'TU Hmawbi Fresher Welcome Ceremony',
+    };
+  }
+  return {
+    eventScope: scope,
+    appTitle: `${scope} · King & Queen`,
+    appSubtitle: `${scope} Fresher Welcome Ceremony Voting`,
+    badgeText: `${scope} Students Only · One Vote Each`,
+    footerText: `TU Hmawbi · ${scope} Fresher Welcome`,
+    winnerHeading: `TU Hmawbi ${scope} Fresher Welcome`,
+  };
+};
+
+export const DEFAULT_EVENT_INFO: EventInfoConfig = getDefaultEventInfoForScope('ALL');

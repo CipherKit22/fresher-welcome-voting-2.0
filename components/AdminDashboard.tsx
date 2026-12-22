@@ -8,8 +8,10 @@ import {
   Check,
   Code2,
   Crown,
+  Download,
   Edit3,
   Eye,
+  FileText,
   KeyRound,
   Loader2,
   Lock,
@@ -20,6 +22,7 @@ import {
   Send,
   Settings,
   ShieldCheck,
+  Sparkles,
   Trash2,
   Unlock,
   UserPlus,
@@ -31,6 +34,8 @@ import {
   AdminRole,
   BotConfig,
   Candidate,
+  EventInfoConfig,
+  EventScope,
   Major,
   StaffMember,
   StaffRole,
@@ -44,7 +49,9 @@ import {
 import {
   APP_LOGO_PATH,
   DEFAULT_BOT_CONFIG,
+  DEFAULT_EVENT_INFO,
   DEFAULT_MAJOR_PASSCODES,
+  getDefaultEventInfoForScope,
   STUDENT_MAJORS,
   STUDENT_YEARS,
 } from '../constants';
@@ -57,6 +64,7 @@ import {
   adminResetAllVotes,
   adminSetTelegramWebhook,
   adminUpdateBotConfig,
+  adminUpdateEventInfo,
   adminUpdateEventTime,
   adminUpdateMajorPasscode,
   adminUpdateStudent,
@@ -131,6 +139,8 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
     unlockLabel: '',
     autoNotifyUsers: false,
   });
+  const [eventInfoConfig, setEventInfoConfig] = useState<EventInfoConfig>(DEFAULT_EVENT_INFO);
+  const [savingEventInfo, setSavingEventInfo] = useState(false);
   const [lockReasonInput, setLockReasonInput] = useState('');
   const [unlockLabelInput, setUnlockLabelInput] = useState('');
   const [savingVotingStatus, setSavingVotingStatus] = useState(false);
@@ -249,6 +259,9 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
         setVotingStatusConfig(data.votingStatusConfig);
         setLockReasonInput(data.votingStatusConfig.lockReason || '');
         setUnlockLabelInput(data.votingStatusConfig.unlockLabel || '');
+      }
+      if (data.eventInfoConfig) {
+        setEventInfoConfig(data.eventInfoConfig);
       }
       setSelectedKingId(data.winnerConfig.kingId || '');
       setSelectedQueenId(data.winnerConfig.queenId || '');
@@ -436,6 +449,21 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
       }
     } catch (err: any) {
       showToast(err?.message || 'Failed to update winners', 'error');
+    }
+  };
+
+  const handleSaveEventInfo = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (savingEventInfo) return;
+    setSavingEventInfo(true);
+    try {
+      const res = await adminUpdateEventInfo(adminToken, eventInfoConfig);
+      setEventInfoConfig(res.eventInfoConfig);
+      showToast('Event & App info saved');
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to save event info', 'error');
+    } finally {
+      setSavingEventInfo(false);
     }
   };
 
@@ -820,6 +848,88 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
     URL.revokeObjectURL(url);
   };
 
+  const downloadTextFile = (filename: string, content: string, mimeType: string) => {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const exportResultsCSV = () => {
+    const totalStudents = totalStudentsCount || students.length;
+    const header = 'Category,Rank,CandidateNumber,Name,Major,Votes,PercentageOfStudents';
+    const buildRows = (gender: 'Male' | 'Female', label: string) =>
+      candidates
+        .filter((c) => c.gender === gender)
+        .sort((a, b) => (tally[gender]?.[b.id] || 0) - (tally[gender]?.[a.id] || 0))
+        .map((c, idx) => {
+          const count = tally[gender]?.[c.id] || 0;
+          const pct = totalStudents > 0 ? ((count / totalStudents) * 100).toFixed(1) : '0.0';
+          return `"${label}",${idx + 1},${c.candidateNumber},"${c.name}","${c.major}",${count},${pct}%`;
+        });
+    const rows = [...buildRows('Male', 'King'), ...buildRows('Female', 'Queen')];
+    downloadTextFile(
+      `voting_results_${new Date().toISOString().slice(0, 10)}.csv`,
+      [header, ...rows].join('\n'),
+      'text/csv;charset=utf-8;'
+    );
+    showToast('Voting standings CSV exported');
+  };
+
+  const exportResultsReport = () => {
+    const totalStudents = totalStudentsCount || students.length;
+    const turnout = totalStudents > 0 ? ((totalVotes / totalStudents) * 100).toFixed(1) : '0.0';
+    const formatSection = (gender: 'Male' | 'Female', title: string) => {
+      const list = candidates
+        .filter((c) => c.gender === gender)
+        .sort((a, b) => (tally[gender]?.[b.id] || 0) - (tally[gender]?.[a.id] || 0));
+      return [
+        `--- ${title} ---`,
+        ...list.map((c, idx) => {
+          const count = tally[gender]?.[c.id] || 0;
+          const pct = totalStudents > 0 ? ((count / totalStudents) * 100).toFixed(1) : '0.0';
+          return `${idx + 1}. #${c.candidateNumber} ${c.name} (${c.major}) — ${count} votes (${pct}%)`;
+        }),
+      ].join('\n');
+    };
+
+    const report = [
+      eventInfoConfig.appTitle,
+      eventInfoConfig.appSubtitle,
+      `Event Scope: ${eventInfoConfig.eventScope === 'ALL' ? 'Whole TU Hmawbi' : eventInfoConfig.eventScope}`,
+      `Exported At: ${new Date().toLocaleString()}`,
+      `Total Votes Cast: ${totalVotes} / ${totalStudents} (${turnout}% turnout)`,
+      '',
+      formatSection('Male', 'King Standings'),
+      '',
+      formatSection('Female', 'Queen Standings'),
+    ].join('\n');
+
+    downloadTextFile(
+      `voting_summary_${new Date().toISOString().slice(0, 10)}.txt`,
+      report,
+      'text/plain;charset=utf-8;'
+    );
+    showToast('Voting summary report saved');
+  };
+
+  const exportVotesLogCSV = () => {
+    const header = 'StudentName,Year,Major,RollNumber,KingID,QueenID,TelegramName,TelegramUsername,TelegramID,VotedAt';
+    const rows = filteredVotes.map(
+      (v) =>
+        `"${v.studentName || ''}","${v.studentYear || ''}","${v.studentMajor || ''}","${v.studentRollNumber || ''}","${v.kingId || ''}","${v.queenId || ''}","${v.telegramName || ''}","${v.telegramUsername || ''}","${v.telegramUserId || ''}","${v.createdAt}"`
+    );
+    downloadTextFile(
+      `voter_log_${new Date().toISOString().slice(0, 10)}.csv`,
+      [header, ...rows].join('\n'),
+      'text/csv;charset=utf-8;'
+    );
+    showToast('Voter log CSV exported');
+  };
+
   const navItems: { id: AdminTab; label: string; icon: React.ReactNode }[] = isCommittee
     ? [{ id: 'results', label: 'Voting Results', icon: <BarChart3 className="w-4 h-4" /> }]
     : isVolunteer
@@ -1073,6 +1183,45 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
             {/* RESULTS TAB */}
             {!isVolunteer && (activeTab === 'results' || isCommittee) && (
               <div className="space-y-6 animate-fadeIn">
+                <div className="flex flex-wrap items-center justify-between gap-2 bg-white/90 border border-sky-200/80 rounded-2xl px-4 py-3">
+                  <div className="text-xs font-semibold text-slate-600">
+                    {eventInfoConfig.appTitle} ·{' '}
+                    <span className="text-sky-700">
+                      {eventInfoConfig.eventScope === 'ALL'
+                        ? 'Whole TU Hmawbi'
+                        : `${eventInfoConfig.eventScope} Event`}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={exportResultsCSV}
+                      className="min-h-[36px] px-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Export Standings CSV</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={exportResultsReport}
+                      className="min-h-[36px] px-3 rounded-xl border border-sky-200 bg-white hover:bg-sky-50 text-sky-900 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <FileText className="w-3.5 h-3.5" />
+                      <span>Save Summary (.txt)</span>
+                    </button>
+                    {!isCommittee && votes.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={exportVotesLogCSV}
+                        className="min-h-[36px] px-3 rounded-xl border border-sky-200 bg-white hover:bg-sky-50 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>Export Voter Log</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+
                 <div
                   className={`grid gap-4 ${
                     isCommittee ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2 lg:grid-cols-4'
@@ -2443,6 +2592,149 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
             {/* SETTINGS TAB */}
             {!isRestrictedViewer && activeTab === 'settings' && (
               <div className="max-w-2xl mx-auto space-y-6 animate-fadeIn">
+                {/* Event & App Branding */}
+                <form
+                  onSubmit={handleSaveEventInfo}
+                  className="bg-white/95 border border-sky-200/80 rounded-3xl p-6 space-y-4"
+                >
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="w-5 h-5 text-sky-600" />
+                    <div>
+                      <h3 className="font-bold text-slate-900 text-base">
+                        Event & App Branding (Whole Welcome / Major Welcome)
+                      </h3>
+                      <p className="text-xs text-slate-500">
+                        Choose whether this voting is for Whole TU Hmawbi or a specific Major (e.g. CEIT Welcome), and customize all app texts.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-semibold text-slate-700">
+                      Event Scope Preset
+                    </label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {(
+                        [
+                          { id: 'ALL', label: 'Whole TU Hmawbi' },
+                          { id: 'CEIT', label: 'CEIT' },
+                          { id: 'Civil', label: 'Civil' },
+                          { id: 'Archi', label: 'Archi' },
+                          { id: 'EP', label: 'EP' },
+                          { id: 'EC', label: 'EC' },
+                          { id: 'Mech', label: 'Mech' },
+                          { id: 'MC', label: 'MC' },
+                        ] as { id: EventScope; label: string }[]
+                      ).map((sc) => (
+                        <button
+                          key={sc.id}
+                          type="button"
+                          onClick={() =>
+                            setEventInfoConfig(getDefaultEventInfoForScope(sc.id))
+                          }
+                          className={`px-3 py-1.5 rounded-full text-xs font-semibold border cursor-pointer transition-colors ${
+                            eventInfoConfig.eventScope === sc.id
+                              ? 'bg-sky-600 border-sky-600 text-white'
+                              : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-sky-50'
+                          }`}
+                        >
+                          {sc.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        App Title
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={eventInfoConfig.appTitle}
+                        onChange={(e) =>
+                          setEventInfoConfig({ ...eventInfoConfig, appTitle: e.target.value })
+                        }
+                        className="w-full min-h-[40px] border border-sky-200 rounded-2xl px-3 py-2 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        App Subtitle
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={eventInfoConfig.appSubtitle}
+                        onChange={(e) =>
+                          setEventInfoConfig({
+                            ...eventInfoConfig,
+                            appSubtitle: e.target.value,
+                          })
+                        }
+                        className="w-full min-h-[40px] border border-sky-200 rounded-2xl px-3 py-2 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Eligibility Badge Text
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={eventInfoConfig.badgeText}
+                        onChange={(e) =>
+                          setEventInfoConfig({ ...eventInfoConfig, badgeText: e.target.value })
+                        }
+                        className="w-full min-h-[40px] border border-sky-200 rounded-2xl px-3 py-2 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Winner Page Heading
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={eventInfoConfig.winnerHeading}
+                        onChange={(e) =>
+                          setEventInfoConfig({
+                            ...eventInfoConfig,
+                            winnerHeading: e.target.value,
+                          })
+                        }
+                        className="w-full min-h-[40px] border border-sky-200 rounded-2xl px-3 py-2 text-sm"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Footer Text
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={eventInfoConfig.footerText}
+                      onChange={(e) =>
+                        setEventInfoConfig({ ...eventInfoConfig, footerText: e.target.value })
+                      }
+                      className="w-full min-h-[40px] border border-sky-200 rounded-2xl px-3 py-2 text-sm"
+                    />
+                  </div>
+
+                  <div className="flex justify-end">
+                    <button
+                      type="submit"
+                      disabled={savingEventInfo}
+                      className="min-h-[42px] px-5 bg-sky-600 hover:bg-sky-700 text-white rounded-2xl text-xs font-semibold cursor-pointer disabled:opacity-50"
+                    >
+                      {savingEventInfo ? 'Saving...' : 'Save Event Info'}
+                    </button>
+                  </div>
+                </form>
+
                 {/* Current Voting Status Overview */}
                 <div
                   className={`rounded-3xl p-5 border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${

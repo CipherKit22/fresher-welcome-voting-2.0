@@ -12,8 +12,13 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
-import { TelegramUserInfo, VoteActivityRecord, VotingStatusConfig } from '../types';
-import { APP_LOGO_PATH } from '../constants';
+import {
+  EventInfoConfig,
+  TelegramUserInfo,
+  VoteActivityRecord,
+  VotingStatusConfig,
+} from '../types';
+import { APP_LOGO_PATH, DEFAULT_EVENT_INFO } from '../constants';
 import { fetchMyVoteActivity } from '../services/apiService';
 
 interface WelcomeScreenProps {
@@ -21,6 +26,7 @@ interface WelcomeScreenProps {
   rulesNotice: string;
   eventStartTime?: string;
   votingStatusConfig?: VotingStatusConfig;
+  eventInfoConfig?: EventInfoConfig;
   onStartVoting: () => void;
   isAdmin?: boolean;
   isCommittee?: boolean;
@@ -34,6 +40,7 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   rulesNotice,
   eventStartTime,
   votingStatusConfig,
+  eventInfoConfig = DEFAULT_EVENT_INFO,
   onStartVoting,
   isAdmin = false,
   isCommittee = false,
@@ -87,15 +94,15 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           )}
           <div className="space-y-1">
             <h1 className="text-2xl sm:text-[26px] font-bold text-[#1f2421] leading-tight tracking-tight">
-              TU Hmawbi · King & Queen
+              {eventInfoConfig.appTitle}
             </h1>
             <p className="text-sm text-[#4a4f4d] font-medium">
-              Fresher Welcome Ceremony Voting
+              {eventInfoConfig.appSubtitle}
             </p>
           </div>
           <div className="pt-1">
             <span className="inline-block bg-white/95 border border-[#343a38]/20 rounded-full px-3.5 py-1 text-[10px] font-bold tracking-[0.13em] uppercase text-[#565b59] shadow-2xs">
-              Engineering Students Only · One Vote Each
+              {eventInfoConfig.badgeText}
             </span>
           </div>
         </div>
@@ -260,7 +267,7 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
       {/* Subtle Low-Contrast Footer */}
       <footer className="max-w-md w-full mx-auto pt-6 pb-1 text-center space-y-1">
         <p className="text-[11px] text-[#5e5a58]/70">
-          TU Hmawbi · Fresher Welcome Voting
+          {eventInfoConfig.footerText}
         </p>
         <p className="text-[10px] text-[#6d6866]/45 font-normal">
           CEIT 4th year Tay Zar Min Htay

@@ -106,6 +106,25 @@ export interface VoteActivityRecord {
   votedAt: string;
 }
 
+export type EventScope =
+  | 'ALL'
+  | 'CEIT'
+  | 'Civil'
+  | 'Archi'
+  | 'EP'
+  | 'EC'
+  | 'Mech'
+  | 'MC';
+
+export interface EventInfoConfig {
+  eventScope: EventScope;
+  appTitle: string;
+  appSubtitle: string;
+  badgeText: string;
+  footerText: string;
+  winnerHeading: string;
+}
+
 export interface BotConfig {
   welcomeMessage: string;
   openAppButtonText: string;

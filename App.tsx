@@ -9,12 +9,18 @@ import WinnerReveal from './components/WinnerReveal';
 import {
   AdminRole,
   Candidate,
+  EventInfoConfig,
   TelegramUserInfo,
   Votes,
   VotingStatusConfig,
   WinnerConfig,
 } from './types';
-import { APP_LOGO_PATH, CODE_CANDIDATES, DEFAULT_BOT_CONFIG } from './constants';
+import {
+  APP_LOGO_PATH,
+  CODE_CANDIDATES,
+  DEFAULT_BOT_CONFIG,
+  DEFAULT_EVENT_INFO,
+} from './constants';
 import {
   fetchPublicBootstrap,
   initTelegramSession,
@@ -47,6 +53,7 @@ const App: React.FC = () => {
     unlockLabel: '',
     autoNotifyUsers: false,
   });
+  const [eventInfoConfig, setEventInfoConfig] = useState<EventInfoConfig>(DEFAULT_EVENT_INFO);
 
   const [telegramUser, setTelegramUser] = useState<TelegramUserInfo>(
     () => getTelegramContext().telegramUser
@@ -83,6 +90,12 @@ const App: React.FC = () => {
       setWinnerConfig(safeWinnerConfig);
       if (data.votingStatusConfig) {
         setVotingStatusConfig(data.votingStatusConfig);
+      }
+      if (data.eventInfoConfig) {
+        setEventInfoConfig(data.eventInfoConfig);
+        if (typeof document !== 'undefined' && data.eventInfoConfig.appTitle) {
+          document.title = data.eventInfoConfig.appTitle;
+        }
       }
       if (data.rulesNotice) setRulesNotice(data.rulesNotice);
 
@@ -159,7 +172,7 @@ const App: React.FC = () => {
             />
           </div>
           <p className="text-sm font-bold text-[#1f2421] tracking-tight">
-            TU Hmawbi · Fresher Welcome
+            {eventInfoConfig.appTitle}
           </p>
           <p className="text-xs font-medium text-[#5c5a57] mt-1">
             Preparing King & Queen Ballot...
@@ -196,6 +209,7 @@ const App: React.FC = () => {
         candidates={candidates}
         kingId={winnerConfig?.kingId ?? null}
         queenId={winnerConfig?.queenId ?? null}
+        eventInfoConfig={eventInfoConfig}
         isAdmin={isAdmin}
         isCommittee={isCommittee}
         isVolunteer={isVolunteer}
@@ -212,6 +226,7 @@ const App: React.FC = () => {
         rulesNotice={rulesNotice}
         eventStartTime={eventStartTime}
         votingStatusConfig={votingStatusConfig}
+        eventInfoConfig={eventInfoConfig}
         onStartVoting={() => setView('ballot')}
         isAdmin={isAdmin}
         isCommittee={isCommittee}
@@ -248,7 +263,7 @@ const App: React.FC = () => {
               className="w-7 h-8 object-contain shrink-0"
             />
             <span className="font-bold text-[13px] sm:text-sm text-[#1f2421] truncate">
-              TU Hmawbi · King & Queen
+              {eventInfoConfig.appTitle}
             </span>
           </div>
 

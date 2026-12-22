@@ -2,6 +2,7 @@ import {
   AdminRole,
   BotConfig,
   Candidate,
+  EventInfoConfig,
   StaffMember,
   StaffRole,
   StudentInfo,
@@ -82,6 +83,7 @@ export interface BootstrapResponse {
   eventStartTime: string;
   winnerConfig: WinnerConfig;
   votingStatusConfig: VotingStatusConfig;
+  eventInfoConfig?: EventInfoConfig;
   rulesNotice: string;
 }
 
@@ -195,6 +197,7 @@ export interface AdminOverviewResponse {
   eventStartTime: string;
   winnerConfig: WinnerConfig;
   votingStatusConfig: VotingStatusConfig;
+  eventInfoConfig?: EventInfoConfig;
   botConfig: BotConfig;
   telegramUsers: TelegramBotUser[];
   staffMembers?: StaffMember[];
@@ -283,6 +286,16 @@ export const adminUpdateVotingStatus = (
 ) =>
   requestJson<{ votingStatusConfig: VotingStatusConfig }>(
     '/api/admin/voting-status',
+    { method: 'PUT', body: JSON.stringify(payload) },
+    token
+  );
+
+export const adminUpdateEventInfo = (
+  token: string,
+  payload: EventInfoConfig
+) =>
+  requestJson<{ eventInfoConfig: EventInfoConfig }>(
+    '/api/admin/event-info',
     { method: 'PUT', body: JSON.stringify(payload) },
     token
   );

@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { Crown } from 'lucide-react';
-import { Candidate } from '../types';
-import { APP_LOGO_PATH } from '../constants';
+import { Candidate, EventInfoConfig } from '../types';
+import { APP_LOGO_PATH, DEFAULT_EVENT_INFO } from '../constants';
 
 interface WinnerRevealProps {
   candidates: Candidate[];
   kingId: string | null;
   queenId: string | null;
+  eventInfoConfig?: EventInfoConfig;
   isAdmin?: boolean;
   isCommittee?: boolean;
   isVolunteer?: boolean;
@@ -18,6 +19,7 @@ const WinnerReveal: React.FC<WinnerRevealProps> = ({
   candidates,
   kingId,
   queenId,
+  eventInfoConfig = DEFAULT_EVENT_INFO,
   isAdmin = false,
   isCommittee = false,
   isVolunteer = false,
@@ -111,7 +113,7 @@ const WinnerReveal: React.FC<WinnerRevealProps> = ({
             />
           )}
           <span className="inline-block bg-white/95 border border-[#343a38]/20 rounded-full px-3.5 py-1 text-[10px] font-bold tracking-[0.13em] uppercase text-[#565b59]">
-            TU Hmawbi Fresher Welcome Ceremony
+            {eventInfoConfig.winnerHeading}
           </span>
           <h1 className="text-3xl sm:text-4xl font-bold text-[#1f2421] mt-2 text-balance">
             Official King & Queen Winners
