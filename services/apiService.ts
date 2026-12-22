@@ -300,6 +300,16 @@ export const adminUpdateEventInfo = (
     token
   );
 
+export const adminSendExportToTelegram = (
+  token: string,
+  payload: { filename: string; content: string; mimeType: string }
+) =>
+  requestJson<{ success: boolean; filename: string }>(
+    '/api/admin/export/send-telegram',
+    { method: 'POST', body: JSON.stringify(payload) },
+    token
+  );
+
 export const adminUpdateWinnerConfig = (token: string, config: WinnerConfig) =>
   requestJson<{
     winnerConfig: WinnerConfig;

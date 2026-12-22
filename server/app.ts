@@ -3247,6 +3247,57 @@ export function createApiApp() {
   );
 
   app.post(
+    '/api/admin/export/send-telegram',
+    requireResultsViewerAuth,
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const token = process.env.TELEGRAM_BOT_TOKEN;
+        if (!token) {
+          res.status(400).json({ error: 'TELEGRAM_BOT_TOKEN is not configured.' });
+          return;
+        }
+        const chatId = req.adminUser?.telegramUserId;
+        if (!chatId || !/^\d+$/.test(chatId)) {
+          res.status(400).json({ error: 'Valid Telegram user ID is required.' });
+          return;
+        }
+        const filename = String(req.body?.filename || 'voting_results.txt')
+          .replace(/[^a-zA-Z0-9._-]/g, '_');
+        const content = String(req.body?.content || '');
+        const mimeType = String(req.body?.mimeType || 'text/plain;charset=utf-8');
+        if (!content) {
+          res.status(400).json({ error: 'Export content is empty.' });
+          return;
+        }
+
+        const apiBase = (process.env.TELEGRAM_API_BASE || 'https://api.telegram.org').replace(
+          /\/$/,
+          ''
+        );
+        const form = new FormData();
+        form.append('chat_id', chatId);
+        form.append('caption', `Exported: ${filename}`);
+        form.append('document', new Blob([content], { type: mimeType }), filename);
+
+        const resp = await fetch(`${apiBase}/bot${token}/sendDocument`, {
+          method: 'POST',
+          body: form,
+        });
+        const data = (await resp.json()) as { ok?: boolean; description?: string };
+        if (!data?.ok) {
+          res.status(502).json({
+            error: data?.description || 'Failed to send file via Telegram Bot',
+          });
+          return;
+        }
+        res.json({ success: true, filename });
+      } catch (err: any) {
+        res.status(500).json({ error: err?.message || 'Failed to export to Telegram' });
+      }
+    }
+  );
+
+  app.post(
     '/api/admin/bot/set-webhook',
     requireAdminAuth,
     async (req: AuthenticatedRequest, res: Response) => {

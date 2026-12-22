@@ -7,6 +7,7 @@ import {
   Bot,
   Check,
   Code2,
+  Copy,
   Crown,
   Download,
   Edit3,
@@ -62,6 +63,7 @@ import {
   adminDeleteStaffMember,
   adminGodAssignVotes,
   adminResetAllVotes,
+  adminSendExportToTelegram,
   adminSetTelegramWebhook,
   adminUpdateBotConfig,
   adminUpdateEventInfo,
@@ -163,6 +165,14 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
   >(null);
   const [resetAlsoActivity, setResetAlsoActivity] = useState(false);
   const [confirmSubmitting, setConfirmSubmitting] = useState(false);
+
+  const [exportModal, setExportModal] = useState<{
+    title: string;
+    filename: string;
+    content: string;
+    mimeType: string;
+  } | null>(null);
+  const [exportSendingTelegram, setExportSendingTelegram] = useState(false);
   const [botConfig, setBotConfig] = useState<BotConfig>(DEFAULT_BOT_CONFIG);
   const [telegramUsers, setTelegramUsers] = useState<TelegramBotUser[]>([]);
   const [staffMembers, setStaffMembers] = useState<StaffMember[]>([]);
@@ -849,13 +859,65 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
   };
 
   const downloadTextFile = (filename: string, content: string, mimeType: string) => {
-    const blob = new Blob([content], { type: mimeType });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    link.click();
-    URL.revokeObjectURL(url);
+    try {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      link.style.display = 'none';
+      document.body.appendChild(link);
+      link.click();
+      setTimeout(() => {
+        if (link.parentNode) link.parentNode.removeChild(link);
+        URL.revokeObjectURL(url);
+      }, 1000);
+    } catch {
+      // Telegram WebViews may block blob downloads; modal handles Telegram/Copy fallback
+    }
+  };
+
+  const handleCopyExportText = async (text: string) => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        showToast('Copied to clipboard');
+        return;
+      }
+    } catch {
+      // fallback below
+    }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      showToast('Copied to clipboard');
+    } catch {
+      showToast('Select the text and copy manually', 'error');
+    } finally {
+      document.body.removeChild(ta);
+    }
+  };
+
+  const handleSendExportToTelegram = async () => {
+    if (!exportModal || exportSendingTelegram) return;
+    setExportSendingTelegram(true);
+    try {
+      await adminSendExportToTelegram(adminToken, {
+        filename: exportModal.filename,
+        content: exportModal.content,
+        mimeType: exportModal.mimeType,
+      });
+      showToast(`Sent ${exportModal.filename} to your Telegram chat`);
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to send to Telegram', 'error');
+    } finally {
+      setExportSendingTelegram(false);
+    }
   };
 
   const exportResultsCSV = () => {
@@ -871,12 +933,11 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
           return `"${label}",${idx + 1},${c.candidateNumber},"${c.name}","${c.major}",${count},${pct}%`;
         });
     const rows = [...buildRows('Male', 'King'), ...buildRows('Female', 'Queen')];
-    downloadTextFile(
-      `voting_results_${new Date().toISOString().slice(0, 10)}.csv`,
-      [header, ...rows].join('\n'),
-      'text/csv;charset=utf-8;'
-    );
-    showToast('Voting standings CSV exported');
+    const filename = `voting_results_${new Date().toISOString().slice(0, 10)}.csv`;
+    const content = [header, ...rows].join('\n');
+    const mimeType = 'text/csv;charset=utf-8;';
+    downloadTextFile(filename, content, mimeType);
+    setExportModal({ title: 'Export Standings (CSV)', filename, content, mimeType });
   };
 
   const exportResultsReport = () => {
@@ -908,12 +969,10 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
       formatSection('Female', 'Queen Standings'),
     ].join('\n');
 
-    downloadTextFile(
-      `voting_summary_${new Date().toISOString().slice(0, 10)}.txt`,
-      report,
-      'text/plain;charset=utf-8;'
-    );
-    showToast('Voting summary report saved');
+    const filename = `voting_summary_${new Date().toISOString().slice(0, 10)}.txt`;
+    const mimeType = 'text/plain;charset=utf-8;';
+    downloadTextFile(filename, report, mimeType);
+    setExportModal({ title: 'Voting Summary Report', filename, content: report, mimeType });
   };
 
   const exportVotesLogCSV = () => {
@@ -922,12 +981,11 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
       (v) =>
         `"${v.studentName || ''}","${v.studentYear || ''}","${v.studentMajor || ''}","${v.studentRollNumber || ''}","${v.kingId || ''}","${v.queenId || ''}","${v.telegramName || ''}","${v.telegramUsername || ''}","${v.telegramUserId || ''}","${v.createdAt}"`
     );
-    downloadTextFile(
-      `voter_log_${new Date().toISOString().slice(0, 10)}.csv`,
-      [header, ...rows].join('\n'),
-      'text/csv;charset=utf-8;'
-    );
-    showToast('Voter log CSV exported');
+    const filename = `voter_log_${new Date().toISOString().slice(0, 10)}.csv`;
+    const content = [header, ...rows].join('\n');
+    const mimeType = 'text/csv;charset=utf-8;';
+    downloadTextFile(filename, content, mimeType);
+    setExportModal({ title: 'Export Verified Voter Log (CSV)', filename, content, mimeType });
   };
 
   const navItems: { id: AdminTab; label: string; icon: React.ReactNode }[] = isCommittee
@@ -3400,6 +3458,77 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </form>
         </div>
       )}
+      {/* Export / Save Results Modal (works inside Telegram Mini App & Browsers) */}
+      {exportModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-xl border border-sky-200/80 animate-fadeIn">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="font-bold text-slate-900 text-base">
+                  {exportModal.title}
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5 font-mono">
+                  {exportModal.filename}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setExportModal(null)}
+                className="text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <textarea
+              readOnly
+              value={exportModal.content}
+              rows={10}
+              onClick={(e) => e.currentTarget.select()}
+              className="w-full border border-sky-200 rounded-2xl p-3 text-xs font-mono text-slate-800 bg-sky-50/40 focus:outline-none"
+            />
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={exportSendingTelegram}
+                onClick={handleSendExportToTelegram}
+                className="flex-1 min-h-[42px] px-4 bg-sky-600 hover:bg-sky-700 text-white rounded-2xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                {exportSendingTelegram ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Send className="w-4 h-4" />
+                )}
+                <span>Send File to My Telegram</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleCopyExportText(exportModal.content)}
+                className="min-h-[42px] px-4 border border-sky-200 hover:bg-sky-50 text-sky-900 rounded-2xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Copy className="w-4 h-4" />
+                <span>Copy</span>
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  downloadTextFile(
+                    exportModal.filename,
+                    exportModal.content,
+                    exportModal.mimeType
+                  )
+                }
+                className="min-h-[42px] px-4 border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-2xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Download className="w-4 h-4" />
+                <span>Download</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Confirmation Modal for Settings & Major Actions */}
       {confirmModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
