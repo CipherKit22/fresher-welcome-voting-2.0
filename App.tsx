@@ -40,6 +40,7 @@ type AppView =
 const App: React.FC = () => {
   const [view, setView] = useState<AppView>('welcome');
   const [loading, setLoading] = useState(true);
+  const [loadProgress, setLoadProgress] = useState(0);
 
   const [candidates, setCandidates] = useState<Candidate[]>(CODE_CANDIDATES);
   const [eventStartTime, setEventStartTime] = useState<string>('');
@@ -107,8 +108,6 @@ const App: React.FC = () => {
       }
     } catch {
       // Keep current state on transient network errors
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -146,12 +145,44 @@ const App: React.FC = () => {
   };
 
   useEffect(() => {
-    const safetyTimer = setTimeout(() => setLoading(false), 3500);
-    Promise.all([loadBootstrap(), syncTelegramSession(true)]);
+    let cancelled = false;
+    let initialReady = false;
+    const minDurationMs = 1900;
+    const startMs = Date.now();
+
+    const safetyTimer = setTimeout(() => {
+      initialReady = true;
+    }, 4000);
+
+    Promise.all([loadBootstrap(), syncTelegramSession(true)]).finally(() => {
+      initialReady = true;
+    });
+
+    const progressTimer = setInterval(() => {
+      if (cancelled) return;
+      const elapsed = Date.now() - startMs;
+      const minRatio = Math.min(1, elapsed / minDurationMs);
+
+      setLoadProgress((prev) => {
+        if (initialReady && elapsed >= minDurationMs) {
+          return 100;
+        }
+        const ceiling = initialReady ? 94 : 84;
+        const target = Math.min(ceiling, Math.round(minRatio * ceiling));
+        return Math.max(prev, target);
+      });
+
+      if (initialReady && elapsed >= minDurationMs + 260) {
+        clearInterval(progressTimer);
+        setLoading(false);
+      }
+    }, 45);
 
     const interval = setInterval(loadBootstrap, 8000);
     return () => {
+      cancelled = true;
       clearTimeout(safetyTimer);
+      clearInterval(progressTimer);
       clearInterval(interval);
     };
   }, []);
@@ -172,15 +203,23 @@ const App: React.FC = () => {
               className="w-14 h-16 object-contain animate-softFloat drop-shadow-[0_0_12px_rgba(212,175,55,0.45)]"
             />
           </div>
-          <p className="font-display text-sm font-bold text-[#f5ebd6] tracking-wider">
+          <p className="font-display text-sm font-bold text-[#f5ebd6] tracking-wider uppercase">
             {eventInfoConfig.appTitle}
           </p>
-          <p className="text-xs font-medium text-[#c9b896] mt-1">
-            Summoning the Great Hall Ballot...
+          <p className="text-xs italic text-[#c9b896] mt-1">
+            {loadProgress < 100
+              ? 'Summoning the Great Hall Ballot...'
+              : 'The Great Hall Awaits'}
           </p>
-          <div className="w-44 h-2 bg-[#161b28] rounded-full overflow-hidden mt-4 border border-[#d4af37]/50">
-            <div className="h-full w-1/2 bg-gradient-to-r from-[#740001] via-[#d4af37] to-[#1a472a] rounded-full skeleton-shimmer" />
+          <div className="w-52 h-2.5 bg-[#141926] rounded-sm overflow-hidden mt-4 border border-[#d4af37]/60 p-0.5">
+            <div
+              className="h-full bg-gradient-to-r from-[#740001] via-[#d4af37] to-[#1a472a] rounded-xs transition-[width] duration-150 ease-out"
+              style={{ width: `${loadProgress}%` }}
+            />
           </div>
+          <span className="mt-2 font-mono text-[11px] font-semibold text-[#d4af37] tabular-nums">
+            {loadProgress}%
+          </span>
         </div>
       </div>
     );
