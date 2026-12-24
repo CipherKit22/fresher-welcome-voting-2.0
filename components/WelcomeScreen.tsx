@@ -20,6 +20,7 @@ import {
 } from '../types';
 import { APP_LOGO_PATH, DEFAULT_EVENT_INFO } from '../constants';
 import { fetchMyVoteActivity } from '../services/apiService';
+import { HogwartsDivider, VintageCorners } from './HogwartsDecor';
 
 interface WelcomeScreenProps {
   telegramUser: TelegramUserInfo;
@@ -162,9 +163,10 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
         {/* Aged Parchment Scroll Card: Voting Rules, Steps & Gryffindor Action Button */}
         <div
           style={{ '--stagger': 2 } as React.CSSProperties}
-          className="animate-staggerRise bg-[#f5ebd6] border-[1.5px] border-dashed border-[#8c6723]/80 rounded-[22px] p-5 space-y-4 shadow-[0_10px_28px_rgba(0,0,0,0.4)]"
+          className="animate-staggerRise relative hp-parchment border-[1.5px] border-dashed border-[#8c6723]/85 rounded-[22px] p-5 sm:p-6 space-y-4"
         >
-          <div className="space-y-1.5">
+          <VintageCorners />
+          <div className="space-y-1.5 relative z-10">
             <div className="flex items-center gap-2 text-sm font-bold text-[#2a1d12]">
               <Info className="w-4 h-4 text-[#740001] shrink-0" />
               <span>Voting Rules · စည်းမျဉ်းစည်းကမ်းများ</span>
@@ -174,8 +176,10 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             </p>
           </div>
 
+          <HogwartsDivider />
+
           {/* Compact 3-Step Strip (Hogwarts Houses) */}
-          <div className="grid grid-cols-3 gap-2 pt-1">
+          <div className="grid grid-cols-3 gap-2 pt-0.5 relative z-10">
             <div className="rounded-2xl bg-[#e4e9f2] border border-[#222f5b]/30 px-2.5 py-2 text-center">
               <span className="block text-[10px] font-bold uppercase tracking-wider text-[#222f5b] tabular-nums">
                 01 Select
@@ -205,7 +209,7 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           <button
             type="button"
             onClick={onStartVoting}
-            className="w-full min-h-[48px] rounded-full bg-[#740001] hover:bg-[#8e1112] active:scale-[0.985] border border-[#d4af37] text-[#f7e7c4] font-bold text-sm px-5 py-3 flex items-center justify-center gap-2 transition-all shadow-[0_4px_14px_rgba(116,0,1,0.35)] cursor-pointer"
+            className="relative z-10 w-full min-h-[48px] rounded-full hp-wax-seal hover:brightness-110 active:scale-[0.985] border border-[#d4af37] text-[#f7e7c4] font-bold text-sm px-5 py-3 flex items-center justify-center gap-2 transition-all animate-lumos cursor-pointer"
           >
             <span>King & Queen များကြည့်ရှုရွေးချယ်မည်</span>
             <ChevronRight className="w-4 h-4 text-[#d4af37]" />

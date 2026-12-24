@@ -18,6 +18,7 @@ import {
   submitStudentVote,
   SubmitVoteReceipt,
 } from '../services/apiService';
+import { VintageCorners } from './HogwartsDecor';
 
 interface IdentityWizardProps {
   votes: Votes;
@@ -140,7 +141,8 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
       </div>
 
       {/* Main Step Card (Aged Parchment Scroll) */}
-      <div className="bg-[#f5ebd6] border-[1.5px] border-dashed border-[#8c6723]/80 rounded-[24px] p-5 sm:p-8 shadow-[0_12px_32px_rgba(0,0,0,0.4)] text-[#2a1d12]">
+      <div className="relative hp-parchment border-[1.5px] border-dashed border-[#8c6723]/85 rounded-[24px] p-5 sm:p-8 text-[#2a1d12]">
+        <VintageCorners />
         {/* Progress Stepper */}
         <div className="mb-6 space-y-3">
           <div className="flex items-center justify-between">

@@ -6,6 +6,7 @@ import IdentityWizard from './components/IdentityWizard';
 import VoteReceipt from './components/VoteReceipt';
 import AdminDashboard from './components/AdminDashboard';
 import WinnerReveal from './components/WinnerReveal';
+import { MagicalBackdrop } from './components/HogwartsDecor';
 import {
   AdminRole,
   Candidate,
@@ -205,40 +206,51 @@ const App: React.FC = () => {
 
   if (view === 'winner-reveal') {
     return (
-      <WinnerReveal
-        candidates={candidates}
-        kingId={winnerConfig?.kingId ?? null}
-        queenId={winnerConfig?.queenId ?? null}
-        eventInfoConfig={eventInfoConfig}
-        isAdmin={isAdmin}
-        isCommittee={isCommittee}
-        isVolunteer={isVolunteer}
-        onOpenAdmin={() => setView('admin-dashboard')}
-        sessionError={sessionError}
-      />
+      <div className="relative">
+        <MagicalBackdrop />
+        <div className="relative z-10">
+          <WinnerReveal
+            candidates={candidates}
+            kingId={winnerConfig?.kingId ?? null}
+            queenId={winnerConfig?.queenId ?? null}
+            eventInfoConfig={eventInfoConfig}
+            isAdmin={isAdmin}
+            isCommittee={isCommittee}
+            isVolunteer={isVolunteer}
+            onOpenAdmin={() => setView('admin-dashboard')}
+            sessionError={sessionError}
+          />
+        </div>
+      </div>
     );
   }
 
   if (view === 'welcome') {
     return (
-      <WelcomeScreen
-        telegramUser={telegramUser}
-        rulesNotice={rulesNotice}
-        eventStartTime={eventStartTime}
-        votingStatusConfig={votingStatusConfig}
-        eventInfoConfig={eventInfoConfig}
-        onStartVoting={() => setView('ballot')}
-        isAdmin={isAdmin}
-        isCommittee={isCommittee}
-        isVolunteer={isVolunteer}
-        onOpenAdmin={() => setView('admin-dashboard')}
-        sessionError={sessionError}
-      />
+      <div className="relative">
+        <MagicalBackdrop />
+        <div className="relative z-10">
+          <WelcomeScreen
+            telegramUser={telegramUser}
+            rulesNotice={rulesNotice}
+            eventStartTime={eventStartTime}
+            votingStatusConfig={votingStatusConfig}
+            eventInfoConfig={eventInfoConfig}
+            onStartVoting={() => setView('ballot')}
+            isAdmin={isAdmin}
+            isCommittee={isCommittee}
+            isVolunteer={isVolunteer}
+            onOpenAdmin={() => setView('admin-dashboard')}
+            sessionError={sessionError}
+          />
+        </div>
+      </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col relative">
+      <MagicalBackdrop />
       {/* Compact Hogwarts Top Bar */}
       <header className="bg-[#121622]/92 backdrop-blur-md border-b-[1.5px] border-dashed border-[#d4af37]/45 sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-3 sm:px-4 h-14 flex items-center justify-between gap-2.5">

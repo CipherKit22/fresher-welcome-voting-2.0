@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Crown } from 'lucide-react';
 import { Candidate, EventInfoConfig } from '../types';
 import { APP_LOGO_PATH, DEFAULT_EVENT_INFO } from '../constants';
+import { HogwartsDivider, VintageCorners } from './HogwartsDecor';
 
 interface WinnerRevealProps {
   candidates: Candidate[];
@@ -39,7 +40,8 @@ const WinnerReveal: React.FC<WinnerRevealProps> = ({
         !failedImages[winner.id]
     );
     return (
-      <div className="bg-[#181d2b] border-[1.5px] border-dashed border-[#d4af37]/75 rounded-[26px] overflow-hidden shadow-[0_14px_34px_rgba(0,0,0,0.45)]">
+      <div className="relative bg-[#181d2b] border-[1.5px] border-dashed border-[#d4af37]/80 rounded-[26px] overflow-hidden animate-lumos">
+        <VintageCorners color="#d4af37" />
         <div className="relative aspect-[3/4]">
           {hasPhoto && winner ? (
             <>
@@ -118,6 +120,9 @@ const WinnerReveal: React.FC<WinnerRevealProps> = ({
           <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#f5ebd6] mt-2 text-balance drop-shadow-[0_2px_10px_rgba(212,175,55,0.3)]">
             Official King & Queen Winners
           </h1>
+          <div className="mt-2">
+            <HogwartsDivider dark />
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-left">

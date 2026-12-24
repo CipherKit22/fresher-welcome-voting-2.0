@@ -1,6 +1,7 @@
 import React from 'react';
 import { CheckCircle2, Crown, ShieldCheck } from 'lucide-react';
 import { SubmitVoteReceipt } from '../services/apiService';
+import { HogwartsDivider, VintageCorners } from './HogwartsDecor';
 
 interface VoteReceiptProps {
   receipt: SubmitVoteReceipt;
@@ -10,8 +11,9 @@ interface VoteReceiptProps {
 const VoteReceipt: React.FC<VoteReceiptProps> = ({ receipt, onBackHome }) => {
   return (
     <div className="min-h-[80vh] flex items-center justify-center px-4 py-8 animate-fadeIn">
-      <div className="w-full max-w-md bg-[#f5ebd6] border-[1.5px] border-dashed border-[#8c6723] rounded-[26px] p-6 sm:p-8 shadow-[0_14px_34px_rgba(0,0,0,0.45)] space-y-6 text-center text-[#2a1d12]">
-        <div className="w-16 h-16 rounded-full bg-[#1a472a] border border-[#d4af37] text-[#d4af37] flex items-center justify-center mx-auto shadow-md animate-popIn">
+      <div className="relative w-full max-w-md hp-parchment border-[1.5px] border-dashed border-[#8c6723] rounded-[26px] p-6 sm:p-8 space-y-6 text-center text-[#2a1d12]">
+        <VintageCorners />
+        <div className="w-16 h-16 rounded-full hp-wax-seal border-2 border-[#d4af37] text-[#d4af37] flex items-center justify-center mx-auto animate-popIn animate-lumos">
           <CheckCircle2 className="w-8 h-8" />
         </div>
 
@@ -21,6 +23,8 @@ const VoteReceipt: React.FC<VoteReceiptProps> = ({ receipt, onBackHome }) => {
             သင်၏မဲပေးမှုကို အောင်မြင်စွာ မှတ်တမ်းတင်ပြီးပါပြီ။
           </p>
         </div>
+
+        <HogwartsDivider />
 
         <div className="bg-[#efe2c6] border-[1.5px] border-dashed border-[#8c6723]/75 rounded-[20px] p-4 sm:p-5 text-left space-y-3 text-sm">
           <div className="flex items-center justify-between gap-2">
