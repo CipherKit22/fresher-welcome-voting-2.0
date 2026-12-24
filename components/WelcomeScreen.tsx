@@ -82,45 +82,62 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
 
   return (
     <div className="min-h-screen flex flex-col justify-between px-4 py-7 sm:px-6 animate-fadeIn">
-      <div className="max-w-md w-full mx-auto space-y-4 my-auto">
-        {/* Hogwarts Centerpiece Header with 3D Sorting Hat */}
-        <div className="flex flex-col items-center text-center space-y-2 pb-1">
-          <div className="flex items-center justify-center gap-3">
-            {!logoHidden && (
-              <img
-                src={APP_LOGO_PATH}
-                alt="TU Hmawbi Logo"
-                referrerPolicy="no-referrer"
-                onError={() => setLogoHidden(true)}
-                className="w-16 h-20 sm:w-20 sm:h-24 object-contain animate-softFloat drop-shadow-[0_0_12px_rgba(212,175,55,0.4)]"
-              />
-            )}
-            <SortingHat3D className="w-28 h-28 sm:w-32 sm:h-32" />
-          </div>
+      <div className="max-w-md w-full mx-auto space-y-5 my-auto">
+        {/* Regal Centered Crest Header (Logo Alone) */}
+        <div className="flex flex-col items-center text-center space-y-2.5 pb-1">
+          {!logoHidden && (
+            <img
+              src={APP_LOGO_PATH}
+              alt="TU Hmawbi Logo"
+              referrerPolicy="no-referrer"
+              onError={() => setLogoHidden(true)}
+              className="w-20 h-24 sm:w-24 sm:h-28 object-contain animate-softFloat drop-shadow-[0_0_16px_rgba(212,175,55,0.42)]"
+            />
+          )}
           <div className="space-y-1">
-            <h1 className="font-display text-2xl sm:text-[26px] font-bold text-[#f5ebd6] leading-tight tracking-wide drop-shadow-[0_2px_8px_rgba(212,175,55,0.25)]">
+            <h1 className="font-display text-2xl sm:text-[28px] font-bold text-[#f5ebd6] leading-tight tracking-wider uppercase drop-shadow-[0_2px_10px_rgba(212,175,55,0.28)]">
               {eventInfoConfig.appTitle}
             </h1>
-            <p className="text-sm text-[#d8c8a8] font-medium">
+            <p className="text-[15px] text-[#d8c8a8] italic font-medium">
               {eventInfoConfig.appSubtitle}
             </p>
           </div>
           <div className="pt-1">
-            <span className="inline-block bg-[#161c2c]/95 border border-[#d4af37]/60 rounded-full px-3.5 py-1 text-[10px] font-bold tracking-[0.13em] uppercase text-[#e6c665] shadow-2xs">
+            <span className="inline-block bg-[#121622]/95 border border-[#d4af37]/60 rounded-sm px-4 py-1 text-[10px] font-display font-bold tracking-[0.18em] uppercase text-[#e6c665]">
               {eventInfoConfig.badgeText}
             </span>
           </div>
         </div>
 
-        {/* Ravenclaw Midnight Card: Voter Account */}
+        {/* Dedicated 3D Sorting Hat Pedestal Showcase */}
         <div
           style={{ '--stagger': 1 } as React.CSSProperties}
-          className="animate-staggerRise bg-[#162033]/95 border-[1.5px] border-dashed border-[#d4af37]/60 rounded-[20px] px-4 py-3.5 flex items-center justify-between gap-3 transition-transform duration-200 hover:-translate-y-0.5"
+          className="animate-staggerRise relative hp-pedestal border border-[#d4af37]/55 rounded-lg px-4 py-4 text-center overflow-hidden"
+        >
+          <VintageCorners color="#d4af37" />
+          <p className="font-display text-[10px] font-bold tracking-[0.22em] uppercase text-[#d4af37]">
+            The Sorting Hat · Great Hall Ceremony
+          </p>
+          <div className="flex justify-center my-1">
+            <SortingHat3D className="w-40 h-40 sm:w-44 sm:h-44" />
+          </div>
+          <p className="text-xs italic text-[#d8c8a8]/90 max-w-xs mx-auto leading-snug">
+            &ldquo;There&apos;s nothing hidden in your head the Sorting Hat can&apos;t see...&rdquo;
+          </p>
+          <p className="text-[10px] text-[#d4af37]/65 uppercase tracking-[0.16em] mt-1">
+            Drag to rotate
+          </p>
+        </div>
+
+        {/* Ravenclaw Midnight Ledger: Voter Account */}
+        <div
+          style={{ '--stagger': 2 } as React.CSSProperties}
+          className="animate-staggerRise hp-obsidian-panel border border-[#d4af37]/55 rounded-lg px-4 py-3.5 flex items-center justify-between gap-3 transition-transform duration-200 hover:-translate-y-0.5"
         >
           <div className="min-w-0 space-y-0.5">
             <div className="flex items-center gap-1.5">
               <ShieldCheck className="w-4 h-4 text-[#d4af37] shrink-0" />
-              <p className="font-bold text-sm text-[#f5ebd6] truncate">
+              <p className="font-display font-bold text-sm text-[#f5ebd6] truncate tracking-wide">
                 {telegramUser.telegramName}
               </p>
             </div>
@@ -135,15 +152,15 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
         </div>
 
         {sessionError && (
-          <div className="px-4 py-3 rounded-[18px] bg-[#2b2110] border-[1.5px] border-dashed border-[#d4af37]/70 text-xs text-[#f5ebd6]">
+          <div className="px-4 py-3 rounded-lg bg-[#2b2110] border border-[#d4af37]/65 text-xs text-[#f5ebd6]">
             Telegram verification note: {sessionError}
           </div>
         )}
 
-        {/* Current Voting Round / Lock Status Pill */}
+        {/* Current Voting Round / Lock Status Decree */}
         {(isLocked || Boolean(votingStatusConfig?.unlockLabel?.trim())) && (
           <div
-            className={`px-4 py-3 rounded-[18px] border-[1.5px] border-dashed flex items-center gap-2.5 text-xs font-semibold ${
+            className={`px-4 py-3 rounded-lg border flex items-center gap-2.5 text-xs font-semibold ${
               isLocked
                 ? 'bg-[#2a1216] border-[#d4af37]/65 text-[#f7d8d8]'
                 : 'bg-[#132a1e] border-[#d4af37]/65 text-[#d7eedc]'
@@ -154,7 +171,7 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             ) : (
               <Sparkles className="w-4 h-4 shrink-0 text-[#d4af37]" />
             )}
-            <span className="leading-snug">
+            <span className="leading-snug font-display tracking-wide">
               {isLocked
                 ? votingStatusConfig?.lockReason?.trim()
                   ? `Voting Locked · ${votingStatusConfig.lockReason.trim()}`
@@ -164,47 +181,47 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           </div>
         )}
 
-        {/* Aged Parchment Scroll Card: Voting Rules, Steps & Gryffindor Action Button */}
+        {/* Aged Parchment Decree: Voting Rules, Steps & Gryffindor Wax-Seal CTA */}
         <div
-          style={{ '--stagger': 2 } as React.CSSProperties}
-          className="animate-staggerRise relative hp-parchment border-[1.5px] border-dashed border-[#8c6723]/85 rounded-[22px] p-5 sm:p-6 space-y-4"
+          style={{ '--stagger': 3 } as React.CSSProperties}
+          className="animate-staggerRise relative hp-parchment border border-[#8c6723] rounded-lg p-5 sm:p-6 space-y-4"
         >
           <VintageCorners />
           <div className="space-y-1.5 relative z-10">
-            <div className="flex items-center gap-2 text-sm font-bold text-[#2a1d12]">
+            <div className="flex items-center gap-2 text-sm font-display font-bold text-[#2a1d12] uppercase tracking-wider">
               <Info className="w-4 h-4 text-[#740001] shrink-0" />
-              <span>Voting Rules · စည်းမျဉ်းစည်းကမ်းများ</span>
+              <span>Voting Decree · စည်းမျဉ်းစည်းကမ်းများ</span>
             </div>
-            <p className="text-xs sm:text-[13px] text-[#463526] leading-relaxed whitespace-pre-line">
+            <p className="text-[14px] text-[#3d2c1e] leading-relaxed whitespace-pre-line">
               {rulesNotice}
             </p>
           </div>
 
           <HogwartsDivider />
 
-          {/* Compact 3-Step Strip (Hogwarts Houses) */}
+          {/* Classic 3-Step Strip (Hogwarts Houses) */}
           <div className="grid grid-cols-3 gap-2 pt-0.5 relative z-10">
-            <div className="rounded-2xl bg-[#e4e9f2] border border-[#222f5b]/30 px-2.5 py-2 text-center">
-              <span className="block text-[10px] font-bold uppercase tracking-wider text-[#222f5b] tabular-nums">
-                01 Select
+            <div className="rounded-md bg-[#e4e9f2] border border-[#222f5b]/45 px-2.5 py-2 text-center">
+              <span className="block font-display text-[10px] font-bold uppercase tracking-wider text-[#222f5b] tabular-nums">
+                I. Select
               </span>
-              <span className="block text-[11px] font-semibold text-[#1d2233] mt-0.5 leading-tight">
+              <span className="block text-xs font-semibold text-[#1d2233] mt-0.5 leading-tight">
                 King & Queen
               </span>
             </div>
-            <div className="rounded-2xl bg-[#f3e1dc] border border-[#740001]/30 px-2.5 py-2 text-center">
-              <span className="block text-[10px] font-bold uppercase tracking-wider text-[#740001] tabular-nums">
-                02 Verify
+            <div className="rounded-md bg-[#f3e1dc] border border-[#740001]/45 px-2.5 py-2 text-center">
+              <span className="block font-display text-[10px] font-bold uppercase tracking-wider text-[#740001] tabular-nums">
+                II. Verify
               </span>
-              <span className="block text-[11px] font-semibold text-[#2a1d12] mt-0.5 leading-tight">
+              <span className="block text-xs font-semibold text-[#2a1d12] mt-0.5 leading-tight">
                 Roll & Code
               </span>
             </div>
-            <div className="rounded-2xl bg-[#e2ece4] border border-[#1a472a]/30 px-2.5 py-2 text-center">
-              <span className="block text-[10px] font-bold uppercase tracking-wider text-[#1a472a] tabular-nums">
-                03 Vote
+            <div className="rounded-md bg-[#e2ece4] border border-[#1a472a]/45 px-2.5 py-2 text-center">
+              <span className="block font-display text-[10px] font-bold uppercase tracking-wider text-[#1a472a] tabular-nums">
+                III. Cast
               </span>
-              <span className="block text-[11px] font-semibold text-[#192b20] mt-0.5 leading-tight">
+              <span className="block text-xs font-semibold text-[#192b20] mt-0.5 leading-tight">
                 Confirm Name
               </span>
             </div>
@@ -213,7 +230,7 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           <button
             type="button"
             onClick={onStartVoting}
-            className="relative z-10 w-full min-h-[48px] rounded-full hp-wax-seal hover:brightness-110 active:scale-[0.985] border border-[#d4af37] text-[#f7e7c4] font-bold text-sm px-5 py-3 flex items-center justify-center gap-2 transition-all animate-lumos cursor-pointer"
+            className="relative z-10 w-full min-h-[48px] rounded-md hp-wax-seal hover:brightness-110 active:scale-[0.985] border border-[#d4af37] text-[#f7e7c4] font-display font-bold text-xs sm:text-sm tracking-wider uppercase px-5 py-3 flex items-center justify-center gap-2 transition-all animate-lumos cursor-pointer"
           >
             <span>King & Queen များကြည့်ရှုရွေးချယ်မည်</span>
             <ChevronRight className="w-4 h-4 text-[#d4af37]" />
@@ -224,15 +241,15 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
         <button
           type="button"
           onClick={handleOpenActivity}
-          style={{ '--stagger': 3 } as React.CSSProperties}
-          className="animate-staggerRise w-full text-left bg-[#181e2d]/95 hover:bg-[#20273b] border-[1.5px] border-dashed border-[#d4af37]/55 rounded-[20px] px-4 py-3.5 flex items-center justify-between gap-3 transition-all hover:-translate-y-0.5 cursor-pointer"
+          style={{ '--stagger': 4 } as React.CSSProperties}
+          className="animate-staggerRise w-full text-left hp-obsidian-panel hover:border-[#d4af37] border border-[#d4af37]/50 rounded-lg px-4 py-3.5 flex items-center justify-between gap-3 transition-all hover:-translate-y-0.5 cursor-pointer"
         >
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-[#f5ebd6] border border-[#b58938] flex items-center justify-center text-[#740001] shrink-0">
+            <div className="w-8 h-8 rounded-md bg-[#f5ebd6] border border-[#8c6723] flex items-center justify-center text-[#740001] shrink-0">
               <History className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <p className="font-bold text-sm text-[#f5ebd6]">
+              <p className="font-display font-bold text-sm text-[#f5ebd6] tracking-wide">
                 My Voting Activity · မဲပေးမှုမှတ်တမ်း
               </p>
               <p className="text-xs text-[#c9b896] truncate">
@@ -248,11 +265,11 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           <button
             type="button"
             onClick={onOpenAdmin}
-            style={{ '--stagger': 3 } as React.CSSProperties}
-            className="animate-staggerRise w-full text-left bg-[#163022]/95 hover:bg-[#1e402d] border-[1.5px] border-dashed border-[#d4af37]/65 rounded-[20px] px-4 py-3.5 flex items-center justify-between gap-3 transition-all hover:-translate-y-0.5 cursor-pointer"
+            style={{ '--stagger': 4 } as React.CSSProperties}
+            className="animate-staggerRise w-full text-left bg-[#163022]/95 hover:bg-[#1e402d] border border-[#d4af37]/65 rounded-lg px-4 py-3.5 flex items-center justify-between gap-3 transition-all hover:-translate-y-0.5 cursor-pointer"
           >
             <div>
-              <p className="font-bold text-sm text-[#f5ebd6]">
+              <p className="font-display font-bold text-sm text-[#f5ebd6] tracking-wide">
                 {isVolunteer
                   ? 'Open Volunteer Console'
                   : isCommittee
@@ -274,7 +291,7 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
 
       {/* Subtle Low-Contrast Footer */}
       <footer className="max-w-md w-full mx-auto pt-6 pb-1 text-center space-y-1">
-        <p className="text-[11px] text-[#c9b896]/80">
+        <p className="font-display text-[11px] text-[#c9b896]/80 tracking-wider uppercase">
           {eventInfoConfig.footerText}
         </p>
         <p className="text-[10px] text-[#c9b896]/45 font-normal">
@@ -284,12 +301,12 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
 
       {/* My Voting Activity Modal */}
       {activityOpen && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-[#f5ebd6] border-[1.5px] border-dashed border-[#8c6723] rounded-[26px] max-w-md w-full max-h-[82vh] flex flex-col shadow-2xl animate-fadeIn overflow-hidden">
-            <div className="px-5 py-4 border-b border-dashed border-[#8c6723]/40 flex items-center justify-between gap-3 bg-[#740001] text-[#f5ebd6]">
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="hp-parchment border border-[#8c6723] rounded-lg max-w-md w-full max-h-[82vh] flex flex-col shadow-2xl animate-fadeIn overflow-hidden">
+            <div className="px-5 py-4 border-b border-[#8c6723]/50 flex items-center justify-between gap-3 bg-[#740001] text-[#f5ebd6]">
               <div className="flex items-center gap-2">
                 <History className="w-4 h-4 text-[#d4af37]" />
-                <h3 className="font-display font-bold text-sm text-[#f5ebd6]">
+                <h3 className="font-display font-bold text-sm text-[#f5ebd6] uppercase tracking-wider">
                   My Voting Activity
                 </h3>
               </div>
@@ -298,7 +315,7 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                   type="button"
                   onClick={loadActivities}
                   disabled={activityLoading}
-                  className="p-1.5 rounded-full hover:bg-white/15 text-[#f5ebd6] cursor-pointer disabled:opacity-50"
+                  className="p-1.5 rounded-md hover:bg-white/15 text-[#f5ebd6] cursor-pointer disabled:opacity-50"
                   title="Refresh"
                 >
                   <RefreshCw
@@ -308,7 +325,7 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                 <button
                   type="button"
                   onClick={() => setActivityOpen(false)}
-                  className="p-1.5 rounded-full hover:bg-white/15 text-[#f5ebd6] cursor-pointer"
+                  className="p-1.5 rounded-md hover:bg-white/15 text-[#f5ebd6] cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>

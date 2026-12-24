@@ -27,29 +27,29 @@ const CandidateCard: React.FC<CandidateCardProps> = ({
       disabled={isDisabled}
       onClick={() => !isDisabled && onSelect(candidate.id)}
       style={{ '--stagger': Math.min(staggerIndex, 8) } as React.CSSProperties}
-      className={`animate-staggerRise text-left w-full group relative rounded-[22px] overflow-hidden bg-[#181d2b] transition-all duration-200 touch-manipulation cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d4af37] ${
+      className={`animate-staggerRise text-left w-full group relative rounded-lg overflow-hidden bg-[#161b28] transition-all duration-200 touch-manipulation cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d4af37] ${
         isDisabled ? 'opacity-50 cursor-not-allowed' : 'hover:-translate-y-1 active:scale-[0.985]'
       } ${
         isSelected
           ? isMale
-            ? 'border-2 border-[#d4af37] ring-2 ring-[#3b6ca8] shadow-[0_10px_24px_rgba(212,175,55,0.22)]'
-            : 'border-2 border-[#d4af37] ring-2 ring-[#9e1b1b] shadow-[0_10px_24px_rgba(212,175,55,0.22)]'
-          : 'border-[1.5px] border-dashed border-[#d4af37]/45 hover:border-[#d4af37] shadow-[0_4px_14px_rgba(0,0,0,0.3)]'
+            ? 'border-2 border-[#d4af37] ring-2 ring-[#3b6ca8]/60 shadow-[0_10px_24px_rgba(212,175,55,0.25)]'
+            : 'border-2 border-[#d4af37] ring-2 ring-[#9e1b1b]/60 shadow-[0_10px_24px_rgba(212,175,55,0.25)]'
+          : 'border border-[#d4af37]/40 hover:border-[#d4af37] shadow-[0_6px_18px_rgba(0,0,0,0.4)]'
       }`}
     >
       {/* Top Row: Candidate Number + Selection Checkmark */}
       <div className="absolute top-3 left-3 right-3 z-20 flex items-center justify-between pointer-events-none">
-        <span className="px-2.5 py-1 rounded-full bg-[#f5ebd6]/95 text-[11px] font-bold text-[#2a1d12] border border-[#8c6723] shadow-2xs tabular-nums">
+        <span className="px-2.5 py-0.5 rounded-sm bg-[#f5ebd6]/95 font-display text-[11px] font-bold text-[#2a1d12] border border-[#8c6723] shadow-2xs tabular-nums">
           No. {candidate.candidateNumber}
         </span>
 
         <div
-          className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-200 ${
+          className={`w-7 h-7 rounded-sm flex items-center justify-center transition-all duration-200 ${
             isSelected
               ? isMale
                 ? 'bg-[#1b3557] text-[#d4af37] border border-[#d4af37] shadow-sm scale-100 animate-popIn'
                 : 'bg-[#740001] text-[#d4af37] border border-[#d4af37] shadow-sm scale-100 animate-popIn'
-              : 'bg-[#121622]/80 text-transparent border border-[#d4af37]/45 scale-95'
+              : 'bg-[#121622]/85 text-transparent border border-[#d4af37]/45 scale-95'
           }`}
         >
           <Check className="w-4 h-4 stroke-[3]" />

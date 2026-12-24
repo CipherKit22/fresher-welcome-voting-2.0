@@ -117,16 +117,16 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
   return (
     <div className="w-full max-w-xl mx-auto px-4 py-6 animate-fadeIn">
       {/* Selected Candidates Summary Bar (Hogwarts Midnight & Gold) */}
-      <div className="bg-[#162033]/95 border-[1.5px] border-dashed border-[#d4af37]/65 rounded-[20px] p-4 mb-5 flex items-center justify-between gap-3 shadow-md">
+      <div className="hp-obsidian-panel border border-[#d4af37]/60 rounded-lg p-4 mb-5 flex items-center justify-between gap-3 shadow-md">
         <div className="min-w-0 flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-full bg-[#f5ebd6] border border-[#8c6723] flex items-center justify-center text-[#740001] shrink-0">
+          <div className="w-8 h-8 rounded-md bg-[#f5ebd6] border border-[#8c6723] flex items-center justify-center text-[#740001] shrink-0">
             <Crown className="w-4 h-4" />
           </div>
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#1b3557] border border-[#d4af37]/70 text-xs sm:text-sm font-extrabold text-[#f5ebd6] tabular-nums whitespace-nowrap">
+            <span className="inline-flex items-center px-2.5 py-1 rounded-sm bg-[#1b3557] border border-[#d4af37]/70 font-display text-xs sm:text-sm font-bold text-[#f5ebd6] tabular-nums whitespace-nowrap">
               King No. {selectedKing?.candidateNumber ?? '—'}
             </span>
-            <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#740001] border border-[#d4af37]/70 text-xs sm:text-sm font-extrabold text-[#f5ebd6] tabular-nums whitespace-nowrap">
+            <span className="inline-flex items-center px-2.5 py-1 rounded-sm bg-[#740001] border border-[#d4af37]/70 font-display text-xs sm:text-sm font-bold text-[#f5ebd6] tabular-nums whitespace-nowrap">
               Queen No. {selectedQueen?.candidateNumber ?? '—'}
             </span>
           </div>
@@ -134,19 +134,19 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
         <button
           type="button"
           onClick={onBackToBallot}
-          className="text-xs font-bold text-[#2a1d12] whitespace-nowrap shrink-0 min-h-[36px] px-3.5 rounded-full bg-[#f5ebd6] hover:bg-[#ead9b6] border border-[#8c6723] cursor-pointer transition-colors"
+          className="font-display text-xs font-bold uppercase tracking-wider text-[#2a1d12] whitespace-nowrap shrink-0 min-h-[36px] px-3.5 rounded-md bg-[#f5ebd6] hover:bg-[#ead9b6] border border-[#8c6723] cursor-pointer transition-colors"
         >
           Change
         </button>
       </div>
 
-      {/* Main Step Card (Aged Parchment Scroll) */}
-      <div className="relative hp-parchment border-[1.5px] border-dashed border-[#8c6723]/85 rounded-[24px] p-5 sm:p-8 text-[#2a1d12]">
+      {/* Main Step Card (Aged Parchment Decree) */}
+      <div className="relative hp-parchment border border-[#8c6723] rounded-lg p-5 sm:p-8 text-[#2a1d12]">
         <VintageCorners />
         {/* Progress Stepper */}
-        <div className="mb-6 space-y-3">
+        <div className="mb-6 space-y-3 relative z-10">
           <div className="flex items-center justify-between">
-            <div className="inline-flex items-center gap-2 text-xs font-bold text-[#2a1d12] tabular-nums">
+            <div className="inline-flex items-center gap-2 font-display text-xs font-bold text-[#2a1d12] uppercase tracking-wider tabular-nums">
               <GraduationCap className="w-4 h-4 text-[#740001]" />
               <span>Step {stepIndex} of 4 · Student Verification</span>
             </div>
@@ -159,7 +159,7 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
                   else if (step === 'roll-passcode') setStep('major');
                   else if (step === 'confirm') setStep('roll-passcode');
                 }}
-                className="inline-flex items-center gap-1 text-xs font-bold text-[#463526] hover:text-[#2a1d12] min-h-[34px] px-3 rounded-full border border-[#8c6723]/50 hover:bg-[#ead9b6] cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1 font-display text-xs font-bold uppercase tracking-wider text-[#463526] hover:text-[#2a1d12] min-h-[34px] px-3 rounded-md border border-[#8c6723]/55 hover:bg-[#ead9b6] cursor-pointer transition-colors"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Back</span>
@@ -170,7 +170,7 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
             {[1, 2, 3, 4].map((idx) => (
               <div
                 key={idx}
-                className={`h-2 rounded-full border transition-colors duration-200 ${
+                className={`h-2 rounded-xs border transition-colors duration-200 ${
                   idx <= stepIndex
                     ? 'bg-[#740001] border-[#8c6723]'
                     : 'bg-[#e7d8ba] border-[#8c6723]/30'
@@ -274,7 +274,7 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
                 onChange={(e) => setRollNumber(e.target.value)}
                 placeholder="e.g. 1 or 42"
                 required
-                className="w-full min-h-[48px] bg-[#faf4e6] border border-[#8c6723]/75 rounded-full px-4 py-3 text-base font-medium text-[#2a1d12] focus:outline-none focus:border-[#740001] focus:ring-2 focus:ring-[#d4af37]/40"
+                className="w-full min-h-[48px] bg-[#faf4e6] border border-[#8c6723]/75 rounded-md px-4 py-3 text-base font-medium text-[#2a1d12] focus:outline-none focus:border-[#740001] focus:ring-2 focus:ring-[#d4af37]/40"
               />
             </div>
 
@@ -289,7 +289,7 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
                   onChange={(e) => setPasscode(e.target.value)}
                   placeholder={`Enter ${major} passcode`}
                   required
-                  className="w-full min-h-[48px] bg-[#faf4e6] border border-[#8c6723]/75 rounded-full px-4 py-3 pr-12 text-base font-medium text-[#2a1d12] focus:outline-none focus:border-[#740001] focus:ring-2 focus:ring-[#d4af37]/40"
+                  className="w-full min-h-[48px] bg-[#faf4e6] border border-[#8c6723]/75 rounded-md px-4 py-3 pr-12 text-base font-medium text-[#2a1d12] focus:outline-none focus:border-[#740001] focus:ring-2 focus:ring-[#d4af37]/40"
                 />
                 <button
                   type="button"
@@ -316,7 +316,7 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
             <button
               type="submit"
               disabled={loading}
-              className="w-full min-h-[48px] bg-[#740001] hover:bg-[#8e1112] disabled:opacity-75 border border-[#d4af37] text-[#f7e7c4] font-bold text-sm rounded-full py-3 px-6 flex items-center justify-center gap-2 transition-all shadow-[0_4px_12px_rgba(116,0,1,0.3)] cursor-pointer"
+              className="w-full min-h-[48px] hp-wax-seal hover:brightness-110 disabled:opacity-75 border border-[#d4af37] text-[#f7e7c4] font-display font-bold text-xs sm:text-sm uppercase tracking-wider rounded-md py-3 px-6 flex items-center justify-center gap-2 transition-all cursor-pointer"
             >
               {loading && <Loader2 className="w-4 h-4 animate-spin" />}
               <span>{loading ? 'Checking Student...' : 'Find My Profile'}</span>
@@ -400,7 +400,7 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
                       setMatchedStudent(null);
                       setStep('year');
                     }}
-                    className="sm:w-1/3 min-h-[48px] border border-[#8c6723] bg-[#faf4e6] hover:bg-[#ead9b6] text-[#2a1d12] font-bold text-sm rounded-full px-4 py-3 cursor-pointer transition-colors"
+                    className="sm:w-1/3 min-h-[48px] border border-[#8c6723] bg-[#faf4e6] hover:bg-[#ead9b6] text-[#2a1d12] font-display font-bold text-xs uppercase tracking-wider rounded-md px-4 py-3 cursor-pointer transition-colors"
                   >
                     Not Me
                   </button>
@@ -408,7 +408,7 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
                     type="button"
                     disabled={loading}
                     onClick={handleConfirmVote}
-                    className="sm:w-2/3 min-h-[48px] bg-[#1a472a] hover:bg-[#235e37] disabled:opacity-75 border border-[#d4af37] text-[#f5ebd6] font-bold text-sm rounded-full px-6 py-3 flex items-center justify-center gap-2 shadow-[0_4px_12px_rgba(26,71,42,0.3)] cursor-pointer transition-all"
+                    className="sm:w-2/3 min-h-[48px] bg-[#1a472a] hover:bg-[#235e37] disabled:opacity-75 border border-[#d4af37] text-[#f5ebd6] font-display font-bold text-xs sm:text-sm uppercase tracking-wider rounded-md px-6 py-3 flex items-center justify-center gap-2 shadow-[0_4px_12px_rgba(26,71,42,0.3)] cursor-pointer transition-all"
                   >
                     {loading ? (
                       <Loader2 className="w-4 h-4 animate-spin" />

@@ -82,13 +82,13 @@ const Ballot: React.FC<BallotProps> = ({
     <div className="w-full max-w-6xl mx-auto px-4 pt-5 pb-32 animate-fadeIn">
       {/* Event Locked Countdown Banner */}
       {!isEventStarted && (
-        <div className="mb-6 bg-[#2a1216]/95 border-[1.5px] border-dashed border-[#d4af37]/65 rounded-[22px] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-md">
+        <div className="mb-6 bg-[#2a1216]/95 border border-[#d4af37]/65 rounded-lg p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-[#161b28] border border-[#d4af37]/50 flex items-center justify-center text-[#d4af37] shrink-0">
+            <div className="w-10 h-10 rounded-md bg-[#161b28] border border-[#d4af37]/50 flex items-center justify-center text-[#d4af37] shrink-0">
               <Clock className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-[#f5ebd6]">
+              <h2 className="font-display text-sm font-bold text-[#f5ebd6] uppercase tracking-wider">
                 {votingStatusConfig?.lockReason?.trim()
                   ? `Voting Locked · ${votingStatusConfig.lockReason.trim()}`
                   : 'Voting opens shortly'}
@@ -98,7 +98,7 @@ const Ballot: React.FC<BallotProps> = ({
               </p>
             </div>
           </div>
-          <div className="text-2xl font-mono font-bold text-[#f5ebd6] tabular-nums bg-[#121622] px-3.5 py-1.5 rounded-xl border border-[#d4af37]/45">
+          <div className="text-2xl font-mono font-bold text-[#f5ebd6] tabular-nums bg-[#121622] px-3.5 py-1.5 rounded-md border border-[#d4af37]/45">
             {formatTime(timeLeft)}
           </div>
         </div>
@@ -108,11 +108,11 @@ const Ballot: React.FC<BallotProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
-            <h2 className="font-display text-xl sm:text-2xl font-bold text-[#f5ebd6]">
+            <h2 className="font-display text-xl sm:text-2xl font-bold text-[#f5ebd6] uppercase tracking-wider">
               Select King & Queen
             </h2>
             {isEventStarted && votingStatusConfig?.unlockLabel?.trim() && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#163022] border border-[#d4af37]/60 text-[11px] font-bold text-[#f5ebd6]">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-sm bg-[#163022] border border-[#d4af37]/60 font-display text-[10px] font-bold uppercase tracking-wider text-[#f5ebd6]">
                 <Sparkles className="w-3 h-3 text-[#d4af37]" />
                 {votingStatusConfig.unlockLabel.trim()}
               </span>
@@ -123,11 +123,11 @@ const Ballot: React.FC<BallotProps> = ({
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-1.5 p-1.5 bg-[#161b28] border-[1.5px] border-dashed border-[#d4af37]/55 rounded-full w-full sm:w-auto sm:min-w-[300px] shadow-md">
+        <div className="grid grid-cols-2 gap-1.5 p-1.5 bg-[#161b28] border border-[#d4af37]/55 rounded-lg w-full sm:w-auto sm:min-w-[300px] shadow-md">
           <button
             type="button"
             onClick={() => setActiveSection('Male')}
-            className={`min-h-[42px] px-4 py-2 text-sm font-bold rounded-full transition-all inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer ${
+            className={`min-h-[42px] px-4 py-2 font-display text-xs sm:text-sm font-bold uppercase tracking-wider rounded-md transition-all inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer ${
               activeSection === 'Male'
                 ? 'bg-[#1b3557] text-[#f5ebd6] border border-[#d4af37] shadow-2xs'
                 : 'text-[#c9b896] border border-transparent hover:bg-[#1e2638]'
@@ -140,7 +140,7 @@ const Ballot: React.FC<BallotProps> = ({
           <button
             type="button"
             onClick={() => setActiveSection('Female')}
-            className={`min-h-[42px] px-4 py-2 text-sm font-bold rounded-full transition-all inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer ${
+            className={`min-h-[42px] px-4 py-2 font-display text-xs sm:text-sm font-bold uppercase tracking-wider rounded-md transition-all inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer ${
               activeSection === 'Female'
                 ? 'bg-[#740001] text-[#f5ebd6] border border-[#d4af37] shadow-2xs'
                 : 'text-[#c9b896] border border-transparent hover:bg-[#2a1820]'
@@ -169,26 +169,26 @@ const Ballot: React.FC<BallotProps> = ({
           />
         ))}
         {visibleCandidates.length === 0 && (
-          <div className="col-span-full bg-[#181d2b] border-[1.5px] border-dashed border-[#d4af37]/50 rounded-[22px] p-12 text-center text-sm text-[#c9b896]">
+          <div className="col-span-full bg-[#181d2b] border border-[#d4af37]/50 rounded-lg p-12 text-center text-sm text-[#c9b896]">
             No candidates configured in code yet.
           </div>
         )}
       </div>
 
       {/* Compact Sticky Bottom Action Bar */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 bg-[#121622]/95 backdrop-blur-md border-t-[1.5px] border-dashed border-[#d4af37]/50 px-4 py-3 shadow-[0_-8px_24px_rgba(0,0,0,0.45)]">
+      <div className="fixed bottom-0 left-0 right-0 z-40 bg-[#121622]/96 backdrop-blur-md border-t border-[#d4af37]/50 px-4 py-3 shadow-[0_-8px_24px_rgba(0,0,0,0.5)]">
         <div className="max-w-6xl mx-auto flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0 text-xs sm:text-sm">
             <button
               type="button"
               onClick={() => setActiveSection('Male')}
-              className={`text-left min-w-0 px-3 py-1.5 rounded-2xl border transition-colors cursor-pointer ${
+              className={`text-left min-w-0 px-3 py-1.5 rounded-md border transition-colors cursor-pointer ${
                 activeSection === 'Male'
                   ? 'bg-[#1b3557] border-[#d4af37]/70'
                   : 'border-transparent hover:bg-[#1b3557]/50'
               }`}
             >
-              <span className="text-[#c9b896] block text-[10px] font-bold uppercase tracking-wider">
+              <span className="font-display text-[#c9b896] block text-[10px] font-bold uppercase tracking-wider">
                 King
               </span>
               <span className="font-extrabold text-sm sm:text-base text-[#f5ebd6] tabular-nums whitespace-nowrap block">
@@ -199,13 +199,13 @@ const Ballot: React.FC<BallotProps> = ({
             <button
               type="button"
               onClick={() => setActiveSection('Female')}
-              className={`text-left min-w-0 px-3 py-1.5 rounded-2xl border transition-colors cursor-pointer ${
+              className={`text-left min-w-0 px-3 py-1.5 rounded-md border transition-colors cursor-pointer ${
                 activeSection === 'Female'
                   ? 'bg-[#740001] border-[#d4af37]/70'
                   : 'border-transparent hover:bg-[#740001]/50'
               }`}
             >
-              <span className="text-[#c9b896] block text-[10px] font-bold uppercase tracking-wider">
+              <span className="font-display text-[#c9b896] block text-[10px] font-bold uppercase tracking-wider">
                 Queen
               </span>
               <span className="font-extrabold text-sm sm:text-base text-[#f5ebd6] tabular-nums whitespace-nowrap block">
@@ -218,10 +218,10 @@ const Ballot: React.FC<BallotProps> = ({
             type="button"
             disabled={allVotesCast && !isEventStarted}
             onClick={handleActionClick}
-            className={`min-h-[46px] px-5 py-2.5 rounded-full font-bold text-sm flex items-center gap-2 shrink-0 transition-all whitespace-nowrap cursor-pointer ${
+            className={`min-h-[46px] px-5 py-2.5 rounded-md font-display font-bold text-xs sm:text-sm uppercase tracking-wider flex items-center gap-2 shrink-0 transition-all whitespace-nowrap cursor-pointer ${
               allVotesCast && !isEventStarted
                 ? 'bg-[#252a38] text-[#8d8a82] border border-[#4a4f5e] cursor-not-allowed'
-                : 'bg-[#740001] hover:bg-[#8e1112] border border-[#d4af37] text-[#f7e7c4] shadow-[0_4px_12px_rgba(116,0,1,0.35)] active:scale-[0.98]'
+                : 'hp-wax-seal hover:brightness-110 border border-[#d4af37] text-[#f7e7c4] active:scale-[0.98]'
             }`}
           >
             {allVotesCast && !isEventStarted ? (

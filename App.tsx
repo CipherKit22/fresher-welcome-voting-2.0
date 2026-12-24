@@ -252,7 +252,7 @@ const App: React.FC = () => {
     <div className="min-h-screen flex flex-col relative">
       <MagicalBackdrop />
       {/* Compact Hogwarts Top Bar */}
-      <header className="bg-[#121622]/92 backdrop-blur-md border-b-[1.5px] border-dashed border-[#d4af37]/45 sticky top-0 z-30">
+      <header className="bg-[#121622]/94 backdrop-blur-md border-b border-[#d4af37]/45 sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-3 sm:px-4 h-14 flex items-center justify-between gap-2.5">
           <button
             type="button"
@@ -260,7 +260,7 @@ const App: React.FC = () => {
               if (view === 'verify') setView('ballot');
               else setView('welcome');
             }}
-            className="min-h-[38px] px-3 rounded-full border border-[#d4af37]/50 bg-[#1a2032] hover:bg-[#232b42] inline-flex items-center gap-1.5 text-xs font-semibold text-[#f5ebd6] whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+            className="min-h-[38px] px-3 rounded-md border border-[#d4af37]/50 bg-[#1a2032] hover:bg-[#232b42] inline-flex items-center gap-1.5 font-display text-xs font-semibold uppercase tracking-wider text-[#f5ebd6] whitespace-nowrap shrink-0 cursor-pointer transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5 text-[#d4af37]" />
             <span>{view === 'verify' ? 'Candidates' : 'Home'}</span>
@@ -274,7 +274,7 @@ const App: React.FC = () => {
               onError={(e) => e.currentTarget.classList.add('hidden')}
               className="w-7 h-8 object-contain shrink-0 drop-shadow-[0_0_6px_rgba(212,175,55,0.4)]"
             />
-            <span className="font-display font-bold text-[13px] sm:text-sm text-[#f5ebd6] truncate">
+            <span className="font-display font-bold text-[13px] sm:text-sm text-[#f5ebd6] truncate tracking-wide uppercase">
               {eventInfoConfig.appTitle}
             </span>
           </div>
@@ -283,7 +283,7 @@ const App: React.FC = () => {
             <button
               type="button"
               onClick={() => setView('admin-dashboard')}
-              className="min-h-[36px] px-3 rounded-full bg-[#1a472a] border border-[#d4af37]/70 text-xs font-semibold text-[#f5ebd6] hover:bg-[#235e37] inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+              className="min-h-[36px] px-3 rounded-md bg-[#1a472a] border border-[#d4af37]/70 font-display text-xs font-semibold uppercase tracking-wider text-[#f5ebd6] hover:bg-[#235e37] inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
             >
               <ShieldCheck className="w-3.5 h-3.5 text-[#d4af37]" />
               <span>{isVolunteer ? 'Volunteer' : isCommittee ? 'Results' : 'Admin'}</span>

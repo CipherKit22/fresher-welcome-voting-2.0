@@ -41,7 +41,7 @@ const WinnerReveal: React.FC<WinnerRevealProps> = ({
         !failedImages[winner.id]
     );
     return (
-      <div className="relative bg-[#181d2b] border-[1.5px] border-dashed border-[#d4af37]/80 rounded-[26px] overflow-hidden animate-lumos">
+      <div className="relative bg-[#181d2b] border border-[#d4af37]/80 rounded-lg overflow-hidden animate-lumos">
         <VintageCorners color="#d4af37" />
         <div className="relative aspect-[3/4]">
           {hasPhoto && winner ? (
@@ -106,22 +106,19 @@ const WinnerReveal: React.FC<WinnerRevealProps> = ({
     <div className="min-h-screen px-4 py-10 flex flex-col items-center justify-center animate-fadeIn">
       <div className="max-w-4xl w-full space-y-8 text-center">
         <div>
-          <div className="flex items-center justify-center gap-3 mb-2">
-            {!logoHidden && (
-              <img
-                src={APP_LOGO_PATH}
-                alt="TU Hmawbi Logo"
-                referrerPolicy="no-referrer"
-                onError={() => setLogoHidden(true)}
-                className="w-16 h-20 object-contain animate-softFloat drop-shadow-[0_0_12px_rgba(212,175,55,0.4)]"
-              />
-            )}
-            <SortingHat3D className="w-24 h-24 sm:w-28 sm:h-28" />
-          </div>
-          <span className="inline-block bg-[#161c2c]/95 border border-[#d4af37]/60 rounded-full px-3.5 py-1 text-[10px] font-bold tracking-[0.13em] uppercase text-[#e6c665]">
+          {!logoHidden && (
+            <img
+              src={APP_LOGO_PATH}
+              alt="TU Hmawbi Logo"
+              referrerPolicy="no-referrer"
+              onError={() => setLogoHidden(true)}
+              className="w-20 h-24 object-contain mx-auto mb-3 animate-softFloat drop-shadow-[0_0_14px_rgba(212,175,55,0.45)]"
+            />
+          )}
+          <span className="inline-block bg-[#121622]/95 border border-[#d4af37]/60 rounded-sm px-4 py-1 font-display text-[10px] font-bold tracking-[0.18em] uppercase text-[#e6c665]">
             {eventInfoConfig.winnerHeading}
           </span>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#f5ebd6] mt-2 text-balance drop-shadow-[0_2px_10px_rgba(212,175,55,0.3)]">
+          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#f5ebd6] mt-2 text-balance uppercase tracking-wider drop-shadow-[0_2px_10px_rgba(212,175,55,0.3)]">
             Official King & Queen Winners
           </h1>
           <div className="mt-2">
@@ -138,15 +135,26 @@ const WinnerReveal: React.FC<WinnerRevealProps> = ({
           </div>
         </div>
 
+        {/* Separate Enchanted Sorting Hat Pedestal */}
+        <div className="relative hp-pedestal border border-[#d4af37]/50 rounded-lg p-4 max-w-sm mx-auto">
+          <VintageCorners color="#d4af37" />
+          <p className="font-display text-[10px] font-bold tracking-[0.2em] uppercase text-[#d4af37]">
+            The Sorting Hat&apos;s Verdict
+          </p>
+          <div className="flex justify-center">
+            <SortingHat3D className="w-32 h-32" />
+          </div>
+        </div>
+
         <div className="flex flex-col items-center gap-2">
-          <p className="text-xs text-[#d8c8a8]">
+          <p className="text-sm italic text-[#d8c8a8]">
             Congratulations to our Fresher Welcome King & Queen
           </p>
           {isAdmin && onOpenAdmin && (
             <button
               type="button"
               onClick={onOpenAdmin}
-              className="min-h-[40px] px-4 rounded-full bg-[#1a472a] border border-[#d4af37] text-xs font-bold text-[#f5ebd6] hover:bg-[#235e37] cursor-pointer"
+              className="min-h-[40px] px-5 rounded-md bg-[#1a472a] border border-[#d4af37] font-display text-xs font-bold uppercase tracking-wider text-[#f5ebd6] hover:bg-[#235e37] cursor-pointer"
             >
               {isVolunteer ? 'Volunteer Console' : isCommittee ? 'Voting Results' : 'Admin Console'}
             </button>
