@@ -3,6 +3,7 @@ import { Crown } from 'lucide-react';
 import { Candidate, EventInfoConfig } from '../types';
 import { APP_LOGO_PATH, DEFAULT_EVENT_INFO } from '../constants';
 import { HogwartsDivider, VintageCorners } from './HogwartsDecor';
+import SortingHat3D from './SortingHat3D';
 
 interface WinnerRevealProps {
   candidates: Candidate[];
@@ -105,15 +106,18 @@ const WinnerReveal: React.FC<WinnerRevealProps> = ({
     <div className="min-h-screen px-4 py-10 flex flex-col items-center justify-center animate-fadeIn">
       <div className="max-w-4xl w-full space-y-8 text-center">
         <div>
-          {!logoHidden && (
-            <img
-              src={APP_LOGO_PATH}
-              alt="TU Hmawbi Logo"
-              referrerPolicy="no-referrer"
-              onError={() => setLogoHidden(true)}
-              className="w-20 h-24 object-contain mx-auto mb-3 animate-softFloat"
-            />
-          )}
+          <div className="flex items-center justify-center gap-3 mb-2">
+            {!logoHidden && (
+              <img
+                src={APP_LOGO_PATH}
+                alt="TU Hmawbi Logo"
+                referrerPolicy="no-referrer"
+                onError={() => setLogoHidden(true)}
+                className="w-16 h-20 object-contain animate-softFloat drop-shadow-[0_0_12px_rgba(212,175,55,0.4)]"
+              />
+            )}
+            <SortingHat3D className="w-24 h-24 sm:w-28 sm:h-28" />
+          </div>
           <span className="inline-block bg-[#161c2c]/95 border border-[#d4af37]/60 rounded-full px-3.5 py-1 text-[10px] font-bold tracking-[0.13em] uppercase text-[#e6c665]">
             {eventInfoConfig.winnerHeading}
           </span>

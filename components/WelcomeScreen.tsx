@@ -21,6 +21,7 @@ import {
 import { APP_LOGO_PATH, DEFAULT_EVENT_INFO } from '../constants';
 import { fetchMyVoteActivity } from '../services/apiService';
 import { HogwartsDivider, VintageCorners } from './HogwartsDecor';
+import SortingHat3D from './SortingHat3D';
 
 interface WelcomeScreenProps {
   telegramUser: TelegramUserInfo;
@@ -82,17 +83,20 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   return (
     <div className="min-h-screen flex flex-col justify-between px-4 py-7 sm:px-6 animate-fadeIn">
       <div className="max-w-md w-full mx-auto space-y-4 my-auto">
-        {/* Cute Centered Header */}
+        {/* Hogwarts Centerpiece Header with 3D Sorting Hat */}
         <div className="flex flex-col items-center text-center space-y-2 pb-1">
-          {!logoHidden && (
-            <img
-              src={APP_LOGO_PATH}
-              alt="TU Hmawbi Logo"
-              referrerPolicy="no-referrer"
-              onError={() => setLogoHidden(true)}
-              className="w-20 h-24 sm:w-24 sm:h-28 object-contain animate-softFloat"
-            />
-          )}
+          <div className="flex items-center justify-center gap-3">
+            {!logoHidden && (
+              <img
+                src={APP_LOGO_PATH}
+                alt="TU Hmawbi Logo"
+                referrerPolicy="no-referrer"
+                onError={() => setLogoHidden(true)}
+                className="w-16 h-20 sm:w-20 sm:h-24 object-contain animate-softFloat drop-shadow-[0_0_12px_rgba(212,175,55,0.4)]"
+              />
+            )}
+            <SortingHat3D className="w-28 h-28 sm:w-32 sm:h-32" />
+          </div>
           <div className="space-y-1">
             <h1 className="font-display text-2xl sm:text-[26px] font-bold text-[#f5ebd6] leading-tight tracking-wide drop-shadow-[0_2px_8px_rgba(212,175,55,0.25)]">
               {eventInfoConfig.appTitle}
