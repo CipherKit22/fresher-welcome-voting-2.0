@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ArrowRight, Check, Clock, Crown, Lock, Sparkles } from 'lucide-react';
+import { ArrowRight, Check, Clock, Crown, Lock } from 'lucide-react';
 import { Candidate, Votes, VotingStatusConfig } from '../types';
 import CandidateCard from './CandidateCard';
 
@@ -112,8 +112,7 @@ const Ballot: React.FC<BallotProps> = ({
               Select King & Queen
             </h2>
             {isEventStarted && votingStatusConfig?.unlockLabel?.trim() && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-sm bg-[#163022] border border-[#d4af37]/60 font-display text-[10px] font-bold uppercase tracking-wider text-[#f5ebd6]">
-                <Sparkles className="w-3 h-3 text-[#d4af37]" />
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-sm bg-[#163022] border border-[#d4af37]/60 font-display text-[10px] font-bold uppercase tracking-wider text-[#f5ebd6]">
                 {votingStatusConfig.unlockLabel.trim()}
               </span>
             )}

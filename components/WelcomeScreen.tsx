@@ -9,7 +9,6 @@ import {
   Lock,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
   X,
 } from 'lucide-react';
 import {
@@ -166,10 +165,8 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                 : 'bg-[#132a1e] border-[#d4af37]/65 text-[#d7eedc]'
             }`}
           >
-            {isLocked ? (
+            {isLocked && (
               <Lock className="w-4 h-4 shrink-0 text-[#f0a5a5]" />
-            ) : (
-              <Sparkles className="w-4 h-4 shrink-0 text-[#d4af37]" />
             )}
             <span className="leading-snug font-display tracking-wide">
               {isLocked
