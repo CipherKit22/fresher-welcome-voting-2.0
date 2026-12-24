@@ -39,7 +39,7 @@ const WinnerReveal: React.FC<WinnerRevealProps> = ({
         !failedImages[winner.id]
     );
     return (
-      <div className="bg-[#fffefe] border-[1.5px] border-dashed border-[#343a38]/75 rounded-[26px] overflow-hidden shadow-[0_10px_28px_rgba(45,40,42,0.06)]">
+      <div className="bg-[#181d2b] border-[1.5px] border-dashed border-[#d4af37]/75 rounded-[26px] overflow-hidden shadow-[0_14px_34px_rgba(0,0,0,0.45)]">
         <div className="relative aspect-[3/4]">
           {hasPhoto && winner ? (
             <>
@@ -52,13 +52,13 @@ const WinnerReveal: React.FC<WinnerRevealProps> = ({
                 }
                 className="w-full h-full object-cover"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#1f2421]/90 via-[#1f2421]/20 to-transparent flex flex-col justify-end p-6">
-                <div className="inline-flex items-center gap-1.5 text-[#fbdce6] text-xs font-bold tracking-wide mb-1">
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0e111a]/95 via-[#0e111a]/25 to-transparent flex flex-col justify-end p-6">
+                <div className="inline-flex items-center gap-1.5 text-[#d4af37] text-xs font-bold tracking-wide mb-1">
                   <Crown className="w-4 h-4" />
                   <span>Fresher Welcome {title}</span>
                 </div>
-                <h3 className="text-2xl font-bold text-white">{winner.name}</h3>
-                <p className="text-sm text-white/90 mt-0.5">
+                <h3 className="font-display text-2xl font-bold text-[#f5ebd6]">{winner.name}</h3>
+                <p className="text-sm text-[#d8c8a8] mt-0.5">
                   No. {winner.candidateNumber} · {winner.major}
                 </p>
               </div>
@@ -66,28 +66,28 @@ const WinnerReveal: React.FC<WinnerRevealProps> = ({
           ) : (
             <div
               className={`w-full h-full flex flex-col justify-between p-6 ${
-                title === 'King' ? 'bg-[#dff0f8]/70' : 'bg-[#fbdce6]/65'
+                title === 'King' ? 'bg-[#162033]' : 'bg-[#2a1216]'
               }`}
             >
-              <div className="inline-flex items-center gap-1.5 text-[#1f2421] text-xs font-bold">
+              <div className="inline-flex items-center gap-1.5 text-[#d4af37] text-xs font-bold">
                 <Crown className="w-4 h-4" />
                 <span>Fresher Welcome {title}</span>
               </div>
 
-              <div className="w-20 h-20 rounded-3xl bg-[#fffefe] border border-dashed border-[#343a38]/60 flex items-center justify-center text-[#1f2421] mx-auto shadow-2xs">
+              <div className="w-20 h-20 rounded-3xl bg-[#f5ebd6] border border-dashed border-[#8c6723] flex items-center justify-center text-[#740001] mx-auto shadow-md">
                 <Crown className="w-10 h-10" />
               </div>
 
-              <div className="bg-[#fffefe] border border-dashed border-[#343a38]/60 rounded-2xl p-4">
+              <div className="bg-[#f5ebd6] border border-dashed border-[#8c6723] rounded-2xl p-4">
                 {winner ? (
                   <>
-                    <h3 className="text-xl font-bold text-[#1f2421]">{winner.name}</h3>
-                    <p className="text-sm text-[#4a4f4d] font-medium mt-0.5">
+                    <h3 className="font-display text-xl font-bold text-[#2a1d12]">{winner.name}</h3>
+                    <p className="text-sm text-[#59422f] font-medium mt-0.5">
                       No. {winner.candidateNumber} · {winner.major}
                     </p>
                   </>
                 ) : (
-                  <h3 className="text-lg font-bold text-[#6b706e]">
+                  <h3 className="text-lg font-bold text-[#59422f]">
                     Pending Announcement
                   </h3>
                 )}
@@ -112,10 +112,10 @@ const WinnerReveal: React.FC<WinnerRevealProps> = ({
               className="w-20 h-24 object-contain mx-auto mb-3 animate-softFloat"
             />
           )}
-          <span className="inline-block bg-white/95 border border-[#343a38]/20 rounded-full px-3.5 py-1 text-[10px] font-bold tracking-[0.13em] uppercase text-[#565b59]">
+          <span className="inline-block bg-[#161c2c]/95 border border-[#d4af37]/60 rounded-full px-3.5 py-1 text-[10px] font-bold tracking-[0.13em] uppercase text-[#e6c665]">
             {eventInfoConfig.winnerHeading}
           </span>
-          <h1 className="text-3xl sm:text-4xl font-bold text-[#1f2421] mt-2 text-balance">
+          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#f5ebd6] mt-2 text-balance drop-shadow-[0_2px_10px_rgba(212,175,55,0.3)]">
             Official King & Queen Winners
           </h1>
         </div>
@@ -130,24 +130,24 @@ const WinnerReveal: React.FC<WinnerRevealProps> = ({
         </div>
 
         <div className="flex flex-col items-center gap-2">
-          <p className="text-xs text-[#4a4f4d]">
+          <p className="text-xs text-[#d8c8a8]">
             Congratulations to our Fresher Welcome King & Queen
           </p>
           {isAdmin && onOpenAdmin && (
             <button
               type="button"
               onClick={onOpenAdmin}
-              className="min-h-[40px] px-4 rounded-full bg-[#dae4b8] border border-[#2f3533] text-xs font-bold text-[#1f2421] hover:bg-[#cedb9f] cursor-pointer"
+              className="min-h-[40px] px-4 rounded-full bg-[#1a472a] border border-[#d4af37] text-xs font-bold text-[#f5ebd6] hover:bg-[#235e37] cursor-pointer"
             >
               {isVolunteer ? 'Volunteer Console' : isCommittee ? 'Voting Results' : 'Admin Console'}
             </button>
           )}
           {sessionError && (
-            <p className="text-xs text-[#4a3b0c] bg-[#fff4d6] border border-dashed border-[#8a6d1b]/60 rounded-xl px-3 py-2">
+            <p className="text-xs text-[#f5ebd6] bg-[#2b2110] border border-dashed border-[#d4af37]/60 rounded-xl px-3 py-2">
               Telegram verification note: {sessionError}
             </p>
           )}
-          <p className="text-[10px] text-[#6d6866]/45 pt-2">
+          <p className="text-[10px] text-[#c9b896]/45 pt-2">
             CEIT 4th year Tay Zar Min Htay
           </p>
         </div>

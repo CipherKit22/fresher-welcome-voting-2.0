@@ -115,17 +115,17 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
 
   return (
     <div className="w-full max-w-xl mx-auto px-4 py-6 animate-fadeIn">
-      {/* Selected Candidates Summary Bar (Baby Blue Dashed Card) */}
-      <div className="bg-[#dff0f8] border-[1.5px] border-dashed border-[#343a38]/75 rounded-[20px] p-4 mb-5 flex items-center justify-between gap-3 shadow-2xs">
+      {/* Selected Candidates Summary Bar (Hogwarts Midnight & Gold) */}
+      <div className="bg-[#162033]/95 border-[1.5px] border-dashed border-[#d4af37]/65 rounded-[20px] p-4 mb-5 flex items-center justify-between gap-3 shadow-md">
         <div className="min-w-0 flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-full bg-[#fffefe] border border-[#2f3533]/40 flex items-center justify-center text-[#1f2421] shrink-0">
+          <div className="w-8 h-8 rounded-full bg-[#f5ebd6] border border-[#8c6723] flex items-center justify-center text-[#740001] shrink-0">
             <Crown className="w-4 h-4" />
           </div>
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#fffefe] border border-[#2f3533]/55 text-xs sm:text-sm font-extrabold text-[#1f2421] tabular-nums whitespace-nowrap">
+            <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#1b3557] border border-[#d4af37]/70 text-xs sm:text-sm font-extrabold text-[#f5ebd6] tabular-nums whitespace-nowrap">
               King No. {selectedKing?.candidateNumber ?? '—'}
             </span>
-            <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#fbdce6] border border-[#2f3533]/55 text-xs sm:text-sm font-extrabold text-[#1f2421] tabular-nums whitespace-nowrap">
+            <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#740001] border border-[#d4af37]/70 text-xs sm:text-sm font-extrabold text-[#f5ebd6] tabular-nums whitespace-nowrap">
               Queen No. {selectedQueen?.candidateNumber ?? '—'}
             </span>
           </div>
@@ -133,19 +133,19 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
         <button
           type="button"
           onClick={onBackToBallot}
-          className="text-xs font-bold text-[#1f2421] whitespace-nowrap shrink-0 min-h-[36px] px-3.5 rounded-full bg-[#fffefe] hover:bg-[#fbdce6] border border-[#2f3533]/55 cursor-pointer transition-colors"
+          className="text-xs font-bold text-[#2a1d12] whitespace-nowrap shrink-0 min-h-[36px] px-3.5 rounded-full bg-[#f5ebd6] hover:bg-[#ead9b6] border border-[#8c6723] cursor-pointer transition-colors"
         >
           Change
         </button>
       </div>
 
-      {/* Main Step Card (White Dashed Card) */}
-      <div className="bg-[#fffefe] border-[1.5px] border-dashed border-[#343a38]/75 rounded-[24px] p-5 sm:p-8 shadow-[0_8px_26px_rgba(45,40,42,0.05)]">
+      {/* Main Step Card (Aged Parchment Scroll) */}
+      <div className="bg-[#f5ebd6] border-[1.5px] border-dashed border-[#8c6723]/80 rounded-[24px] p-5 sm:p-8 shadow-[0_12px_32px_rgba(0,0,0,0.4)] text-[#2a1d12]">
         {/* Progress Stepper */}
         <div className="mb-6 space-y-3">
           <div className="flex items-center justify-between">
-            <div className="inline-flex items-center gap-2 text-xs font-bold text-[#1f2421] tabular-nums">
-              <GraduationCap className="w-4 h-4 text-[#1f2421]" />
+            <div className="inline-flex items-center gap-2 text-xs font-bold text-[#2a1d12] tabular-nums">
+              <GraduationCap className="w-4 h-4 text-[#740001]" />
               <span>Step {stepIndex} of 4 · Student Verification</span>
             </div>
             {step !== 'year' && (
@@ -157,7 +157,7 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
                   else if (step === 'roll-passcode') setStep('major');
                   else if (step === 'confirm') setStep('roll-passcode');
                 }}
-                className="inline-flex items-center gap-1 text-xs font-bold text-[#3b4240] hover:text-[#1f2421] min-h-[34px] px-3 rounded-full border border-[#2f3533]/30 hover:bg-[#fdf3f7] cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1 text-xs font-bold text-[#463526] hover:text-[#2a1d12] min-h-[34px] px-3 rounded-full border border-[#8c6723]/50 hover:bg-[#ead9b6] cursor-pointer transition-colors"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Back</span>
@@ -170,8 +170,8 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
                 key={idx}
                 className={`h-2 rounded-full border transition-colors duration-200 ${
                   idx <= stepIndex
-                    ? 'bg-[#fbdce6] border-[#2f3533]/55'
-                    : 'bg-[#fdf3f7] border-[#2f3533]/15'
+                    ? 'bg-[#740001] border-[#8c6723]'
+                    : 'bg-[#e7d8ba] border-[#8c6723]/30'
                 }`}
               />
             ))}
@@ -182,10 +182,10 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
         {step === 'year' && (
           <div key="step-year" className="space-y-4 animate-fadeIn">
             <div>
-              <h2 className="text-xl font-bold text-[#1f2421]">
+              <h2 className="font-display text-xl font-bold text-[#2a1d12]">
                 1. Academic Year ရွေးချယ်ပါ
               </h2>
-              <p className="text-sm text-[#4a4f4d] mt-1">
+              <p className="text-sm text-[#59422f] mt-1">
                 သင်တက်ရောက်နေသော အတန်း (Year) ကို ရွေးချယ်ပါ
               </p>
             </div>
@@ -201,12 +201,12 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
                   }}
                   className={`min-h-[48px] px-4 py-3 rounded-2xl border-[1.5px] text-left font-bold text-sm flex items-center justify-between transition-all active:scale-[0.985] cursor-pointer ${
                     year === y
-                      ? 'border-[#2f3533] bg-[#dff0f8] text-[#1f2421]'
-                      : 'border-dashed border-[#343a38]/45 bg-[#fdf3f7]/70 hover:bg-[#dff0f8]/70 hover:border-[#2f3533] text-[#1f2421]'
+                      ? 'border-[#8c6723] bg-[#1b3557] text-[#f5ebd6]'
+                      : 'border-dashed border-[#8c6723]/60 bg-[#efe2c6] hover:bg-[#e4d3af] hover:border-[#8c6723] text-[#2a1d12]'
                   }`}
                 >
                   <span>{y}</span>
-                  <ArrowRight className="w-4 h-4 text-[#2f3533]" />
+                  <ArrowRight className="w-4 h-4 text-[#740001]" />
                 </button>
               ))}
             </div>
@@ -217,9 +217,9 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
         {step === 'major' && (
           <div key="step-major" className="space-y-4 animate-fadeIn">
             <div>
-              <p className="text-xs font-bold text-[#466370] mb-1">Year: {year}</p>
-              <h2 className="text-xl font-bold text-[#1f2421]">2. Major ရွေးချယ်ပါ</h2>
-              <p className="text-sm text-[#4a4f4d] mt-1">
+              <p className="text-xs font-bold text-[#740001] mb-1">Year: {year}</p>
+              <h2 className="font-display text-xl font-bold text-[#2a1d12]">2. Major ရွေးချယ်ပါ</h2>
+              <p className="text-sm text-[#59422f] mt-1">
                 သင်၏ အဓိကဘာသာရပ် (Major) ကို ရွေးချယ်ပါ
               </p>
             </div>
@@ -235,12 +235,12 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
                   }}
                   className={`min-h-[52px] px-4 py-3 rounded-2xl border-[1.5px] text-left font-bold text-sm flex items-center justify-between transition-all active:scale-[0.985] cursor-pointer ${
                     major === m
-                      ? 'border-[#2f3533] bg-[#dae4b8] text-[#1f2421]'
-                      : 'border-dashed border-[#343a38]/45 bg-[#fdf3f7]/70 hover:bg-[#dae4b8]/60 hover:border-[#2f3533] text-[#1f2421]'
+                      ? 'border-[#8c6723] bg-[#1a472a] text-[#f5ebd6]'
+                      : 'border-dashed border-[#8c6723]/60 bg-[#efe2c6] hover:bg-[#e4d3af] hover:border-[#8c6723] text-[#2a1d12]'
                   }`}
                 >
                   <span>{m}</span>
-                  <ArrowRight className="w-4 h-4 text-[#2f3533]" />
+                  <ArrowRight className="w-4 h-4 text-[#740001]" />
                 </button>
               ))}
             </div>
@@ -251,19 +251,19 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
         {step === 'roll-passcode' && (
           <form key="step-roll" onSubmit={handleLookup} className="space-y-5 animate-fadeIn">
             <div>
-              <p className="text-xs font-bold text-[#466370] mb-1">
+              <p className="text-xs font-bold text-[#740001] mb-1">
                 {year} · {major}
               </p>
-              <h2 className="text-xl font-bold text-[#1f2421]">
+              <h2 className="font-display text-xl font-bold text-[#2a1d12]">
                 3. Roll Number နှင့် Passcode ထည့်ပါ
               </h2>
-              <p className="text-sm text-[#4a4f4d] mt-1">
+              <p className="text-sm text-[#59422f] mt-1">
                 သင်၏ ခုံနံပါတ်နှင့် {major} Major Passcode ကို ရိုက်ထည့်ပါ
               </p>
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#3b4240] mb-1.5">
+              <label className="block text-xs font-bold text-[#463526] mb-1.5">
                 Roll Number (ခုံနံပါတ်)
               </label>
               <input
@@ -272,12 +272,12 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
                 onChange={(e) => setRollNumber(e.target.value)}
                 placeholder="e.g. 1 or 42"
                 required
-                className="w-full min-h-[48px] bg-[#fdfafb] border border-[#2f3533]/65 rounded-full px-4 py-3 text-base font-medium text-[#1f2421] focus:outline-none focus:border-[#2f3533] focus:ring-2 focus:ring-[#fbdce6]"
+                className="w-full min-h-[48px] bg-[#faf4e6] border border-[#8c6723]/75 rounded-full px-4 py-3 text-base font-medium text-[#2a1d12] focus:outline-none focus:border-[#740001] focus:ring-2 focus:ring-[#d4af37]/40"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#3b4240] mb-1.5">
+              <label className="block text-xs font-bold text-[#463526] mb-1.5">
                 {major} Major Passcode
               </label>
               <div className="relative">
@@ -287,12 +287,12 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
                   onChange={(e) => setPasscode(e.target.value)}
                   placeholder={`Enter ${major} passcode`}
                   required
-                  className="w-full min-h-[48px] bg-[#fdfafb] border border-[#2f3533]/65 rounded-full px-4 py-3 pr-12 text-base font-medium text-[#1f2421] focus:outline-none focus:border-[#2f3533] focus:ring-2 focus:ring-[#fbdce6]"
+                  className="w-full min-h-[48px] bg-[#faf4e6] border border-[#8c6723]/75 rounded-full px-4 py-3 pr-12 text-base font-medium text-[#2a1d12] focus:outline-none focus:border-[#740001] focus:ring-2 focus:ring-[#d4af37]/40"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPasscode((v) => !v)}
-                  className="absolute inset-y-0 right-1 px-3.5 text-[#545957] hover:text-[#1f2421] flex items-center cursor-pointer"
+                  className="absolute inset-y-0 right-1 px-3.5 text-[#59422f] hover:text-[#2a1d12] flex items-center cursor-pointer"
                   aria-label="Toggle passcode visibility"
                 >
                   {showPasscode ? (
@@ -305,7 +305,7 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
             </div>
 
             {error && (
-              <div className="p-3.5 rounded-2xl bg-[#ffe6eb] border border-dashed border-[#b4233c]/60 text-[#88162a] text-sm font-medium flex items-start gap-2 animate-fadeIn">
+              <div className="p-3.5 rounded-2xl bg-[#f4d8d8] border border-dashed border-[#740001]/70 text-[#660b0b] text-sm font-medium flex items-start gap-2 animate-fadeIn">
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{error}</span>
               </div>
@@ -314,11 +314,11 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
             <button
               type="submit"
               disabled={loading}
-              className="w-full min-h-[48px] bg-[#fbdce6] hover:bg-[#f7cad9] disabled:opacity-75 border border-[#2f3533] text-[#1f2421] font-bold text-sm rounded-full py-3 px-6 flex items-center justify-center gap-2 transition-all shadow-[0_2px_0_rgba(47,53,51,0.12)] cursor-pointer"
+              className="w-full min-h-[48px] bg-[#740001] hover:bg-[#8e1112] disabled:opacity-75 border border-[#d4af37] text-[#f7e7c4] font-bold text-sm rounded-full py-3 px-6 flex items-center justify-center gap-2 transition-all shadow-[0_4px_12px_rgba(116,0,1,0.3)] cursor-pointer"
             >
               {loading && <Loader2 className="w-4 h-4 animate-spin" />}
               <span>{loading ? 'Checking Student...' : 'Find My Profile'}</span>
-              {!loading && <ArrowRight className="w-4 h-4" />}
+              {!loading && <ArrowRight className="w-4 h-4 text-[#d4af37]" />}
             </button>
           </form>
         )}
@@ -327,41 +327,41 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
         {step === 'confirm' && matchedStudent && (
           <div key="step-confirm" className="space-y-6 animate-fadeIn">
             <div>
-              <h2 className="text-xl font-bold text-[#1f2421]">
+              <h2 className="font-display text-xl font-bold text-[#2a1d12]">
                 4. အချက်အလက် မှန်ကန်ကြောင်း အတည်ပြုပါ
               </h2>
-              <p className="text-sm text-[#4a4f4d] mt-1">
+              <p className="text-sm text-[#59422f] mt-1">
                 အောက်ပါအချက်အလက်သည် သင်ကိုယ်တိုင်ဖြစ်ကြောင်း မှန်ကန်ပါက Confirm နှိပ်ပါ
               </p>
             </div>
 
-            <div className="bg-[#dff0f8]/70 border-[1.5px] border-dashed border-[#343a38]/65 rounded-[20px] p-5 space-y-3">
+            <div className="bg-[#efe2c6] border-[1.5px] border-dashed border-[#8c6723] rounded-[20px] p-5 space-y-3">
               <div>
-                <p className="text-xs text-[#466370] font-bold uppercase tracking-wide">
+                <p className="text-xs text-[#740001] font-bold uppercase tracking-wide">
                   Student Name
                 </p>
-                <p className="text-lg font-bold text-[#1f2421]">
+                <p className="text-lg font-bold text-[#2a1d12]">
                   {matchedStudent.name}
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[#3b4240] font-medium">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[#463526] font-medium">
                 <span>{matchedStudent.year}</span>
                 <span aria-hidden="true">·</span>
                 <span>{matchedStudent.major}</span>
                 <span aria-hidden="true">·</span>
                 <span className="font-mono">Roll {matchedStudent.rollNumber}</span>
               </div>
-              <div className="pt-3 border-t border-dashed border-[#343a38]/35 flex items-start gap-2 text-xs text-[#3b4240]">
-                <ShieldCheck className="w-4 h-4 text-[#1f2421] shrink-0 mt-0.5" />
+              <div className="pt-3 border-t border-dashed border-[#8c6723]/40 flex items-start gap-2 text-xs text-[#463526]">
+                <ShieldCheck className="w-4 h-4 text-[#1a472a] shrink-0 mt-0.5" />
                 <div>
-                  <span className="font-bold text-[#1f2421]">
+                  <span className="font-bold text-[#2a1d12]">
                     Telegram Account:{' '}
                   </span>
                   <span>{telegramUser.telegramName}</span>
                   {telegramUser.telegramUsername && (
                     <span> ({telegramUser.telegramUsername})</span>
                   )}
-                  <span className="block font-mono text-[#545957] mt-0.5">
+                  <span className="block font-mono text-[#59422f] mt-0.5">
                     Telegram ID: {telegramUser.telegramUserId}
                   </span>
                 </div>
@@ -369,7 +369,7 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
             </div>
 
             {blockedFromVoting ? (
-              <div className="p-4 rounded-[20px] bg-[#ffe6eb] border-[1.5px] border-dashed border-[#b4233c]/60 text-[#88162a] space-y-2">
+              <div className="p-4 rounded-[20px] bg-[#f4d8d8] border-[1.5px] border-dashed border-[#740001]/70 text-[#660b0b] space-y-2">
                 <div className="flex items-center gap-2 font-bold text-sm">
                   <AlertTriangle className="w-5 h-5 shrink-0" />
                   <span>ပေးပြီးပါပြီ · Already Voted</span>
@@ -384,7 +384,7 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
             ) : (
               <>
                 {error && (
-                  <div className="p-3.5 rounded-2xl bg-[#ffe6eb] border border-dashed border-[#b4233c]/60 text-[#88162a] text-sm font-medium flex items-start gap-2">
+                  <div className="p-3.5 rounded-2xl bg-[#f4d8d8] border border-dashed border-[#740001]/70 text-[#660b0b] text-sm font-medium flex items-start gap-2">
                     <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                     <span>{error}</span>
                   </div>
@@ -398,7 +398,7 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
                       setMatchedStudent(null);
                       setStep('year');
                     }}
-                    className="sm:w-1/3 min-h-[48px] border border-[#2f3533]/60 bg-[#fffefe] hover:bg-[#fdf3f7] text-[#1f2421] font-bold text-sm rounded-full px-4 py-3 cursor-pointer transition-colors"
+                    className="sm:w-1/3 min-h-[48px] border border-[#8c6723] bg-[#faf4e6] hover:bg-[#ead9b6] text-[#2a1d12] font-bold text-sm rounded-full px-4 py-3 cursor-pointer transition-colors"
                   >
                     Not Me
                   </button>
@@ -406,7 +406,7 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
                     type="button"
                     disabled={loading}
                     onClick={handleConfirmVote}
-                    className="sm:w-2/3 min-h-[48px] bg-[#dae4b8] hover:bg-[#cedb9f] disabled:opacity-75 border border-[#2f3533] text-[#1f2421] font-bold text-sm rounded-full px-6 py-3 flex items-center justify-center gap-2 shadow-[0_2px_0_rgba(47,53,51,0.12)] cursor-pointer transition-all"
+                    className="sm:w-2/3 min-h-[48px] bg-[#1a472a] hover:bg-[#235e37] disabled:opacity-75 border border-[#d4af37] text-[#f5ebd6] font-bold text-sm rounded-full px-6 py-3 flex items-center justify-center gap-2 shadow-[0_4px_12px_rgba(26,71,42,0.3)] cursor-pointer transition-all"
                   >
                     {loading ? (
                       <Loader2 className="w-4 h-4 animate-spin" />

@@ -160,25 +160,25 @@ const App: React.FC = () => {
       <div className="min-h-screen flex flex-col items-center justify-center px-6 text-center animate-fadeIn">
         <div className="relative flex flex-col items-center">
           <div className="relative w-28 h-28 flex items-center justify-center mb-5">
-            <div className="absolute inset-0 rounded-full border-2 border-dashed border-[#343a38]/30" />
-            <div className="absolute inset-0 rounded-full border-2 border-transparent border-t-[#e89bb7] border-r-[#9ecae1] animate-orbit" />
-            <div className="absolute inset-2.5 rounded-full border-2 border-transparent border-b-[#c2d18e] border-l-[#f4bfd3] animate-orbitReverse" />
+            <div className="absolute inset-0 rounded-full border-2 border-dashed border-[#d4af37]/35" />
+            <div className="absolute inset-0 rounded-full border-2 border-transparent border-t-[#d4af37] border-r-[#9e1b1b] animate-orbit" />
+            <div className="absolute inset-2.5 rounded-full border-2 border-transparent border-b-[#2a623d] border-l-[#d4af37] animate-orbitReverse" />
             <img
               src={APP_LOGO_PATH}
               alt="TU Hmawbi Logo"
               referrerPolicy="no-referrer"
               onError={(e) => e.currentTarget.classList.add('hidden')}
-              className="w-14 h-16 object-contain animate-softFloat"
+              className="w-14 h-16 object-contain animate-softFloat drop-shadow-[0_0_12px_rgba(212,175,55,0.45)]"
             />
           </div>
-          <p className="text-sm font-bold text-[#1f2421] tracking-tight">
+          <p className="font-display text-sm font-bold text-[#f5ebd6] tracking-wider">
             {eventInfoConfig.appTitle}
           </p>
-          <p className="text-xs font-medium text-[#5c5a57] mt-1">
-            Preparing King & Queen Ballot...
+          <p className="text-xs font-medium text-[#c9b896] mt-1">
+            Summoning the Great Hall Ballot...
           </p>
-          <div className="w-44 h-2 bg-white rounded-full overflow-hidden mt-4 border border-[#2f3533]/40">
-            <div className="h-full w-1/2 bg-gradient-to-r from-[#fbdce6] via-[#dff0f8] to-[#dae4b8] rounded-full skeleton-shimmer" />
+          <div className="w-44 h-2 bg-[#161b28] rounded-full overflow-hidden mt-4 border border-[#d4af37]/50">
+            <div className="h-full w-1/2 bg-gradient-to-r from-[#740001] via-[#d4af37] to-[#1a472a] rounded-full skeleton-shimmer" />
           </div>
         </div>
       </div>
@@ -239,8 +239,8 @@ const App: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col">
-      {/* Compact Pastel Top Bar */}
-      <header className="bg-[#fffefe]/92 backdrop-blur-md border-b-[1.5px] border-dashed border-[#343a38]/40 sticky top-0 z-30">
+      {/* Compact Hogwarts Top Bar */}
+      <header className="bg-[#121622]/92 backdrop-blur-md border-b-[1.5px] border-dashed border-[#d4af37]/45 sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-3 sm:px-4 h-14 flex items-center justify-between gap-2.5">
           <button
             type="button"
@@ -248,9 +248,9 @@ const App: React.FC = () => {
               if (view === 'verify') setView('ballot');
               else setView('welcome');
             }}
-            className="min-h-[38px] px-3 rounded-full border border-[#2f3533]/35 bg-[#fdf3f7] hover:bg-[#fbdce6] inline-flex items-center gap-1.5 text-xs font-semibold text-[#1f2421] whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+            className="min-h-[38px] px-3 rounded-full border border-[#d4af37]/50 bg-[#1a2032] hover:bg-[#232b42] inline-flex items-center gap-1.5 text-xs font-semibold text-[#f5ebd6] whitespace-nowrap shrink-0 cursor-pointer transition-colors"
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
+            <ArrowLeft className="w-3.5 h-3.5 text-[#d4af37]" />
             <span>{view === 'verify' ? 'Candidates' : 'Home'}</span>
           </button>
 
@@ -260,9 +260,9 @@ const App: React.FC = () => {
               alt="TU Hmawbi Logo"
               referrerPolicy="no-referrer"
               onError={(e) => e.currentTarget.classList.add('hidden')}
-              className="w-7 h-8 object-contain shrink-0"
+              className="w-7 h-8 object-contain shrink-0 drop-shadow-[0_0_6px_rgba(212,175,55,0.4)]"
             />
-            <span className="font-bold text-[13px] sm:text-sm text-[#1f2421] truncate">
+            <span className="font-display font-bold text-[13px] sm:text-sm text-[#f5ebd6] truncate">
               {eventInfoConfig.appTitle}
             </span>
           </div>
@@ -271,9 +271,9 @@ const App: React.FC = () => {
             <button
               type="button"
               onClick={() => setView('admin-dashboard')}
-              className="min-h-[36px] px-3 rounded-full bg-[#dae4b8] border border-[#2f3533] text-xs font-semibold text-[#1f2421] hover:bg-[#cedb9f] inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+              className="min-h-[36px] px-3 rounded-full bg-[#1a472a] border border-[#d4af37]/70 text-xs font-semibold text-[#f5ebd6] hover:bg-[#235e37] inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
             >
-              <ShieldCheck className="w-3.5 h-3.5" />
+              <ShieldCheck className="w-3.5 h-3.5 text-[#d4af37]" />
               <span>{isVolunteer ? 'Volunteer' : isCommittee ? 'Results' : 'Admin'}</span>
             </button>
           )}

@@ -966,12 +966,12 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
     const maxCount = Math.max(1, ...list.map((c) => tally[gender]?.[c.id] || 0));
 
     return (
-      <div className="bg-[#fffefe]/95 border-[1.5px] border-dashed border-[#343a38]/70 rounded-[22px] p-5 space-y-4 shadow-[0_6px_18px_rgba(45,40,42,0.04)]">
-        <div className="flex items-center justify-between border-b border-dashed border-[#343a38]/25 pb-3 gap-2">
-          <h3 className="font-bold text-[#1f2421] text-base">
+      <div className="bg-[#f5ebd6] border-[1.5px] border-dashed border-[#8c6723] rounded-[22px] p-5 space-y-4 shadow-[0_8px_22px_rgba(0,0,0,0.35)]">
+        <div className="flex items-center justify-between border-b border-dashed border-[#8c6723]/35 pb-3 gap-2">
+          <h3 className="font-display font-bold text-[#2a1d12] text-base">
             {gender === 'Male' ? 'King Standings' : 'Queen Standings'}
           </h3>
-          <span className="text-xs text-[#4a5250] tabular-nums">
+          <span className="text-xs text-[#59422f] tabular-nums">
             {list.length} candidates · % of {totalStudents} students
           </span>
         </div>
@@ -991,27 +991,27 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
             return (
               <div key={c.id} className="space-y-1.5">
                 <div className="flex items-center justify-between text-sm gap-2">
-                  <div className="font-medium text-[#1f2421] truncate">
+                  <div className="font-medium text-[#2a1d12] truncate">
                     {idx === 0 && count > 0 && (
-                      <span className="text-[#9e4767] font-bold mr-1.5">Lead ·</span>
+                      <span className="text-[#740001] font-bold mr-1.5">Lead ·</span>
                     )}
                     #{c.candidateNumber} {c.name}{' '}
-                    <span className="text-[#6d7371] text-xs">({c.major})</span>
+                    <span className="text-[#59422f] text-xs">({c.major})</span>
                   </div>
-                  <div className="font-mono text-xs text-[#2f3533] tabular-nums shrink-0">
+                  <div className="font-mono text-xs text-[#2a1d12] tabular-nums shrink-0">
                     {count} / {totalStudents} ({pct}%)
                   </div>
                 </div>
-                <div className="w-full h-2.5 bg-[#fdf3f7] border border-[#343a38]/20 rounded-full overflow-hidden">
+                <div className="w-full h-2.5 bg-[#e6d6b5] border border-[#8c6723]/40 rounded-full overflow-hidden">
                   <div
                     className={`h-full rounded-full transition-all duration-700 ease-out ${
                       idx === 0 && count > 0
                         ? gender === 'Male'
-                          ? 'bg-[#9fd0e8]'
-                          : 'bg-[#f4b6cc]'
+                          ? 'bg-[#1b3557]'
+                          : 'bg-[#740001]'
                         : gender === 'Male'
-                        ? 'bg-[#c5e3f2]'
-                        : 'bg-[#f8d4e1]'
+                        ? 'bg-[#365a8a]'
+                        : 'bg-[#a12a2b]'
                     }`}
                     style={{ width: `${width}%` }}
                   />
@@ -1026,8 +1026,8 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   return (
     <div className="min-h-screen flex flex-col">
-      {/* Top Bar */}
-      <header className="bg-[#fffefe]/92 backdrop-blur-md border-b-[1.5px] border-dashed border-[#343a38]/45 sticky top-0 z-30">
+      {/* Top Bar (Hogwarts Obsidian & Gold) */}
+      <header className="bg-[#121622]/94 backdrop-blur-md border-b-[1.5px] border-dashed border-[#d4af37]/45 sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <img
@@ -1035,17 +1035,17 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
               alt="TU Hmawbi Logo"
               referrerPolicy="no-referrer"
               onError={(e) => e.currentTarget.classList.add('hidden')}
-              className="w-9 h-10 object-contain shrink-0"
+              className="w-9 h-10 object-contain shrink-0 drop-shadow-[0_0_8px_rgba(212,175,55,0.4)]"
             />
             <div className="min-w-0">
-              <h1 className="text-base font-bold text-[#1f2421] truncate">
+              <h1 className="font-display text-base font-bold text-[#f5ebd6] truncate">
                 {isVolunteer
                   ? 'Volunteer Console'
                   : isCommittee
                   ? 'Committee Voting Results'
                   : 'Committee Admin Console'}
               </h1>
-              <p className="text-xs text-[#4f5654] truncate">
+              <p className="text-xs text-[#c9b896] truncate">
                 {adminUsername} ·{' '}
                 {isVolunteer
                   ? `Volunteer (View Only) · ${isLocked ? 'Voting Locked' : 'Voting Active'}`
@@ -1063,17 +1063,17 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
               type="button"
               onClick={loadOverview}
               disabled={refreshing}
-              className="min-h-[40px] px-3.5 rounded-full border border-[#2f3533]/40 bg-[#dff0f8] hover:bg-[#cde6f3] text-[#1f2421] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-70 transition-colors"
+              className="min-h-[40px] px-3.5 rounded-full border border-[#d4af37]/50 bg-[#1a2032] hover:bg-[#232b42] text-[#f5ebd6] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-70 transition-colors"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 text-[#d4af37] ${refreshing ? 'animate-spin' : ''}`} />
               <span className="hidden sm:inline">{refreshing ? 'Refreshing' : 'Refresh'}</span>
             </button>
             <button
               type="button"
               onClick={onSwitchToVoting}
-              className="min-h-[40px] px-3.5 rounded-full bg-[#fbdce6] hover:bg-[#f6cad8] border border-[#2f3533] text-[#1f2421] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+              className="min-h-[40px] px-3.5 rounded-full bg-[#740001] hover:bg-[#8e1112] border border-[#d4af37] text-[#f5ebd6] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
-              <Eye className="w-3.5 h-3.5" />
+              <Eye className="w-3.5 h-3.5 text-[#d4af37]" />
               <span>Voting View</span>
             </button>
           </div>
@@ -1081,7 +1081,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
         {/* Navigation Strip (Hidden for read-only committee members) */}
         {!isCommittee && (
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 overflow-x-auto border-t border-dashed border-[#343a38]/25">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 overflow-x-auto border-t border-dashed border-[#d4af37]/25">
             <nav className="flex items-center gap-1.5 py-2">
               {navItems.map((item) => (
                 <button
@@ -1090,8 +1090,8 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   onClick={() => setActiveTab(item.id)}
                   className={`min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer border ${
                     activeTab === item.id
-                      ? 'bg-[#dae4b8] border-[#2f3533] text-[#1f2421]'
-                      : 'border-transparent text-[#4b514f] hover:bg-[#fdf3f7] hover:text-[#1f2421]'
+                      ? 'bg-[#740001] border-[#d4af37] text-[#f5ebd6]'
+                      : 'border-transparent text-[#c9b896] hover:bg-[#1a2032] hover:text-[#f5ebd6]'
                   }`}
                 >
                   {item.icon}
@@ -1106,10 +1106,10 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {/* Toast */}
       {toast && (
         <div
-          className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-[18px] border-[1.5px] border-dashed shadow-lg text-sm font-medium flex items-center gap-2 animate-fadeIn ${
+          className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-[18px] border-[1.5px] border-dashed shadow-xl text-sm font-medium flex items-center gap-2 animate-fadeIn ${
             toast.type === 'success'
-              ? 'bg-[#dae4b8] border-[#2f3533] text-[#1f2421]'
-              : 'bg-[#fbdce6] border-[#7a293f] text-[#591628]'
+              ? 'bg-[#1a472a] border-[#d4af37] text-[#f5ebd6]'
+              : 'bg-[#740001] border-[#d4af37] text-[#f5ebd6]'
           }`}
         >
           <span>{toast.msg}</span>
@@ -1123,7 +1123,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
         </div>
       )}
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-5">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-5 text-slate-900">
         {(overviewError || supabaseKeyRole === 'anon') && (
           <div className="bg-amber-50/95 border border-amber-200 rounded-[24px] p-4 sm:p-5 flex items-start gap-3 text-amber-950 shadow-xs">
             <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
@@ -1153,8 +1153,8 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
         {loading ? (
           <div className="space-y-6 animate-fadeIn">
-            <div className="flex items-center justify-center gap-3 py-4 text-sm font-medium text-sky-800">
-              <Loader2 className="w-5 h-5 text-sky-600 animate-spin" />
+            <div className="flex items-center justify-center gap-3 py-4 text-sm font-medium text-[#f5ebd6]">
+              <Loader2 className="w-5 h-5 text-[#d4af37] animate-spin" />
               <span>Loading dashboard analytics...</span>
             </div>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
