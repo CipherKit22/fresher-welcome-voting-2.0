@@ -129,8 +129,8 @@ const Ballot: React.FC<BallotProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
-            <h2 className="font-display text-xl sm:text-2xl font-bold text-[#f5ebd6] uppercase tracking-wider">
-              Select King & Queen
+            <h2 className="font-harry text-3xl sm:text-4xl text-[#f5ebd6] leading-none drop-shadow-[0_2px_10px_rgba(212,175,55,0.32)]">
+              Select King &amp; Queen
             </h2>
             {isEventStarted && votingStatusConfig?.unlockLabel?.trim() && (
               <span className="inline-flex items-center px-2.5 py-0.5 rounded-sm bg-[#163022] border border-[#d4af37]/60 font-display text-[10px] font-bold uppercase tracking-wider text-[#f5ebd6]">

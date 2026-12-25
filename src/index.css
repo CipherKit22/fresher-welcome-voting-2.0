@@ -1,7 +1,16 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: 'HarryP';
+  src: url('/fonts/HarryP.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
 @layer base {
   :root {
+    --font-harry: 'HarryP', 'Cinzel', 'Pyidaungsu', 'Noto Sans Myanmar', 'Myanmar Text', Georgia, serif;
     --font-display: 'Cinzel', 'Pyidaungsu', 'Noto Sans Myanmar', 'Myanmar Text', Georgia, serif;
     --font-sans: 'EB Garamond', 'Pyidaungsu', 'Noto Sans Myanmar', 'Myanmar Text', Georgia, serif;
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
@@ -50,6 +59,11 @@
 
   h1, h2, h3, h4, .font-display {
     font-family: var(--font-display);
+  }
+
+  .font-harry {
+    font-family: var(--font-harry);
+    letter-spacing: 0.04em;
   }
 
   .font-mono {

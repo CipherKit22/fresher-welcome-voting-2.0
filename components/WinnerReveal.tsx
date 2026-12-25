@@ -118,8 +118,8 @@ const WinnerReveal: React.FC<WinnerRevealProps> = ({
           <span className="inline-block bg-[#121622]/95 border border-[#d4af37]/60 rounded-sm px-4 py-1 font-display text-[10px] font-bold tracking-[0.18em] uppercase text-[#e6c665]">
             {eventInfoConfig.winnerHeading}
           </span>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#f5ebd6] mt-2 text-balance uppercase tracking-wider drop-shadow-[0_2px_10px_rgba(212,175,55,0.3)]">
-            Official King & Queen Winners
+          <h1 className="font-harry text-4xl sm:text-6xl text-[#f5ebd6] mt-2 text-balance drop-shadow-[0_2px_14px_rgba(212,175,55,0.4)]">
+            Official King &amp; Queen Winners
           </h1>
           <div className="mt-2">
             <HogwartsDivider dark />

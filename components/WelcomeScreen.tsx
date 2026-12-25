@@ -96,7 +96,7 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             />
           )}
           <div className="space-y-1">
-            <h1 className="font-display text-2xl sm:text-[28px] font-bold text-[#f5ebd6] leading-tight tracking-wider uppercase drop-shadow-[0_2px_10px_rgba(212,175,55,0.28)]">
+            <h1 className="font-harry text-4xl sm:text-5xl text-[#f5ebd6] leading-none drop-shadow-[0_2px_12px_rgba(212,175,55,0.38)]">
               {eventInfoConfig.appTitle}
             </h1>
             <p className="text-[15px] text-[#d8c8a8] italic font-medium">

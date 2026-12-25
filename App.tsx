@@ -203,7 +203,7 @@ const App: React.FC = () => {
               className="w-14 h-16 object-contain animate-softFloat drop-shadow-[0_0_12px_rgba(212,175,55,0.45)]"
             />
           </div>
-          <p className="font-display text-sm font-bold text-[#f5ebd6] tracking-wider uppercase">
+          <p className="font-harry text-3xl sm:text-4xl text-[#f5ebd6] tracking-wider drop-shadow-[0_2px_10px_rgba(212,175,55,0.4)]">
             {eventInfoConfig.appTitle}
           </p>
           <p className="text-xs italic text-[#c9b896] mt-1">
