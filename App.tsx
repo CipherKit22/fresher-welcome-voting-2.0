@@ -6,7 +6,7 @@ import IdentityWizard from './components/IdentityWizard';
 import VoteReceipt from './components/VoteReceipt';
 import AdminDashboard from './components/AdminDashboard';
 import WinnerReveal from './components/WinnerReveal';
-import { MagicalBackdrop } from './components/HogwartsDecor';
+import { HogwartsDivider, MagicalBackdrop } from './components/HogwartsDecor';
 import {
   AdminRole,
   Candidate,
@@ -147,7 +147,7 @@ const App: React.FC = () => {
   useEffect(() => {
     let cancelled = false;
     let initialReady = false;
-    const minDurationMs = 1900;
+    const minDurationMs = 2200;
     const startMs = Date.now();
 
     const safetyTimer = setTimeout(() => {
@@ -172,7 +172,7 @@ const App: React.FC = () => {
         return Math.max(prev, target);
       });
 
-      if (initialReady && elapsed >= minDurationMs + 260) {
+      if (initialReady && elapsed >= minDurationMs + 550) {
         clearInterval(progressTimer);
         setLoading(false);
       }
@@ -189,35 +189,101 @@ const App: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center px-6 text-center animate-fadeIn">
-        <div className="relative flex flex-col items-center">
-          <div className="relative w-28 h-28 flex items-center justify-center mb-5">
-            <div className="absolute inset-0 rounded-full border-2 border-dashed border-[#d4af37]/35" />
-            <div className="absolute inset-0 rounded-full border-2 border-transparent border-t-[#d4af37] border-r-[#9e1b1b] animate-orbit" />
-            <div className="absolute inset-2.5 rounded-full border-2 border-transparent border-b-[#2a623d] border-l-[#d4af37] animate-orbitReverse" />
+      <div className="relative min-h-screen flex flex-col items-center justify-center px-6 text-center overflow-hidden">
+        <MagicalBackdrop />
+        <div className="relative z-10 flex flex-col items-center max-w-sm w-full animate-fadeIn">
+          {/* Illuminated Crest */}
+          <div className="relative flex items-center justify-center mb-4">
+            <div className="absolute w-32 h-32 rounded-full bg-[radial-gradient(circle,rgba(212,175,55,0.28)_0%,transparent_70%)] blur-md" />
             <img
               src={APP_LOGO_PATH}
               alt="TU Hmawbi Logo"
               referrerPolicy="no-referrer"
               onError={(e) => e.currentTarget.classList.add('hidden')}
-              className="w-14 h-16 object-contain animate-softFloat drop-shadow-[0_0_12px_rgba(212,175,55,0.45)]"
+              className="relative w-20 h-24 object-contain animate-softFloat drop-shadow-[0_0_16px_rgba(212,175,55,0.5)]"
             />
           </div>
-          <p className="font-harry text-3xl sm:text-4xl text-[#f5ebd6] tracking-wider drop-shadow-[0_2px_10px_rgba(212,175,55,0.4)]">
+
+          <p className="font-harry text-4xl sm:text-5xl text-[#f5ebd6] leading-none drop-shadow-[0_2px_14px_rgba(212,175,55,0.42)]">
             {eventInfoConfig.appTitle}
           </p>
-          <p className="text-xs italic text-[#c9b896] mt-1">
-            {loadProgress < 100
-              ? 'Summoning the Great Hall Ballot...'
-              : 'The Great Hall Awaits'}
-          </p>
-          <div className="w-52 h-2.5 bg-[#141926] rounded-sm overflow-hidden mt-4 border border-[#d4af37]/60 p-0.5">
-            <div
-              className="h-full bg-gradient-to-r from-[#740001] via-[#d4af37] to-[#1a472a] rounded-xs transition-[width] duration-150 ease-out"
-              style={{ width: `${loadProgress}%` }}
-            />
+
+          <div className="w-full max-w-[240px] my-2.5">
+            <HogwartsDivider dark />
           </div>
-          <span className="mt-2 font-mono text-[11px] font-semibold text-[#d4af37] tabular-nums">
+
+          {/* Marauder's Map Ink Quote */}
+          <p
+            key={loadProgress < 100 ? 'swear' : 'managed'}
+            className="animate-inkReveal text-sm sm:text-base italic text-[#e4d3ab] min-h-[28px] tracking-wide"
+          >
+            {loadProgress < 100
+              ? '“I solemnly swear that I am up to no good...”'
+              : '“Mischief managed.”'}
+          </p>
+
+          {/* Progress Bar with Flying Golden Snitch */}
+          <div className="relative w-full max-w-[280px] mt-8 pt-2">
+            <div className="relative h-2 bg-[#141926] rounded-sm border border-[#d4af37]/65 shadow-[inset_0_1px_4px_rgba(0,0,0,0.7)]">
+              <div
+                className="h-full bg-gradient-to-r from-[#740001] via-[#d4af37] to-[#f7e28b] rounded-xs transition-[width] duration-150 ease-out shadow-[0_0_12px_rgba(212,175,55,0.65)]"
+                style={{ width: `${loadProgress}%` }}
+              />
+
+              {/* Flying Golden Snitch riding the progress tip */}
+              <div
+                className="absolute top-1/2 z-20 pointer-events-none transition-[left] duration-150 ease-out animate-snitch-hover"
+                style={{ left: `${loadProgress}%` }}
+              >
+                <div className="flex items-center justify-center drop-shadow-[0_0_10px_rgba(247,226,139,0.85)]">
+                  {/* Left Wing */}
+                  <svg
+                    viewBox="0 0 36 16"
+                    className="w-8 h-4 -mr-1.5 animate-snitch-wing-l"
+                    fill="none"
+                  >
+                    <path
+                      d="M35 9C27 2 14 0 2 3C8 6 15 8 22 9C16 10 10 11 5 12C15 13 27 12 35 9Z"
+                      fill="url(#snitchWingL)"
+                      stroke="#f5e6a8"
+                      strokeWidth="0.6"
+                    />
+                    <defs>
+                      <linearGradient id="snitchWingL" x1="2" y1="6" x2="35" y2="9" gradientUnits="userSpaceOnUse">
+                        <stop stopColor="#fff8d6" stopOpacity="0.95" />
+                        <stop offset="1" stopColor="#d4af37" stopOpacity="0.7" />
+                      </linearGradient>
+                    </defs>
+                  </svg>
+
+                  {/* Golden Orb Body */}
+                  <span className="relative w-4 h-4 rounded-full bg-[radial-gradient(circle_at_35%_30%,#fff6c2_0%,#e8c24e_48%,#9c7218_100%)] border border-[#fff2b2]/80 shadow-[0_0_12px_rgba(212,175,55,0.9)] shrink-0" />
+
+                  {/* Right Wing */}
+                  <svg
+                    viewBox="0 0 36 16"
+                    className="w-8 h-4 -ml-1.5 animate-snitch-wing-r"
+                    fill="none"
+                  >
+                    <path
+                      d="M1 9C9 2 22 0 34 3C28 6 21 8 14 9C20 10 26 11 31 12C21 13 9 12 1 9Z"
+                      fill="url(#snitchWingR)"
+                      stroke="#f5e6a8"
+                      strokeWidth="0.6"
+                    />
+                    <defs>
+                      <linearGradient id="snitchWingR" x1="34" y1="6" x2="1" y2="9" gradientUnits="userSpaceOnUse">
+                        <stop stopColor="#fff8d6" stopOpacity="0.95" />
+                        <stop offset="1" stopColor="#d4af37" stopOpacity="0.7" />
+                      </linearGradient>
+                    </defs>
+                  </svg>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <span className="mt-4 font-mono text-[11px] font-semibold text-[#d4af37] tracking-widest tabular-nums">
             {loadProgress}%
           </span>
         </div>
