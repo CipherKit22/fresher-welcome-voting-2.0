@@ -7,6 +7,7 @@ import VoteReceipt from './components/VoteReceipt';
 import AdminDashboard from './components/AdminDashboard';
 import WinnerReveal from './components/WinnerReveal';
 import { HogwartsDivider, MagicalBackdrop } from './components/HogwartsDecor';
+import BackgroundMusic from './components/BackgroundMusic';
 import {
   AdminRole,
   Candidate,
@@ -189,10 +190,11 @@ const App: React.FC = () => {
     };
   }, []);
 
-  if (loading) {
-    return (
-      <div className="relative min-h-screen flex flex-col items-center justify-center px-6 text-center overflow-hidden">
-        <MagicalBackdrop />
+  const renderContent = () => {
+    if (loading) {
+      return (
+        <div className="relative min-h-screen flex flex-col items-center justify-center px-6 text-center overflow-hidden">
+          <MagicalBackdrop />
         <div className="relative z-10 flex flex-col items-center max-w-sm w-full animate-fadeIn">
           {/* Illuminated Crest */}
           <div className="relative flex items-center justify-center mb-4">
@@ -439,6 +441,14 @@ const App: React.FC = () => {
         )}
       </main>
     </div>
+  );
+  };
+
+  return (
+    <>
+      <BackgroundMusic />
+      {renderContent()}
+    </>
   );
 };
 
