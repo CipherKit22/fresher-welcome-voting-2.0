@@ -68,37 +68,8 @@ const SortingHat3D: React.FC<SortingHat3DProps> = ({
     scene.add(crimsonRim);
 
     const pivot = new THREE.Group();
+    pivot.rotation.x = 0.08;
     scene.add(pivot);
-
-    let isDragging = false;
-    let lastX = 0;
-    let lastY = 0;
-    let targetRotY = 0;
-    let targetRotX = 0.08;
-
-    const onPointerDown = (e: PointerEvent) => {
-      isDragging = true;
-      lastX = e.clientX;
-      lastY = e.clientY;
-    };
-    const onPointerMove = (e: PointerEvent) => {
-      if (!isDragging) return;
-      const dx = e.clientX - lastX;
-      const dy = e.clientY - lastY;
-      lastX = e.clientX;
-      lastY = e.clientY;
-      targetRotY += dx * 0.012;
-      targetRotX = Math.max(-0.45, Math.min(0.55, targetRotX + dy * 0.008));
-    };
-    const onPointerUp = () => {
-      isDragging = false;
-    };
-
-    const domEl = renderer.domElement;
-    domEl.style.touchAction = 'pan-y';
-    domEl.addEventListener('pointerdown', onPointerDown);
-    window.addEventListener('pointermove', onPointerMove);
-    window.addEventListener('pointerup', onPointerUp);
 
     const resizeObserver = new ResizeObserver((entries) => {
       if (!renderer || disposed) return;
@@ -156,11 +127,7 @@ const SortingHat3D: React.FC<SortingHat3DProps> = ({
     const animate = () => {
       if (disposed || !renderer) return;
       const elapsed = clock.getElapsedTime();
-      if (!isDragging) {
-        targetRotY += 0.006;
-      }
-      pivot.rotation.y += (targetRotY - pivot.rotation.y) * 0.12;
-      pivot.rotation.x += (targetRotX - pivot.rotation.x) * 0.12;
+      pivot.rotation.y = elapsed * 0.55;
       pivot.position.y = Math.sin(elapsed * 1.8) * 0.045;
       renderer.render(scene, camera);
       rafId = requestAnimationFrame(animate);
@@ -171,9 +138,6 @@ const SortingHat3D: React.FC<SortingHat3DProps> = ({
       disposed = true;
       cancelAnimationFrame(rafId);
       resizeObserver.disconnect();
-      domEl.removeEventListener('pointerdown', onPointerDown);
-      window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerup', onPointerUp);
       if (geometry) geometry.dispose();
       if (material) material.dispose();
       if (renderer) renderer.dispose();
@@ -183,13 +147,12 @@ const SortingHat3D: React.FC<SortingHat3DProps> = ({
   if (status === 'error') return null;
 
   return (
-    <div className={`relative select-none ${className}`}>
+    <div className={`relative select-none pointer-events-none ${className}`}>
       <div
         ref={containerRef}
-        className={`w-full h-full cursor-grab active:cursor-grabbing transition-opacity duration-500 ${
+        className={`w-full h-full transition-opacity duration-500 ${
           status === 'ready' ? 'opacity-100' : 'opacity-0'
         }`}
-        title="Drag to rotate the Sorting Hat"
       />
       {status === 'loading' && (
         <div className="absolute inset-0 flex items-center justify-center">

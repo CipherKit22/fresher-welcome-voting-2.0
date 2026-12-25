@@ -123,9 +123,6 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           <p className="text-xs italic text-[#d8c8a8]/90 max-w-xs mx-auto leading-snug">
             &ldquo;There&apos;s nothing hidden in your head the Sorting Hat can&apos;t see...&rdquo;
           </p>
-          <p className="text-[10px] text-[#d4af37]/65 uppercase tracking-[0.16em] mt-1">
-            Drag to rotate
-          </p>
         </div>
 
         {/* Ravenclaw Midnight Ledger: Voter Account */}
