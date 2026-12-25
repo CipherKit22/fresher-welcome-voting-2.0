@@ -999,7 +999,14 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <div className="flex items-center justify-between text-sm gap-2">
                   <div className="font-medium text-[#2a1d12] truncate">
                     {idx === 0 && count > 0 && (
-                      <span className="text-[#740001] font-bold mr-1.5">Lead ·</span>
+                      <span className="text-[#740001] font-bold mr-1.5">
+                        {gender === 'Male' ? 'King ·' : 'Queen ·'}
+                      </span>
+                    )}
+                    {idx === 1 && count > 0 && (
+                      <span className="text-[#1b3557] font-bold mr-1.5">
+                        {gender === 'Male' ? 'Prince ·' : 'Princess ·'}
+                      </span>
                     )}
                     #{c.candidateNumber} {c.name}{' '}
                     <span className="text-[#59422f] text-xs">({c.major})</span>
@@ -2527,21 +2534,46 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
             )}
 
             {/* WINNER ANNOUNCEMENT TAB */}
-            {!isRestrictedViewer && activeTab === 'announcement' && (
+            {!isRestrictedViewer && activeTab === 'announcement' && (() => {
+              const sortedMales = [...candidates]
+                .filter((c) => c.gender === 'Male')
+                .sort((a, b) => (tally.Male?.[b.id] || 0) - (tally.Male?.[a.id] || 0));
+              const sortedFemales = [...candidates]
+                .filter((c) => c.gender === 'Female')
+                .sort((a, b) => (tally.Female?.[b.id] || 0) - (tally.Female?.[a.id] || 0));
+
+              const handleAutoSelectTop2 = () => {
+                setSelectedKingId(sortedMales[0]?.id || '');
+                setSelectedPrinceId(sortedMales[1]?.id || '');
+                setSelectedQueenId(sortedFemales[0]?.id || '');
+                setSelectedPrincessId(sortedFemales[1]?.id || '');
+                showToast('Auto-selected 1st (King/Queen) & 2nd (Prince/Princess) by votes');
+              };
+
+              return (
               <div className="max-w-3xl mx-auto bg-white/95 border border-sky-200/80 rounded-3xl p-6 space-y-6 animate-fadeIn">
-                <div>
-                  <h3 className="font-bold text-slate-900 text-lg">
-                    King, Queen, Prince &amp; Princess Winner Announcement
-                  </h3>
-                  <p className="text-sm text-slate-500 mt-1">
-                    Select the final King, Queen, Prince &amp; Princess winners to reveal on the app.
-                  </p>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h3 className="font-bold text-slate-900 text-lg">
+                      King, Queen, Prince &amp; Princess Winner Announcement
+                    </h3>
+                    <p className="text-sm text-slate-500 mt-1">
+                      1st most votes = King/Queen, 2nd most votes = Prince/Princess (editable before announcing).
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleAutoSelectTop2}
+                    className="min-h-[40px] px-4 bg-[#1a472a] hover:bg-[#235e37] text-[#f5ebd6] border border-[#d4af37]/70 rounded-xl text-xs font-semibold shrink-0 cursor-pointer"
+                  >
+                    Auto-Select Top 2 by Votes
+                  </button>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                   <div className="space-y-2">
                     <label className="block text-xs font-semibold text-slate-700">
-                      Select King
+                      Select King (1st Male)
                     </label>
                     <select
                       value={selectedKingId}
@@ -2549,19 +2581,17 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       className="w-full min-h-[44px] border border-sky-200 rounded-2xl px-3 py-2 text-sm bg-white"
                     >
                       <option value="">-- Choose King --</option>
-                      {candidates
-                        .filter((c) => c.gender === 'Male')
-                        .map((c) => (
-                          <option key={c.id} value={c.id}>
-                            #{c.candidateNumber} {c.name} ({c.major})
-                          </option>
-                        ))}
+                      {sortedMales.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          #{c.candidateNumber} {c.name} ({c.major}) — {tally.Male?.[c.id] || 0} votes
+                        </option>
+                      ))}
                     </select>
                   </div>
 
                   <div className="space-y-2">
                     <label className="block text-xs font-semibold text-slate-700">
-                      Select Queen
+                      Select Queen (1st Female)
                     </label>
                     <select
                       value={selectedQueenId}
@@ -2569,19 +2599,17 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       className="w-full min-h-[44px] border border-sky-200 rounded-2xl px-3 py-2 text-sm bg-white"
                     >
                       <option value="">-- Choose Queen --</option>
-                      {candidates
-                        .filter((c) => c.gender === 'Female')
-                        .map((c) => (
-                          <option key={c.id} value={c.id}>
-                            #{c.candidateNumber} {c.name} ({c.major})
-                          </option>
-                        ))}
+                      {sortedFemales.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          #{c.candidateNumber} {c.name} ({c.major}) — {tally.Female?.[c.id] || 0} votes
+                        </option>
+                      ))}
                     </select>
                   </div>
 
                   <div className="space-y-2">
                     <label className="block text-xs font-semibold text-slate-700">
-                      Select Prince (Optional)
+                      Select Prince (2nd Male)
                     </label>
                     <select
                       value={selectedPrinceId}
@@ -2589,19 +2617,17 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       className="w-full min-h-[44px] border border-sky-200 rounded-2xl px-3 py-2 text-sm bg-white"
                     >
                       <option value="">-- Choose Prince --</option>
-                      {candidates
-                        .filter((c) => c.gender === 'Male')
-                        .map((c) => (
-                          <option key={c.id} value={c.id}>
-                            #{c.candidateNumber} {c.name} ({c.major})
-                          </option>
-                        ))}
+                      {sortedMales.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          #{c.candidateNumber} {c.name} ({c.major}) — {tally.Male?.[c.id] || 0} votes
+                        </option>
+                      ))}
                     </select>
                   </div>
 
                   <div className="space-y-2">
                     <label className="block text-xs font-semibold text-slate-700">
-                      Select Princess (Optional)
+                      Select Princess (2nd Female)
                     </label>
                     <select
                       value={selectedPrincessId}
@@ -2609,13 +2635,11 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       className="w-full min-h-[44px] border border-sky-200 rounded-2xl px-3 py-2 text-sm bg-white"
                     >
                       <option value="">-- Choose Princess --</option>
-                      {candidates
-                        .filter((c) => c.gender === 'Female')
-                        .map((c) => (
-                          <option key={c.id} value={c.id}>
-                            #{c.candidateNumber} {c.name} ({c.major})
-                          </option>
-                        ))}
+                      {sortedFemales.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          #{c.candidateNumber} {c.name} ({c.major}) — {tally.Female?.[c.id] || 0} votes
+                        </option>
+                      ))}
                     </select>
                   </div>
                 </div>
@@ -2640,7 +2664,8 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   )}
                 </div>
               </div>
-            )}
+              );
+            })()}
 
             {/* SETTINGS TAB */}
             {!isRestrictedViewer && activeTab === 'settings' && (
