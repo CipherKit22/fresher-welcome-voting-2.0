@@ -11,13 +11,14 @@
 @layer base {
   :root {
     --font-harry: 'HarryP', 'Cinzel', 'Pyidaungsu', 'Noto Sans Myanmar', 'Myanmar Text', Georgia, serif;
-    --font-display: 'Cinzel', 'Pyidaungsu', 'Noto Sans Myanmar', 'Myanmar Text', Georgia, serif;
-    --font-sans: 'EB Garamond', 'Pyidaungsu', 'Noto Sans Myanmar', 'Myanmar Text', Georgia, serif;
+    --font-display: 'HarryP', 'Cinzel', 'Pyidaungsu', 'Noto Sans Myanmar', 'Myanmar Text', Georgia, serif;
+    --font-sans: 'HarryP', 'EB Garamond', 'Pyidaungsu', 'Noto Sans Myanmar', 'Myanmar Text', Georgia, serif;
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
   }
 
   body {
     font-family: var(--font-sans);
+    letter-spacing: 0.025em;
     color: #f5ebd6;
     background-color: #0b0e16;
     background-image:
