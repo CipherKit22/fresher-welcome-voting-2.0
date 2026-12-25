@@ -16,6 +16,7 @@ import {
   KeyRound,
   Loader2,
   Lock,
+  Monitor,
   Plus,
   RefreshCw,
   RotateCcw,
@@ -55,6 +56,7 @@ import {
   STUDENT_MAJORS,
   STUDENT_YEARS,
 } from '../constants';
+import ProjectorReveal from './ProjectorReveal';
 import {
   adminAddStudent,
   adminBroadcastBotMessage,
@@ -230,6 +232,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [selectedQueenId, setSelectedQueenId] = useState('');
   const [selectedPrinceId, setSelectedPrinceId] = useState('');
   const [selectedPrincessId, setSelectedPrincessId] = useState('');
+  const [projectorOpen, setProjectorOpen] = useState(false);
   const [failedCandImages, setFailedCandImages] = useState<Record<string, boolean>>({});
 
   const showToast = (msg: string, type: 'success' | 'error' = 'success') => {
@@ -2645,6 +2648,19 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </div>
 
                 <div className="flex flex-col sm:flex-row gap-3 pt-2 border-t border-sky-100">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!selectedKingId && !selectedQueenId && !selectedPrinceId && !selectedPrincessId) {
+                        handleAutoSelectTop2();
+                      }
+                      setProjectorOpen(true);
+                    }}
+                    className="min-h-[48px] px-5 bg-[#740001] hover:bg-[#8e1112] border border-[#d4af37] text-[#f5ebd6] rounded-2xl text-sm font-semibold inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+                  >
+                    <Monitor className="w-4 h-4 text-[#d4af37]" />
+                    <span>Launch Projector Reveal</span>
+                  </button>
                   {!winnerConfig.isAnnounced ? (
                     <button
                       type="button"
@@ -3253,6 +3269,20 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
           </div>
         </div>
+      )}
+
+      {/* Fullscreen Projector Reveal Mode */}
+      {projectorOpen && (
+        <ProjectorReveal
+          candidates={candidates}
+          kingId={selectedKingId || null}
+          queenId={selectedQueenId || null}
+          princeId={selectedPrinceId || null}
+          princessId={selectedPrincessId || null}
+          eventInfoConfig={eventInfoConfig}
+          totalVotes={totalVotes}
+          onExit={() => setProjectorOpen(false)}
+        />
       )}
 
       {/* Confirmation Modal for Settings & Major Actions */}

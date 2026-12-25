@@ -1,0 +1,609 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Crown, Maximize2, Minimize2, Play, RotateCcw, Users, X } from 'lucide-react';
+import { Candidate, EventInfoConfig } from '../types';
+import { APP_LOGO_PATH, DEFAULT_EVENT_INFO } from '../constants';
+import { HogwartsDivider, MagicalBackdrop, VintageCorners } from './HogwartsDecor';
+import SortingHat3D from './SortingHat3D';
+
+export type RevealTitle = 'prince' | 'princess' | 'king' | 'queen';
+
+interface ProjectorRevealProps {
+  candidates: Candidate[];
+  kingId: string | null;
+  queenId: string | null;
+  princeId?: string | null;
+  princessId?: string | null;
+  eventInfoConfig?: EventInfoConfig;
+  totalVotes?: number;
+  onExit?: () => void;
+}
+
+type Stage = 'select' | 'cycling' | 'countdown' | 'revealed' | 'all';
+
+const TITLE_META: Record<
+  RevealTitle,
+  { label: string; gender: 'Male' | 'Female'; bg: string; ring: string; prompt: string }
+> = {
+  prince: {
+    label: 'Prince',
+    gender: 'Male',
+    bg: 'bg-[#162033]',
+    ring: 'ring-[#3b6ca8]/70',
+    prompt: 'Who Will Be Our Prince?',
+  },
+  princess: {
+    label: 'Princess',
+    gender: 'Female',
+    bg: 'bg-[#2a1216]',
+    ring: 'ring-[#9e1b1b]/70',
+    prompt: 'Who Will Be Our Princess?',
+  },
+  king: {
+    label: 'King',
+    gender: 'Male',
+    bg: 'bg-[#162033]',
+    ring: 'ring-[#d4af37]/80',
+    prompt: 'Who Will Be Our King?',
+  },
+  queen: {
+    label: 'Queen',
+    gender: 'Female',
+    bg: 'bg-[#2a1216]',
+    ring: 'ring-[#d4af37]/80',
+    prompt: 'Who Will Be Our Queen?',
+  },
+};
+
+const ProjectorReveal: React.FC<ProjectorRevealProps> = ({
+  candidates,
+  kingId,
+  queenId,
+  princeId = null,
+  princessId = null,
+  eventInfoConfig = DEFAULT_EVENT_INFO,
+  totalVotes,
+  onExit,
+}) => {
+  const [stage, setStage] = useState<Stage>('select');
+  const [activeTitle, setActiveTitle] = useState<RevealTitle>('prince');
+  const [revealedSet, setRevealedSet] = useState<Set<RevealTitle>>(new Set());
+  const [cycleIndex, setCycleIndex] = useState(0);
+  const [countdown, setCountdown] = useState(3);
+  const [spaceCount, setSpaceCount] = useState(0);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+  const [logoHidden, setLogoHidden] = useState(false);
+  const lastSpaceRef = useRef<number>(0);
+
+  const winnerIdMap: Record<RevealTitle, string | null> = {
+    king: kingId,
+    queen: queenId,
+    prince: princeId,
+    princess: princessId,
+  };
+
+  const getWinner = (t: RevealTitle) =>
+    candidates.find((c) => c.id === winnerIdMap[t]) || null;
+
+  const activeMeta = TITLE_META[activeTitle];
+  const activePool = useMemo(
+    () => candidates.filter((c) => c.gender === activeMeta.gender),
+    [candidates, activeMeta.gender]
+  );
+  const cyclingCandidate =
+    activePool.length > 0 ? activePool[cycleIndex % activePool.length] : null;
+  const activeWinner = getWinner(activeTitle);
+
+  const confettiPieces = useMemo(
+    () =>
+      Array.from({ length: 42 }, (_, i) => {
+        const colors = ['#d4af37', '#f7e28b', '#9e1b1b', '#2a623d', '#f5ebd6'];
+        return {
+          left: `${(i * 17 + 4) % 98}%`,
+          delay: `${(i * 0.23) % 4}s`,
+          duration: `${4.2 + (i % 5) * 1.1}s`,
+          size: `${6 + (i % 4) * 3}px`,
+          color: colors[i % colors.length],
+          round: i % 3 === 0,
+        };
+      }),
+    []
+  );
+
+  // Rapidly cycle candidate portraits during suspense stage
+  useEffect(() => {
+    if (stage !== 'cycling' || activePool.length === 0) return;
+    const timer = setInterval(() => {
+      setCycleIndex((prev) => {
+        if (activePool.length <= 1) return 0;
+        let next = (prev + 1) % activePool.length;
+        if (next === prev) next = (prev + 1) % activePool.length;
+        return next;
+      });
+    }, 110);
+    return () => clearInterval(timer);
+  }, [stage, activePool.length]);
+
+  // 3-second countdown -> reveal winner
+  useEffect(() => {
+    if (stage !== 'countdown') return;
+    if (countdown <= 0) {
+      setRevealedSet((prev) => {
+        const next = new Set(prev);
+        next.add(activeTitle);
+        return next;
+      });
+      setStage('revealed');
+      return;
+    }
+    const timer = setTimeout(() => setCountdown((c) => c - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [stage, countdown, activeTitle]);
+
+  const startCountdown = () => {
+    if (stage !== 'cycling') return;
+    setSpaceCount(0);
+    setCountdown(3);
+    setStage('countdown');
+  };
+
+  const handleStartTitle = (t: RevealTitle) => {
+    if (!winnerIdMap[t]) return;
+    setActiveTitle(t);
+    setSpaceCount(0);
+    setCycleIndex(0);
+    setStage('cycling');
+  };
+
+  const toggleFullscreen = async () => {
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+        setIsFullscreen(true);
+      } else {
+        await document.exitFullscreen();
+        setIsFullscreen(false);
+      }
+    } catch {
+      // ignore
+    }
+  };
+
+  useEffect(() => {
+    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  // Spacebar 3x in a row triggers 3-second countdown & reveal
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'f' || e.key === 'F') {
+        toggleFullscreen();
+        return;
+      }
+      if (e.key === 'Escape' && onExit && !document.fullscreenElement) {
+        onExit();
+        return;
+      }
+      if (e.code === 'Space' && stage === 'cycling') {
+        e.preventDefault();
+        const now = Date.now();
+        const nextCount = now - lastSpaceRef.current <= 1400 ? spaceCount + 1 : 1;
+        lastSpaceRef.current = now;
+        if (nextCount >= 3) {
+          startCountdown();
+        } else {
+          setSpaceCount(nextCount);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
+
+  // Reset spacebar counter if idle > 1.5s
+  useEffect(() => {
+    if (spaceCount === 0) return;
+    const t = setTimeout(() => setSpaceCount(0), 1500);
+    return () => clearTimeout(t);
+  }, [spaceCount]);
+
+  const showConfetti = stage === 'revealed' || stage === 'all';
+
+  return (
+    <div
+      className={`fixed inset-0 z-50 bg-[#0b0e16] text-[#f5ebd6] overflow-y-auto flex flex-col justify-between px-5 sm:px-10 py-6 ${stage === 'cycling' ? 'cursor-pointer select-none' : ''
+        }`}
+      onClick={() => {
+        if (stage === 'cycling') {
+          startCountdown();
+        }
+      }}
+    >
+      <MagicalBackdrop />
+
+      {/* Golden Sparkle Confetti Shower */}
+      {showConfetti && (
+        <div
+          aria-hidden="true"
+          className="fixed inset-0 pointer-events-none overflow-hidden z-20"
+        >
+          {confettiPieces.map((p, i) => (
+            <span
+              key={i}
+              className="animate-confetti absolute -top-6"
+              style={{
+                left: p.left,
+                width: p.size,
+                height: p.round ? p.size : `calc(${p.size} * 1.8)`,
+                backgroundColor: p.color,
+                borderRadius: p.round ? '9999px' : '2px',
+                animationDelay: p.delay,
+                animationDuration: p.duration,
+              }}
+            />
+          ))}
+        </div>
+      )}
+
+      {/* Header */}
+      <header
+        className="relative z-30 flex items-center justify-between gap-4"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center gap-3 min-w-0">
+          {!logoHidden && (
+            <img
+              src={APP_LOGO_PATH}
+              alt="Logo"
+              referrerPolicy="no-referrer"
+              onError={() => setLogoHidden(true)}
+              className="w-10 h-12 object-contain shrink-0 drop-shadow-[0_0_10px_rgba(212,175,55,0.45)]"
+            />
+          )}
+          <div className="min-w-0">
+            <h1 className="font-harry text-2xl sm:text-4xl text-[#f5ebd6] leading-none truncate">
+              {eventInfoConfig.appTitle}
+            </h1>
+            <p className="text-xs italic text-[#d8c8a8] truncate">
+              {eventInfoConfig.winnerHeading}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          {typeof totalVotes === 'number' && (
+            <span className="hidden sm:inline-flex items-center px-3 py-1.5 rounded-md bg-[#121622]/90 border border-[#d4af37]/50 font-mono text-xs text-[#e6c665] tabular-nums">
+              {totalVotes} Votes Cast
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            className="min-h-[38px] px-3 rounded-md bg-[#1a2032] hover:bg-[#232b42] border border-[#d4af37]/55 text-[#f5ebd6] font-display text-xs uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            {isFullscreen ? (
+              <Minimize2 className="w-3.5 h-3.5 text-[#d4af37]" />
+            ) : (
+              <Maximize2 className="w-3.5 h-3.5 text-[#d4af37]" />
+            )}
+            <span className="hidden sm:inline">{isFullscreen ? 'Exit Full' : 'Fullscreen'}</span>
+          </button>
+          {onExit && (
+            <button
+              type="button"
+              onClick={onExit}
+              className="min-h-[38px] px-3 rounded-md bg-[#2a1216] hover:bg-[#3a191f] border border-[#d4af37]/55 text-[#f5ebd6] font-display text-xs uppercase tracking-wider inline-flex items-center gap-1 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5 text-[#d4af37]" />
+              <span className="hidden sm:inline">Close</span>
+            </button>
+          )}
+        </div>
+      </header>
+
+      {/* Main Stage */}
+      <main className="relative z-30 flex-1 flex flex-col items-center justify-center max-w-6xl w-full mx-auto py-6">
+        {/* STAGE 0: ADMIN SELECTION MENU */}
+        {stage === 'select' && (
+          <div
+            className="w-full max-w-3xl space-y-6 text-center animate-fadeIn"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex justify-center">
+              <SortingHat3D className="w-28 h-28 sm:w-32 sm:h-32" />
+            </div>
+            <div>
+              <div className="w-full max-w-xs mx-auto mb-2">
+                <HogwartsDivider dark />
+              </div>
+              <h2 className="font-harry text-4xl sm:text-5xl text-[#f5ebd6] drop-shadow-[0_2px_12px_rgba(212,175,55,0.4)]">
+                Choose a Title to Announce
+              </h2>
+              <p className="text-sm italic text-[#d8c8a8] mt-1">
+                Select a title to start cycling candidate portraits. Click the screen or press Spacebar 3× to trigger the 3-second countdown reveal.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+              {(['prince', 'princess', 'king', 'queen'] as RevealTitle[]).map((t) => {
+                const winner = getWinner(t);
+                const done = revealedSet.has(t);
+                const meta = TITLE_META[t];
+                return (
+                  <button
+                    key={t}
+                    type="button"
+                    disabled={!winner}
+                    onClick={() => handleStartTitle(t)}
+                    className={`hp-btn-shimmer relative rounded-lg border p-5 flex flex-col items-center gap-2 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${done
+                      ? 'bg-[#1a472a]/90 border-[#d4af37]'
+                      : t === 'king' || t === 'prince'
+                        ? 'bg-[#162033] hover:bg-[#1e2d48] border-[#d4af37]/70'
+                        : 'bg-[#2a1216] hover:bg-[#3a1a20] border-[#d4af37]/70'
+                      }`}
+                  >
+                    <Crown className="w-7 h-7 text-[#d4af37]" />
+                    <span className="font-harry text-3xl text-[#f5ebd6] leading-none">
+                      {meta.label}
+                    </span>
+                    <span className="font-display text-[10px] uppercase tracking-wider text-[#d4af37] inline-flex items-center gap-1">
+                      <Play className="w-3 h-3" />
+                      {done ? 'Replay' : winner ? 'Start' : 'Not Set'}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {revealedSet.size > 0 && (
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={() => setStage('all')}
+                  className="hp-btn-shimmer min-h-[44px] px-6 rounded-md hp-wax-seal border border-[#d4af37] text-[#f7e7c4] font-display text-xs font-bold uppercase tracking-widest inline-flex items-center gap-2 cursor-pointer"
+                >
+                  <Users className="w-4 h-4 text-[#d4af37]" />
+                  <span>Show All Revealed Winners</span>
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* STAGE 1: ROULETTE / CYCLING CANDIDATE PORTRAITS */}
+        {stage === 'cycling' && (
+          <div className="w-full max-w-md space-y-5 text-center animate-fadeIn">
+            <p className="font-harry text-4xl sm:text-5xl text-[#f5ebd6] drop-shadow-[0_0_20px_rgba(212,175,55,0.5)]">
+              {activeMeta.prompt}
+            </p>
+
+            <div
+              className={`relative mx-auto w-full max-w-[360px] rounded-lg border-2 border-[#d4af37] overflow-hidden animate-lumos ${activeMeta.bg} ring-2 ${activeMeta.ring}`}
+            >
+              <VintageCorners color="#d4af37" />
+              <div className="relative aspect-[3/4]">
+                {cyclingCandidate?.image && !failedImages[cyclingCandidate.id] ? (
+                  <img
+                    src={cyclingCandidate.image}
+                    alt={cyclingCandidate.name}
+                    referrerPolicy="no-referrer"
+                    onError={() =>
+                      setFailedImages((p) => ({ ...p, [cyclingCandidate.id]: true }))
+                    }
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="w-full h-full flex flex-col items-center justify-center p-6">
+                    <Crown className="w-20 h-20 text-[#d4af37] mb-3" />
+                    <p className="font-harry text-4xl text-[#f5ebd6]">
+                      No. {cyclingCandidate?.candidateNumber ?? '—'}
+                    </p>
+                  </div>
+                )}
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0b0e16]/95 via-transparent to-transparent flex flex-col justify-end p-6 text-left">
+                  <span className="font-display text-xs uppercase tracking-[0.2em] text-[#d4af37]">
+                    No. {cyclingCandidate?.candidateNumber ?? '—'} ·{' '}
+                    {cyclingCandidate?.major || ''}
+                  </span>
+                  <h3 className="font-harry text-3xl sm:text-4xl text-[#f5ebd6] truncate">
+                    {cyclingCandidate?.name || 'Candidate'}
+                  </h3>
+                </div>
+              </div>
+            </div>
+
+            {/* Subtle trigger hint + 3-spacebar dots */}
+            <div className="space-y-2 pt-1">
+              <div className="flex items-center justify-center gap-2">
+                {[1, 2, 3].map((dot) => (
+                  <span
+                    key={dot}
+                    className={`w-2.5 h-2.5 rounded-full border border-[#d4af37] transition-all duration-150 ${spaceCount >= dot
+                      ? 'bg-[#d4af37] scale-125 shadow-[0_0_10px_rgba(212,175,55,0.9)]'
+                      : 'bg-transparent opacity-40'
+                      }`}
+                  />
+                ))}
+              </div>
+              <p className="text-xs italic text-[#c9b896]/70">
+                Tap anywhere or press Spacebar 3× to reveal
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* STAGE 2: DRAMATIC 3-2-1 COUNTDOWN */}
+        {stage === 'countdown' && countdown > 0 && (
+          <div className="flex flex-col items-center justify-center text-center space-y-4">
+            <p className="font-display text-sm sm:text-base uppercase tracking-[0.28em] text-[#d4af37]">
+              Revealing Our {activeMeta.label}...
+            </p>
+            <span
+              key={countdown}
+              className="animate-countdownPop font-harry text-[130px] sm:text-[200px] leading-none text-[#f5ebd6] drop-shadow-[0_0_45px_rgba(212,175,55,0.75)]"
+            >
+              {countdown}
+            </span>
+          </div>
+        )}
+
+        {/* STAGE 3: SINGLE WINNER REVEAL */}
+        {stage === 'revealed' && activeWinner && (
+          <div
+            className="w-full max-w-lg space-y-5 text-center animate-spellReveal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div>
+              <div className="w-full max-w-xs mx-auto mb-2">
+                <HogwartsDivider dark />
+              </div>
+              <p className="font-display text-xs uppercase tracking-[0.26em] text-[#d4af37]">
+                Official Fresher Welcome
+              </p>
+              <h2 className="font-harry text-5xl sm:text-6xl text-[#f5ebd6] drop-shadow-[0_0_24px_rgba(212,175,55,0.55)]">
+                {activeMeta.label}
+              </h2>
+            </div>
+
+            <div
+              className={`relative mx-auto w-full max-w-[380px] rounded-lg border-2 border-[#d4af37] overflow-hidden shadow-[0_0_48px_rgba(212,175,55,0.38)] ring-2 ${activeMeta.ring} ${activeMeta.bg}`}
+            >
+              <VintageCorners color="#d4af37" />
+              <div className="relative aspect-[3/4]">
+                {activeWinner.image && !failedImages[activeWinner.id] ? (
+                  <img
+                    src={activeWinner.image}
+                    alt={activeWinner.name}
+                    referrerPolicy="no-referrer"
+                    onError={() =>
+                      setFailedImages((p) => ({ ...p, [activeWinner.id]: true }))
+                    }
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="w-full h-full flex flex-col items-center justify-center p-8">
+                    <Crown className="w-20 h-20 text-[#d4af37] mb-3" />
+                  </div>
+                )}
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0b0e16]/95 via-[#0b0e16]/20 to-transparent flex flex-col justify-end p-6 sm:p-8 text-left">
+                  <span className="inline-flex items-center gap-1.5 text-[#d4af37] font-display text-xs font-bold uppercase tracking-[0.2em] mb-1">
+                    <Crown className="w-4 h-4" />
+                    <span>{activeMeta.label}</span>
+                  </span>
+                  <h3 className="font-harry text-4xl sm:text-5xl text-[#f5ebd6] leading-tight">
+                    {activeWinner.name}
+                  </h3>
+                  <p className="text-base sm:text-lg text-[#e4d3ab] font-medium mt-1">
+                    No. {activeWinner.candidateNumber} · {activeWinner.major}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setStage('select')}
+                className="min-h-[42px] px-5 rounded-md bg-[#1a2032] hover:bg-[#232b42] border border-[#d4af37]/60 text-[#f5ebd6] font-display text-xs font-bold uppercase tracking-wider cursor-pointer"
+              >
+                Choose Next Title
+              </button>
+              <button
+                type="button"
+                onClick={() => setStage('all')}
+                className="hp-btn-shimmer min-h-[42px] px-5 rounded-md hp-wax-seal border border-[#d4af37] text-[#f7e7c4] font-display text-xs font-bold uppercase tracking-wider cursor-pointer"
+              >
+                Show All Winners
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* STAGE 4: ALL REVEALED WINNERS */}
+        {stage === 'all' && (
+          <div
+            className="w-full space-y-6 text-center animate-fadeIn"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div>
+              <div className="w-full max-w-xs mx-auto mb-2">
+                <HogwartsDivider dark />
+              </div>
+              <h2 className="font-harry text-4xl sm:text-6xl text-[#f5ebd6] drop-shadow-[0_0_24px_rgba(212,175,55,0.5)]">
+                Congratulations
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+              {(['king', 'queen', 'prince', 'princess'] as RevealTitle[]).map((t) => {
+                const w = getWinner(t);
+                if (!w) return null;
+                const meta = TITLE_META[t];
+                return (
+                  <div
+                    key={t}
+                    className={`relative rounded-lg border-2 border-[#d4af37] overflow-hidden shadow-[0_0_28px_rgba(212,175,55,0.25)] ${meta.bg}`}
+                  >
+                    <VintageCorners color="#d4af37" />
+                    <div className="relative aspect-[3/4]">
+                      {w.image && !failedImages[w.id] ? (
+                        <img
+                          src={w.image}
+                          alt={w.name}
+                          referrerPolicy="no-referrer"
+                          onError={() => setFailedImages((p) => ({ ...p, [w.id]: true }))}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center">
+                          <Crown className="w-14 h-14 text-[#d4af37]" />
+                        </div>
+                      )}
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#0b0e16]/95 via-transparent to-transparent flex flex-col justify-end p-4 text-left">
+                        <span className="font-display text-[10px] font-bold uppercase tracking-[0.18em] text-[#d4af37]">
+                          {meta.label}
+                        </span>
+                        <h3 className="font-harry text-2xl sm:text-3xl text-[#f5ebd6] leading-tight truncate">
+                          {w.name}
+                        </h3>
+                        <p className="text-xs text-[#e4d3ab] truncate">
+                          No. {w.candidateNumber} · {w.major}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center justify-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setStage('select')}
+                className="min-h-[42px] px-5 rounded-md bg-[#1a2032] hover:bg-[#232b42] border border-[#d4af37]/60 text-[#f5ebd6] font-display text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5 text-[#d4af37]" />
+                <span>Back to Selector</span>
+              </button>
+            </div>
+          </div>
+        )}
+      </main>
+
+      {/* Subtle Footer when not cycling */}
+      <footer
+        className="relative z-30 text-center text-[11px] font-display uppercase tracking-widest text-[#c9b896]/50"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {stage === 'cycling'
+          ? 'Tap screen or press Spacebar 3 times'
+          : eventInfoConfig.footerText}
+      </footer>
+    </div>
+  );
+};
+
+export default ProjectorReveal;
+
