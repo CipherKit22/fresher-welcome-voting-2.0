@@ -147,7 +147,7 @@ const App: React.FC = () => {
   useEffect(() => {
     let cancelled = false;
     let initialReady = false;
-    const minDurationMs = 2200;
+    const minDurationMs = 3400;
     const startMs = Date.now();
 
     const safetyTimer = setTimeout(() => {
@@ -172,7 +172,7 @@ const App: React.FC = () => {
         return Math.max(prev, target);
       });
 
-      if (initialReady && elapsed >= minDurationMs + 550) {
+      if (initialReady && elapsed >= minDurationMs + 850) {
         clearInterval(progressTimer);
         setLoading(false);
       }
