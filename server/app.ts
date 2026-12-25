@@ -2176,7 +2176,7 @@ export function createApiApp() {
             );
           } else {
             const supportNotice =
-              'သိလိုတာမေးချင်တာဖြစ်စေ၊ အငြင်းပွားဖွယ်ရာ တစ်စုံတစ်ရာဖြစ်လာရင်ဖြစ်စေ Voting Head Account @MaMa_Ma_Kyite_Tae_Kyat_C_Buu_Kin ကို စာပို့ ဆက်သွယ်နိုင်ပါသည်။';
+              'သိလိုတာမေးချင်တာဖြစ်စေ၊ အငြင်းပွားဖွယ်ရာ တစ်စုံတစ်ရာဖြစ်လာရင်ဖြစ်စေ Voting Head Account @Kyat_C_Buu_Kin ကို စာပို့ ဆက်သွယ်နိုင်ပါသည်။';
             await callTelegramApi('sendMessage', {
               chat_id: identity.telegramUserId,
               text: supportNotice,
