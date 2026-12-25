@@ -110,17 +110,15 @@ const ProjectorReveal: React.FC<ProjectorRevealProps> = ({
     []
   );
 
-  // Rapidly cycle candidate portraits during suspense stage
+  // Smoothly cycle candidate portraits during suspense stage (~0.48s each)
   useEffect(() => {
     if (stage !== 'cycling' || activePool.length === 0) return;
     const timer = setInterval(() => {
       setCycleIndex((prev) => {
         if (activePool.length <= 1) return 0;
-        let next = (prev + 1) % activePool.length;
-        if (next === prev) next = (prev + 1) % activePool.length;
-        return next;
+        return (prev + 1) % activePool.length;
       });
-    }, 110);
+    }, 480);
     return () => clearInterval(timer);
   }, [stage, activePool.length]);
 
@@ -383,7 +381,10 @@ const ProjectorReveal: React.FC<ProjectorRevealProps> = ({
               className={`relative mx-auto w-full max-w-[360px] rounded-lg border-2 border-[#d4af37] overflow-hidden animate-lumos ${activeMeta.bg} ring-2 ${activeMeta.ring}`}
             >
               <VintageCorners color="#d4af37" />
-              <div className="relative aspect-[3/4]">
+              <div
+                key={cyclingCandidate?.id ?? cycleIndex}
+                className="relative aspect-[3/4] animate-rouletteCard"
+              >
                 {cyclingCandidate?.image && !failedImages[cyclingCandidate.id] ? (
                   <img
                     src={cyclingCandidate.image}
@@ -436,40 +437,55 @@ const ProjectorReveal: React.FC<ProjectorRevealProps> = ({
 
         {/* STAGE 2: DRAMATIC 3-2-1 COUNTDOWN */}
         {stage === 'countdown' && countdown > 0 && (
-          <div className="flex flex-col items-center justify-center text-center space-y-4">
+          <div className="relative flex flex-col items-center justify-center text-center space-y-4">
             <p className="font-display text-sm sm:text-base uppercase tracking-[0.28em] text-[#d4af37]">
               Revealing Our {activeMeta.label}...
             </p>
-            <span
-              key={countdown}
-              className="animate-countdownPop font-harry text-[130px] sm:text-[200px] leading-none text-[#f5ebd6] drop-shadow-[0_0_45px_rgba(212,175,55,0.75)]"
-            >
-              {countdown}
-            </span>
+            <div className="relative flex items-center justify-center">
+              <span
+                key={`ring-${countdown}`}
+                className="animate-ringExpand absolute w-40 h-40 sm:w-56 sm:h-56 rounded-full border-2 border-[#d4af37]"
+              />
+              <span
+                key={countdown}
+                className="animate-countdownPop relative font-harry text-[130px] sm:text-[200px] leading-none text-[#f5ebd6] drop-shadow-[0_0_45px_rgba(212,175,55,0.75)]"
+              >
+                {countdown}
+              </span>
+            </div>
           </div>
         )}
 
         {/* STAGE 3: SINGLE WINNER REVEAL */}
         {stage === 'revealed' && activeWinner && (
-          <div
-            className="w-full max-w-lg space-y-5 text-center animate-spellReveal"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div>
-              <div className="w-full max-w-xs mx-auto mb-2">
-                <HogwartsDivider dark />
-              </div>
-              <p className="font-display text-xs uppercase tracking-[0.26em] text-[#d4af37]">
-                Official Fresher Welcome
-              </p>
-              <h2 className="font-harry text-5xl sm:text-6xl text-[#f5ebd6] drop-shadow-[0_0_24px_rgba(212,175,55,0.55)]">
-                {activeMeta.label}
-              </h2>
-            </div>
-
+          <>
+            {/* Brief golden spotlight burst flash */}
             <div
-              className={`relative mx-auto w-full max-w-[380px] rounded-lg border-2 border-[#d4af37] overflow-hidden shadow-[0_0_48px_rgba(212,175,55,0.38)] ring-2 ${activeMeta.ring} ${activeMeta.bg}`}
+              aria-hidden="true"
+              className="fixed inset-0 z-40 pointer-events-none bg-[radial-gradient(circle,rgba(247,226,139,0.75)_0%,rgba(212,175,55,0.28)_45%,transparent_75%)] animate-goldenFlash"
+            />
+            <div
+              className="relative z-30 w-full max-w-lg space-y-5 text-center"
+              onClick={(e) => e.stopPropagation()}
             >
+              <div className="animate-winnerGrandReveal">
+                <div className="flex justify-center mb-1">
+                  <Crown className="w-10 h-10 text-[#d4af37] animate-crownDrop drop-shadow-[0_0_16px_rgba(212,175,55,0.85)]" />
+                </div>
+                <div className="w-full max-w-xs mx-auto mb-2">
+                  <HogwartsDivider dark />
+                </div>
+                <p className="font-display text-xs uppercase tracking-[0.26em] text-[#d4af37]">
+                  Official Fresher Welcome
+                </p>
+                <h2 className="font-harry text-5xl sm:text-6xl text-[#f5ebd6] drop-shadow-[0_0_24px_rgba(212,175,55,0.55)]">
+                  {activeMeta.label}
+                </h2>
+              </div>
+
+              <div
+                className={`relative mx-auto w-full max-w-[380px] rounded-lg border-2 border-[#d4af37] overflow-hidden shadow-[0_0_48px_rgba(212,175,55,0.42)] ring-2 animate-winnerGrandReveal ${activeMeta.ring} ${activeMeta.bg}`}
+              >
               <VintageCorners color="#d4af37" />
               <div className="relative aspect-[3/4]">
                 {activeWinner.image && !failedImages[activeWinner.id] ? (
@@ -519,6 +535,7 @@ const ProjectorReveal: React.FC<ProjectorRevealProps> = ({
               </button>
             </div>
           </div>
+          </>
         )}
 
         {/* STAGE 4: ALL REVEALED WINNERS */}

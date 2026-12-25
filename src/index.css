@@ -58,7 +58,11 @@
       0 4px 14px rgba(116, 0, 1, 0.5);
   }
 
-  h1, h2, h3, h4, .font-display {
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
     font-family: var(--font-display);
   }
 
@@ -81,6 +85,7 @@
     opacity: 0;
     transform: translateY(10px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -92,6 +97,7 @@
     opacity: 0;
     transform: translateY(14px) scale(0.985);
   }
+
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
@@ -103,10 +109,12 @@
     opacity: 0;
     transform: scale(0.84);
   }
+
   65% {
     opacity: 1;
     transform: scale(1.04);
   }
+
   100% {
     opacity: 1;
     transform: scale(1);
@@ -114,9 +122,12 @@
 }
 
 @keyframes softFloat {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: translateY(0);
   }
+
   50% {
     transform: translateY(-6px);
   }
@@ -126,6 +137,7 @@
   0% {
     transform: translateX(-100%);
   }
+
   100% {
     transform: translateX(200%);
   }
@@ -135,6 +147,7 @@
   from {
     transform: rotate(0deg);
   }
+
   to {
     transform: rotate(360deg);
   }
@@ -144,16 +157,20 @@
   from {
     transform: rotate(360deg);
   }
+
   to {
     transform: rotate(0deg);
   }
 }
 
 @keyframes emberFloat {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: translateY(0) translateX(0) scale(0.9);
     opacity: 0.25;
   }
+
   50% {
     transform: translateY(-18px) translateX(6px) scale(1.25);
     opacity: 0.85;
@@ -161,9 +178,12 @@
 }
 
 @keyframes lumosGlow {
-  0%, 100% {
+
+  0%,
+  100% {
     box-shadow: 0 0 12px rgba(212, 175, 55, 0.22);
   }
+
   50% {
     box-shadow: 0 0 24px rgba(212, 175, 55, 0.48);
   }
@@ -173,6 +193,7 @@
   0% {
     transform: translateX(-140%) skewX(-20deg);
   }
+
   100% {
     transform: translateX(260%) skewX(-20deg);
   }
@@ -184,6 +205,7 @@
     transform: translateY(12px) scale(0.975);
     filter: blur(2px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
@@ -196,6 +218,7 @@
     opacity: 0;
     transform: translateY(16px) scale(0.94);
   }
+
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
@@ -207,10 +230,12 @@
     transform: scale(0.97);
     box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.7);
   }
+
   60% {
     transform: scale(1.015);
     box-shadow: 0 0 0 10px rgba(212, 175, 55, 0);
   }
+
   100% {
     transform: scale(1);
     box-shadow: 0 10px 24px rgba(212, 175, 55, 0.25);
@@ -222,6 +247,7 @@
     opacity: 0;
     transform: translateY(100%);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -233,10 +259,12 @@
     opacity: 0;
     transform: scale(1.75) rotate(-14deg);
   }
+
   60% {
     opacity: 1;
     transform: scale(0.92) rotate(3deg);
   }
+
   100% {
     opacity: 1;
     transform: scale(1) rotate(0deg);
@@ -244,27 +272,36 @@
 }
 
 @keyframes snitchWingLeft {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: rotate(-18deg) scaleY(1);
   }
+
   50% {
     transform: rotate(22deg) scaleY(0.55);
   }
 }
 
 @keyframes snitchWingRight {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: rotate(18deg) scaleY(1);
   }
+
   50% {
     transform: rotate(-22deg) scaleY(0.55);
   }
 }
 
 @keyframes snitchHover {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: translate(-50%, -50%) translateY(-2px);
   }
+
   50% {
     transform: translate(-50%, -50%) translateY(3px);
   }
@@ -276,6 +313,7 @@
     filter: blur(4px);
     transform: translateY(4px);
   }
+
   100% {
     opacity: 1;
     filter: blur(0);
@@ -331,6 +369,102 @@
   animation: inkReveal 0.85s ease-out both;
 }
 
+@keyframes rouletteCard {
+  0% {
+    opacity: 0.15;
+    transform: scale(0.95) translateX(28px);
+    filter: blur(3px);
+  }
+  25% {
+    opacity: 1;
+    transform: scale(1) translateX(0);
+    filter: blur(0);
+  }
+  85% {
+    opacity: 1;
+    transform: scale(1.02) translateX(0);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 0.35;
+    transform: scale(0.97) translateX(-18px);
+    filter: blur(1.5px);
+  }
+}
+
+@keyframes ringExpand {
+  0% {
+    transform: scale(0.4);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+@keyframes goldenFlash {
+  0% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes winnerGrandReveal {
+  0% {
+    opacity: 0;
+    transform: scale(0.78) translateY(24px);
+    filter: blur(8px);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.035) translateY(-4px);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    filter: blur(0);
+  }
+}
+
+@keyframes crownDrop {
+  0% {
+    opacity: 0;
+    transform: translateY(-36px) scale(0.6) rotate(-18deg);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(4px) scale(1.12) rotate(5deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
+}
+
+.animate-rouletteCard {
+  animation: rouletteCard 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-ringExpand {
+  animation: ringExpand 0.95s ease-out both;
+}
+
+.animate-goldenFlash {
+  animation: goldenFlash 0.9s ease-out forwards;
+}
+
+.animate-winnerGrandReveal {
+  animation: winnerGrandReveal 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-crownDrop {
+  animation: crownDrop 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both;
+}
+
 .hp-btn-shimmer {
   position: relative;
   overflow: hidden;
@@ -342,12 +476,10 @@
   position: absolute;
   inset: 0;
   width: 45%;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(245, 224, 150, 0.35) 50%,
-    transparent 100%
-  );
+  background: linear-gradient(90deg,
+      transparent 0%,
+      rgba(245, 224, 150, 0.35) 50%,
+      transparent 100%);
   transform: translateX(-140%) skewX(-20deg);
   pointer-events: none;
 }
@@ -395,16 +527,15 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.65) 50%,
-    transparent 100%
-  );
+  background: linear-gradient(90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.65) 50%,
+      transparent 100%);
   animation: shimmerSweep 1.5s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .animate-fadeIn,
   .animate-staggerRise,
   .animate-popIn,
@@ -422,6 +553,11 @@
   .animate-snitch-wing-r,
   .animate-snitch-hover,
   .animate-inkReveal,
+  .animate-rouletteCard,
+  .animate-ringExpand,
+  .animate-goldenFlash,
+  .animate-winnerGrandReveal,
+  .animate-crownDrop,
   .hp-btn-shimmer:hover::after,
   .skeleton-shimmer::after {
     animation: none !important;
