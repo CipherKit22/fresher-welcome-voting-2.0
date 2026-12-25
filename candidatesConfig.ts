@@ -82,7 +82,7 @@ export const CODE_CANDIDATES: CodeCandidate[] = [
   // --- QUEEN CANDIDATES (Female 1..7) ---
   {
     id: 'queen-1',
-    name: 'Su Myat Noe',
+    name: 'Hermonie Granger',
     candidateNumber: 1,
     major: 'CEIT',
     year: '1st year',
@@ -91,7 +91,7 @@ export const CODE_CANDIDATES: CodeCandidate[] = [
   },
   {
     id: 'queen-2',
-    name: 'Hnin Wai Lwin',
+    name: 'Ginny Weasly',
     candidateNumber: 2,
     major: 'CEIT',
     year: '1st year',
@@ -100,7 +100,7 @@ export const CODE_CANDIDATES: CodeCandidate[] = [
   },
   {
     id: 'queen-3',
-    name: 'Yoon Thiri Kyaw',
+    name: 'Luna Lovegood',
     candidateNumber: 3,
     major: 'CEIT',
     year: '1st year',
@@ -109,7 +109,7 @@ export const CODE_CANDIDATES: CodeCandidate[] = [
   },
   {
     id: 'queen-4',
-    name: 'Ei Mon Zaw',
+    name: 'Cho Chang',
     candidateNumber: 4,
     major: 'CEIT',
     year: '1st year',
@@ -118,7 +118,7 @@ export const CODE_CANDIDATES: CodeCandidate[] = [
   },
   {
     id: 'queen-5',
-    name: 'Hsu Myat Htet',
+    name: 'Fleur Delacor',
     candidateNumber: 5,
     major: 'CEIT',
     year: '1st year',
