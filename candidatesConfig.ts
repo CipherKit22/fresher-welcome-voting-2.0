@@ -26,7 +26,7 @@ export const CODE_CANDIDATES: CodeCandidate[] = [
   },
   {
     id: 'king-2',
-    name: 'Ron Weasly',
+    name: 'Ron Weasley',
     candidateNumber: 2,
     major: 'CEIT',
     year: '1st year',
@@ -62,7 +62,7 @@ export const CODE_CANDIDATES: CodeCandidate[] = [
   },
   {
     id: 'king-6',
-    name: 'Fred Weasly',
+    name: 'Fred Weasley',
     candidateNumber: 6,
     major: 'CEIT',
     year: '1st year',
@@ -91,7 +91,7 @@ export const CODE_CANDIDATES: CodeCandidate[] = [
   },
   {
     id: 'queen-2',
-    name: 'Ginny Weasly',
+    name: 'Ginny Weasley',
     candidateNumber: 2,
     major: 'CEIT',
     year: '1st year',
