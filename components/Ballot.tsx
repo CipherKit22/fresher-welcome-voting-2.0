@@ -7,6 +7,7 @@ interface BallotProps {
   candidates: Candidate[];
   eventStartTime: string;
   votingStatusConfig?: VotingStatusConfig;
+  isTelegram?: boolean;
   initialVotes: Votes;
   onProceedToVerify: (votes: Votes) => void;
 }
@@ -15,6 +16,7 @@ const Ballot: React.FC<BallotProps> = ({
   candidates,
   eventStartTime,
   votingStatusConfig,
+  isTelegram = true,
   initialVotes,
   onProceedToVerify,
 }) => {
@@ -51,6 +53,7 @@ const Ballot: React.FC<BallotProps> = ({
   };
 
   const handleCandidateClick = (candidateId: string) => {
+    if (!isTelegram) return;
     setVotes((prev) => {
       if (activeSection === 'Male') {
         return { ...prev, male: prev.male === candidateId ? null : candidateId };
@@ -66,6 +69,7 @@ const Ballot: React.FC<BallotProps> = ({
   const visibleCandidates = candidates.filter((c) => c.gender === activeSection);
 
   const handleActionClick = () => {
+    if (!isTelegram) return;
     if (!selectedMale) {
       setActiveSection('Male');
       return;
@@ -80,6 +84,23 @@ const Ballot: React.FC<BallotProps> = ({
 
   return (
     <div className="w-full max-w-6xl mx-auto px-4 pt-5 pb-32 animate-fadeIn">
+      {/* Web Browser View-Only Notice */}
+      {!isTelegram && (
+        <div className="mb-6 bg-[#2a1216]/95 border border-[#d4af37]/70 rounded-lg p-4 sm:p-5 flex items-start gap-3 shadow-lg">
+          <div className="w-10 h-10 rounded-md bg-[#161b28] border border-[#d4af37]/50 flex items-center justify-center text-[#d4af37] shrink-0">
+            <Lock className="w-5 h-5" />
+          </div>
+          <div className="space-y-0.5">
+            <h2 className="font-display text-sm font-bold text-[#e6c665] uppercase tracking-wider">
+              View-Only Mode · Open in Telegram to Vote
+            </h2>
+            <p className="text-xs text-[#e6d5c1] leading-relaxed">
+              Web Browser မှ King နှင့် Queen များကိုသာ ကြည့်ရှုနိုင်ပါသည်။ မဲပေးရန် ဤ App ကို Telegram Bot မှတစ်ဆင့် ဖွင့်လှစ်ပေးပါ။
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Event Locked Countdown Banner */}
       {!isEventStarted && (
         <div className="mb-6 bg-[#2a1216]/95 border border-[#d4af37]/65 rounded-lg p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg">
@@ -162,7 +183,7 @@ const Ballot: React.FC<BallotProps> = ({
             key={candidate.id}
             candidate={candidate}
             staggerIndex={idx}
-            isSelected={votes.male === candidate.id || votes.female === candidate.id}
+            isSelected={isTelegram && (votes.male === candidate.id || votes.female === candidate.id)}
             isDisabled={false}
             onSelect={handleCandidateClick}
           />
@@ -176,6 +197,22 @@ const Ballot: React.FC<BallotProps> = ({
 
       {/* Compact Sticky Bottom Action Bar */}
       <div className="fixed bottom-0 left-0 right-0 z-40 bg-[#121622]/96 backdrop-blur-md border-t border-[#d4af37]/50 px-4 py-3 shadow-[0_-8px_24px_rgba(0,0,0,0.5)]">
+        {!isTelegram ? (
+          <div className="max-w-6xl mx-auto flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="font-display text-xs font-bold uppercase tracking-wider text-[#e6c665]">
+                Telegram Required to Vote
+              </p>
+              <p className="text-xs text-[#d8c8a8] truncate">
+                King &amp; Queen ကြည့်ရှုခြင်းသာ ရနိုင်ပါသည်
+              </p>
+            </div>
+            <div className="min-h-[42px] px-4 rounded-md bg-[#2a1216] border border-[#d4af37]/60 text-[#f5ebd6] font-display text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5 shrink-0">
+              <Lock className="w-3.5 h-3.5 text-[#d4af37]" />
+              <span>View Only</span>
+            </div>
+          </div>
+        ) : (
         <div className="max-w-6xl mx-auto flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0 text-xs sm:text-sm">
             <button
@@ -245,6 +282,7 @@ const Ballot: React.FC<BallotProps> = ({
             )}
           </button>
         </div>
+        )}
       </div>
     </div>
   );

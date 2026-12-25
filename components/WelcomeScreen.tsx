@@ -28,6 +28,7 @@ interface WelcomeScreenProps {
   eventStartTime?: string;
   votingStatusConfig?: VotingStatusConfig;
   eventInfoConfig?: EventInfoConfig;
+  isTelegram?: boolean;
   onStartVoting: () => void;
   isAdmin?: boolean;
   isCommittee?: boolean;
@@ -42,6 +43,7 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   eventStartTime,
   votingStatusConfig,
   eventInfoConfig = DEFAULT_EVENT_INFO,
+  isTelegram = true,
   onStartVoting,
   isAdmin = false,
   isCommittee = false,
@@ -125,27 +127,44 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           </p>
         </div>
 
-        {/* Ravenclaw Midnight Ledger: Voter Account */}
-        <div
-          style={{ '--stagger': 2 } as React.CSSProperties}
-          className="animate-staggerRise hp-obsidian-panel border border-[#d4af37]/55 rounded-lg px-4 py-3.5 flex items-center justify-between gap-3 transition-transform duration-200 hover:-translate-y-0.5"
-        >
-          <div className="min-w-0 space-y-0.5">
-            <div className="flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4 text-[#d4af37] shrink-0" />
-              <p className="font-display font-bold text-sm text-[#f5ebd6] truncate tracking-wide">
-                {telegramUser.telegramName}
+        {/* Account Card (Telegram) or View-Only Warning (Web Browser) */}
+        {isTelegram ? (
+          <div
+            style={{ '--stagger': 2 } as React.CSSProperties}
+            className="animate-staggerRise hp-obsidian-panel border border-[#d4af37]/55 rounded-lg px-4 py-3.5 flex items-center justify-between gap-3 transition-transform duration-200 hover:-translate-y-0.5"
+          >
+            <div className="min-w-0 space-y-0.5">
+              <div className="flex items-center gap-1.5">
+                <ShieldCheck className="w-4 h-4 text-[#d4af37] shrink-0" />
+                <p className="font-display font-bold text-sm text-[#f5ebd6] truncate tracking-wide">
+                  {telegramUser.telegramName}
+                </p>
+              </div>
+              <p className="text-xs text-[#c9b896] truncate font-mono">
+                {telegramUser.telegramUsername
+                  ? `${telegramUser.telegramUsername} · `
+                  : ''}
+                ID: {telegramUser.telegramUserId}
               </p>
             </div>
-            <p className="text-xs text-[#c9b896] truncate font-mono">
-              {telegramUser.telegramUsername
-                ? `${telegramUser.telegramUsername} · `
-                : ''}
-              ID: {telegramUser.telegramUserId}
+            <ChevronRight className="w-4 h-4 text-[#d4af37] shrink-0" />
+          </div>
+        ) : (
+          <div
+            style={{ '--stagger': 2 } as React.CSSProperties}
+            className="animate-staggerRise bg-[#2a1216]/95 border border-[#d4af37]/70 rounded-lg px-4 py-3.5 space-y-1 text-[#f5ebd6]"
+          >
+            <div className="flex items-center gap-2">
+              <Lock className="w-4 h-4 text-[#d4af37] shrink-0" />
+              <p className="font-display font-bold text-xs uppercase tracking-wider text-[#e6c665]">
+                View-Only Mode · Telegram Required to Vote
+              </p>
+            </div>
+            <p className="text-xs text-[#e6d5c1] leading-relaxed">
+              Web Browser မှ King &amp; Queen များကိုသာ ကြည့်ရှုနိုင်ပါသည်။ မဲပေးရန် ဤ Voting App ကို Telegram Bot မှတစ်ဆင့် ဖွင့်လှစ်ပါ။
             </p>
           </div>
-          <ChevronRight className="w-4 h-4 text-[#d4af37] shrink-0" />
-        </div>
+        )}
 
         {sessionError && (
           <div className="px-4 py-3 rounded-lg bg-[#2b2110] border border-[#d4af37]/65 text-xs text-[#f5ebd6]">
@@ -226,33 +245,39 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             onClick={onStartVoting}
             className="hp-btn-shimmer relative z-10 w-full min-h-[48px] rounded-md hp-wax-seal hover:brightness-110 border border-[#d4af37] text-[#f7e7c4] font-display font-bold text-xs sm:text-sm tracking-wider uppercase px-5 py-3 flex items-center justify-center gap-2 transition-all animate-lumos cursor-pointer"
           >
-            <span>King & Queen များကြည့်ရှုရွေးချယ်မည်</span>
+            <span>
+              {isTelegram
+                ? 'King & Queen များကြည့်ရှုရွေးချယ်မည်'
+                : 'View King & Queen Candidates'}
+            </span>
             <ChevronRight className="w-4 h-4 text-[#d4af37]" />
           </button>
         </div>
 
-        {/* User Voting Activity Log Button */}
-        <button
-          type="button"
-          onClick={handleOpenActivity}
-          style={{ '--stagger': 4 } as React.CSSProperties}
-          className="animate-staggerRise w-full text-left hp-obsidian-panel hover:border-[#d4af37] border border-[#d4af37]/50 rounded-lg px-4 py-3.5 flex items-center justify-between gap-3 transition-all hover:-translate-y-0.5 cursor-pointer"
-        >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-md bg-[#f5ebd6] border border-[#8c6723] flex items-center justify-center text-[#740001] shrink-0">
-              <History className="w-4 h-4" />
+        {/* User Voting Activity Log Button (Telegram Only) */}
+        {isTelegram && (
+          <button
+            type="button"
+            onClick={handleOpenActivity}
+            style={{ '--stagger': 4 } as React.CSSProperties}
+            className="animate-staggerRise w-full text-left hp-obsidian-panel hover:border-[#d4af37] border border-[#d4af37]/50 rounded-lg px-4 py-3.5 flex items-center justify-between gap-3 transition-all hover:-translate-y-0.5 cursor-pointer"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-md bg-[#f5ebd6] border border-[#8c6723] flex items-center justify-center text-[#740001] shrink-0">
+                <History className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <p className="font-display font-bold text-sm text-[#f5ebd6] tracking-wide">
+                  My Voting Activity · မဲပေးမှုမှတ်တမ်း
+                </p>
+                <p className="text-xs text-[#c9b896] truncate">
+                  မိမိမဲပေးခဲ့သမျှ မှတ်တမ်းများကို ပြန်လည်ကြည့်ရှုရန်
+                </p>
+              </div>
             </div>
-            <div className="min-w-0">
-              <p className="font-display font-bold text-sm text-[#f5ebd6] tracking-wide">
-                My Voting Activity · မဲပေးမှုမှတ်တမ်း
-              </p>
-              <p className="text-xs text-[#c9b896] truncate">
-                မိမိမဲပေးခဲ့သမျှ မှတ်တမ်းများကို ပြန်လည်ကြည့်ရှုရန်
-              </p>
-            </div>
-          </div>
-          <ChevronRight className="w-4 h-4 text-[#d4af37] shrink-0" />
-        </button>
+            <ChevronRight className="w-4 h-4 text-[#d4af37] shrink-0" />
+          </button>
+        )}
 
         {/* Slytherin Emerald Card: Admin Access Only */}
         {isAdmin && onOpenAdmin && (

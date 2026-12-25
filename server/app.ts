@@ -1864,6 +1864,18 @@ export function createApiApp() {
         res.status(401).json({ error: tgErr });
         return;
       }
+      if (
+        !identity ||
+        !identity.fromInitData ||
+        !/^\d+$/.test(identity.telegramUserId)
+      ) {
+        res.status(403).json({
+          code: 'TELEGRAM_REQUIRED',
+          error:
+            'Voting is only allowed via Telegram. Please open this app inside the Telegram bot to verify and vote.',
+        });
+        return;
+      }
 
       const majorPasscodes = await getAppConfigValue<Record<string, string>>(
         'major_passcodes',
@@ -1926,9 +1938,15 @@ export function createApiApp() {
         res.status(401).json({ error: tgErr });
         return;
       }
-      if (!identity || !identity.telegramUserId) {
-        res.status(400).json({
-          error: 'Telegram account identity is required to cast a vote.',
+      if (
+        !identity ||
+        !identity.fromInitData ||
+        !/^\d+$/.test(identity.telegramUserId)
+      ) {
+        res.status(403).json({
+          code: 'TELEGRAM_REQUIRED',
+          error:
+            'Voting is only allowed inside Telegram. Please open the voting bot in Telegram to cast your vote.',
         });
         return;
       }

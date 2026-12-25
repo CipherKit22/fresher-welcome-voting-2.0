@@ -228,6 +228,8 @@ const App: React.FC = () => {
   const isAdmin = Boolean(adminSession);
   const isCommittee = adminSession?.role === AdminRole.Committee;
   const isVolunteer = adminSession?.role === AdminRole.Volunteer;
+  const isTelegram =
+    getTelegramContext().isInsideTelegram || Boolean(telegramUser.isTelegramWebApp);
 
   if (view === 'admin-dashboard' && adminSession) {
     return (
@@ -275,6 +277,7 @@ const App: React.FC = () => {
             eventStartTime={eventStartTime}
             votingStatusConfig={votingStatusConfig}
             eventInfoConfig={eventInfoConfig}
+            isTelegram={isTelegram}
             onStartVoting={() => setView('ballot')}
             isAdmin={isAdmin}
             isCommittee={isCommittee}
@@ -337,15 +340,17 @@ const App: React.FC = () => {
             candidates={candidates}
             eventStartTime={eventStartTime}
             votingStatusConfig={votingStatusConfig}
+            isTelegram={isTelegram}
             initialVotes={selectedVotes}
             onProceedToVerify={(votes) => {
+              if (!isTelegram) return;
               setSelectedVotes(votes);
               setView('verify');
             }}
           />
         )}
 
-        {view === 'verify' && (
+        {view === 'verify' && isTelegram && (
           <IdentityWizard
             votes={selectedVotes}
             candidates={candidates}
