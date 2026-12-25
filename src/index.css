@@ -154,6 +154,80 @@
   }
 }
 
+@keyframes goldSweep {
+  0% {
+    transform: translateX(-140%) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(260%) skewX(-20deg);
+  }
+}
+
+@keyframes spellReveal {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.975);
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes modalReveal {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes selectPulse {
+  0% {
+    transform: scale(0.97);
+    box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.7);
+  }
+  60% {
+    transform: scale(1.015);
+    box-shadow: 0 0 0 10px rgba(212, 175, 55, 0);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 10px 24px rgba(212, 175, 55, 0.25);
+  }
+}
+
+@keyframes bannerSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sealStamp {
+  0% {
+    opacity: 0;
+    transform: scale(1.75) rotate(-14deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(0.92) rotate(3deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
 .hp-ember {
   background: radial-gradient(circle, #fff3c4 0%, #d4af37 60%, transparent 100%);
   box-shadow: 0 0 10px rgba(212, 175, 55, 0.75);
@@ -162,6 +236,56 @@
 
 .animate-lumos {
   animation: lumosGlow 3.2s ease-in-out infinite;
+}
+
+.animate-spellReveal {
+  animation: spellReveal 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-modalReveal {
+  animation: modalReveal 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-selectPulse {
+  animation: selectPulse 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-bannerSlideUp {
+  animation: bannerSlideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-sealStamp {
+  animation: sealStamp 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hp-btn-shimmer {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease, box-shadow 0.2s ease;
+}
+
+.hp-btn-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(245, 224, 150, 0.35) 50%,
+    transparent 100%
+  );
+  transform: translateX(-140%) skewX(-20deg);
+  pointer-events: none;
+}
+
+.hp-btn-shimmer:hover::after,
+.hp-btn-shimmer:focus-visible::after {
+  animation: goldSweep 0.75s ease forwards;
+}
+
+.hp-btn-shimmer:active {
+  transform: scale(0.965);
 }
 
 .animate-fadeIn {
@@ -216,6 +340,12 @@
   .animate-orbitReverse,
   .hp-ember,
   .animate-lumos,
+  .animate-spellReveal,
+  .animate-modalReveal,
+  .animate-selectPulse,
+  .animate-bannerSlideUp,
+  .animate-sealStamp,
+  .hp-btn-shimmer:hover::after,
   .skeleton-shimmer::after {
     animation: none !important;
   }

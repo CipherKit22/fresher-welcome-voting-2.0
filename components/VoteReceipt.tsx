@@ -11,9 +11,9 @@ interface VoteReceiptProps {
 const VoteReceipt: React.FC<VoteReceiptProps> = ({ receipt, onBackHome }) => {
   return (
     <div className="min-h-[80vh] flex items-center justify-center px-4 py-8 animate-fadeIn">
-      <div className="relative w-full max-w-md hp-parchment border border-[#8c6723] rounded-lg p-6 sm:p-8 space-y-6 text-center text-[#2a1d12]">
+      <div className="relative w-full max-w-md hp-parchment border border-[#8c6723] rounded-lg p-6 sm:p-8 space-y-6 text-center text-[#2a1d12] animate-spellReveal">
         <VintageCorners />
-        <div className="w-16 h-16 rounded-full hp-wax-seal border-2 border-[#d4af37] text-[#d4af37] flex items-center justify-center mx-auto animate-popIn animate-lumos">
+        <div className="w-16 h-16 rounded-full hp-wax-seal border-2 border-[#d4af37] text-[#d4af37] flex items-center justify-center mx-auto animate-sealStamp animate-lumos">
           <CheckCircle2 className="w-8 h-8" />
         </div>
 
@@ -68,7 +68,7 @@ const VoteReceipt: React.FC<VoteReceiptProps> = ({ receipt, onBackHome }) => {
         <button
           type="button"
           onClick={onBackHome}
-          className="w-full min-h-[48px] hp-wax-seal hover:brightness-110 border border-[#d4af37] text-[#f7e7c4] font-display font-bold text-xs sm:text-sm uppercase tracking-wider rounded-md py-3 px-6 transition-all cursor-pointer"
+          className="hp-btn-shimmer w-full min-h-[48px] hp-wax-seal hover:brightness-110 border border-[#d4af37] text-[#f7e7c4] font-display font-bold text-xs sm:text-sm uppercase tracking-wider rounded-md py-3 px-6 transition-all cursor-pointer"
         >
           Back to Home
         </button>

@@ -32,8 +32,8 @@ const CandidateCard: React.FC<CandidateCardProps> = ({
       } ${
         isSelected
           ? isMale
-            ? 'border-2 border-[#d4af37] ring-2 ring-[#3b6ca8]/60 shadow-[0_10px_24px_rgba(212,175,55,0.25)]'
-            : 'border-2 border-[#d4af37] ring-2 ring-[#9e1b1b]/60 shadow-[0_10px_24px_rgba(212,175,55,0.25)]'
+            ? 'border-2 border-[#d4af37] ring-2 ring-[#3b6ca8]/60 animate-selectPulse'
+            : 'border-2 border-[#d4af37] ring-2 ring-[#9e1b1b]/60 animate-selectPulse'
           : 'border border-[#d4af37]/40 hover:border-[#d4af37] shadow-[0_6px_18px_rgba(0,0,0,0.4)]'
       }`}
     >
@@ -106,7 +106,7 @@ const CandidateCard: React.FC<CandidateCardProps> = ({
 
       {isSelected && (
         <div
-          className={`text-[#f5ebd6] border-t border-[#d4af37] text-center text-xs font-bold py-2 tracking-wide ${
+          className={`animate-bannerSlideUp text-[#f5ebd6] border-t border-[#d4af37] text-center text-xs font-bold py-2 tracking-wide ${
             isMale ? 'bg-[#1b3557]' : 'bg-[#740001]'
           }`}
         >

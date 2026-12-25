@@ -224,7 +224,7 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           <button
             type="button"
             onClick={onStartVoting}
-            className="relative z-10 w-full min-h-[48px] rounded-md hp-wax-seal hover:brightness-110 active:scale-[0.985] border border-[#d4af37] text-[#f7e7c4] font-display font-bold text-xs sm:text-sm tracking-wider uppercase px-5 py-3 flex items-center justify-center gap-2 transition-all animate-lumos cursor-pointer"
+            className="hp-btn-shimmer relative z-10 w-full min-h-[48px] rounded-md hp-wax-seal hover:brightness-110 border border-[#d4af37] text-[#f7e7c4] font-display font-bold text-xs sm:text-sm tracking-wider uppercase px-5 py-3 flex items-center justify-center gap-2 transition-all animate-lumos cursor-pointer"
           >
             <span>King & Queen များကြည့်ရှုရွေးချယ်မည်</span>
             <ChevronRight className="w-4 h-4 text-[#d4af37]" />
@@ -295,8 +295,8 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
 
       {/* My Voting Activity Modal */}
       {activityOpen && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="hp-parchment border border-[#8c6723] rounded-lg max-w-md w-full max-h-[82vh] flex flex-col shadow-2xl animate-fadeIn overflow-hidden">
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 animate-fadeIn">
+          <div className="hp-parchment border border-[#8c6723] rounded-lg max-w-md w-full max-h-[82vh] flex flex-col shadow-2xl animate-modalReveal overflow-hidden">
             <div className="px-5 py-4 border-b border-[#8c6723]/50 flex items-center justify-between gap-3 bg-[#740001] text-[#f5ebd6]">
               <div className="flex items-center gap-2">
                 <History className="w-4 h-4 text-[#d4af37]" />

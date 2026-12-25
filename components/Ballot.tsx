@@ -220,7 +220,9 @@ const Ballot: React.FC<BallotProps> = ({
             className={`min-h-[46px] px-5 py-2.5 rounded-md font-display font-bold text-xs sm:text-sm uppercase tracking-wider flex items-center gap-2 shrink-0 transition-all whitespace-nowrap cursor-pointer ${
               allVotesCast && !isEventStarted
                 ? 'bg-[#252a38] text-[#8d8a82] border border-[#4a4f5e] cursor-not-allowed'
-                : 'hp-wax-seal hover:brightness-110 border border-[#d4af37] text-[#f7e7c4] active:scale-[0.98]'
+                : `hp-btn-shimmer hp-wax-seal hover:brightness-110 border border-[#d4af37] text-[#f7e7c4] ${
+                    allVotesCast ? 'animate-lumos' : ''
+                  }`
             }`}
           >
             {allVotesCast && !isEventStarted ? (

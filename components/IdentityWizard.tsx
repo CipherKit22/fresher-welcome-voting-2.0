@@ -182,7 +182,7 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
 
         {/* Step 1: Ask Year */}
         {step === 'year' && (
-          <div key="step-year" className="space-y-4 animate-fadeIn">
+          <div key="step-year" className="space-y-4 animate-spellReveal">
             <div>
               <h2 className="font-display text-xl font-bold text-[#2a1d12]">
                 1. Academic Year ရွေးချယ်ပါ
@@ -217,7 +217,7 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
 
         {/* Step 2: Ask Major */}
         {step === 'major' && (
-          <div key="step-major" className="space-y-4 animate-fadeIn">
+          <div key="step-major" className="space-y-4 animate-spellReveal">
             <div>
               <p className="text-xs font-bold text-[#740001] mb-1">Year: {year}</p>
               <h2 className="font-display text-xl font-bold text-[#2a1d12]">2. Major ရွေးချယ်ပါ</h2>
@@ -251,7 +251,7 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
 
         {/* Step 3: Ask Roll Number & Single Major Passcode */}
         {step === 'roll-passcode' && (
-          <form key="step-roll" onSubmit={handleLookup} className="space-y-5 animate-fadeIn">
+          <form key="step-roll" onSubmit={handleLookup} className="space-y-5 animate-spellReveal">
             <div>
               <p className="text-xs font-bold text-[#740001] mb-1">
                 {year} · {major}
@@ -316,7 +316,7 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
             <button
               type="submit"
               disabled={loading}
-              className="w-full min-h-[48px] hp-wax-seal hover:brightness-110 disabled:opacity-75 border border-[#d4af37] text-[#f7e7c4] font-display font-bold text-xs sm:text-sm uppercase tracking-wider rounded-md py-3 px-6 flex items-center justify-center gap-2 transition-all cursor-pointer"
+              className="hp-btn-shimmer w-full min-h-[48px] hp-wax-seal hover:brightness-110 disabled:opacity-75 border border-[#d4af37] text-[#f7e7c4] font-display font-bold text-xs sm:text-sm uppercase tracking-wider rounded-md py-3 px-6 flex items-center justify-center gap-2 transition-all cursor-pointer"
             >
               {loading && <Loader2 className="w-4 h-4 animate-spin" />}
               <span>{loading ? 'Checking Student...' : 'Find My Profile'}</span>
@@ -327,7 +327,7 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
 
         {/* Step 4: Show Matching Student & Confirm */}
         {step === 'confirm' && matchedStudent && (
-          <div key="step-confirm" className="space-y-6 animate-fadeIn">
+          <div key="step-confirm" className="space-y-6 animate-spellReveal">
             <div>
               <h2 className="font-display text-xl font-bold text-[#2a1d12]">
                 4. အချက်အလက် မှန်ကန်ကြောင်း အတည်ပြုပါ
@@ -408,7 +408,7 @@ const IdentityWizard: React.FC<IdentityWizardProps> = ({
                     type="button"
                     disabled={loading}
                     onClick={handleConfirmVote}
-                    className="sm:w-2/3 min-h-[48px] bg-[#1a472a] hover:bg-[#235e37] disabled:opacity-75 border border-[#d4af37] text-[#f5ebd6] font-display font-bold text-xs sm:text-sm uppercase tracking-wider rounded-md px-6 py-3 flex items-center justify-center gap-2 shadow-[0_4px_12px_rgba(26,71,42,0.3)] cursor-pointer transition-all"
+                    className="hp-btn-shimmer animate-lumos sm:w-2/3 min-h-[48px] bg-[#1a472a] hover:bg-[#235e37] disabled:opacity-75 border border-[#d4af37] text-[#f5ebd6] font-display font-bold text-xs sm:text-sm uppercase tracking-wider rounded-md px-6 py-3 flex items-center justify-center gap-2 shadow-[0_4px_12px_rgba(26,71,42,0.3)] cursor-pointer transition-all"
                   >
                     {loading ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
