@@ -17,7 +17,7 @@ export const CODE_CANDIDATES: CodeCandidate[] = [
   // --- KING CANDIDATES (Male 1..7) ---
   {
     id: 'king-1',
-    name: 'Kyaw Zin Htet',
+    name: 'Harry Potter',
     candidateNumber: 1,
     major: 'CEIT',
     year: '1st year',
@@ -26,7 +26,7 @@ export const CODE_CANDIDATES: CodeCandidate[] = [
   },
   {
     id: 'king-2',
-    name: 'Min Khant Ko',
+    name: 'Ron Weasly',
     candidateNumber: 2,
     major: 'CEIT',
     year: '1st year',
@@ -35,7 +35,7 @@ export const CODE_CANDIDATES: CodeCandidate[] = [
   },
   {
     id: 'king-3',
-    name: 'Htet Naing Lin',
+    name: 'Tom riddle',
     candidateNumber: 3,
     major: 'CEIT',
     year: '1st year',
@@ -44,7 +44,7 @@ export const CODE_CANDIDATES: CodeCandidate[] = [
   },
   {
     id: 'king-4',
-    name: 'Kaung Myat Thu',
+    name: 'Draco Malfoy',
     candidateNumber: 4,
     major: 'CEIT',
     year: '1st year',
@@ -53,7 +53,7 @@ export const CODE_CANDIDATES: CodeCandidate[] = [
   },
   {
     id: 'king-5',
-    name: 'Thura Aung',
+    name: 'Lord Voldemort',
     candidateNumber: 5,
     major: 'CEIT',
     year: '1st year',
@@ -62,7 +62,7 @@ export const CODE_CANDIDATES: CodeCandidate[] = [
   },
   {
     id: 'king-6',
-    name: 'Zay Yar Min',
+    name: 'Fred Weasly',
     candidateNumber: 6,
     major: 'CEIT',
     year: '1st year',
@@ -71,7 +71,7 @@ export const CODE_CANDIDATES: CodeCandidate[] = [
   },
   {
     id: 'king-7',
-    name: 'Phyo Wai Yan',
+    name: 'Cedric Diggory',
     candidateNumber: 7,
     major: 'CEIT',
     year: '1st year',
