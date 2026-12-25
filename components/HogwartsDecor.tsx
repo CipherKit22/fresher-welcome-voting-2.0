@@ -100,24 +100,30 @@ export const VintageCorners: React.FC<{ color?: string }> = ({
   </>
 );
 
-/** Vintage ornamental divider with tapered gold rules and small diamond center */
+/** Vintage ornamental divider with tapered gold rules and Deathly Hallows emblem */
 export const HogwartsDivider: React.FC<{ dark?: boolean }> = ({ dark = false }) => {
   const lineColor = dark ? 'rgba(212, 175, 55, 0.45)' : 'rgba(140, 103, 35, 0.45)';
-  const diamondColor = dark ? '#d4af37' : '#8c6723';
+  const iconColor = dark ? '#d4af37' : '#8c6723';
   return (
     <div aria-hidden="true" className="flex items-center justify-center gap-3 py-1">
       <div
-        className="h-px flex-1 max-w-[96px]"
+        className="h-px flex-1 max-w-[90px]"
         style={{
           background: `linear-gradient(to right, transparent, ${lineColor})`,
         }}
       />
-      <span
-        className="w-2 h-2 rotate-45 shrink-0"
-        style={{ backgroundColor: diamondColor, opacity: 0.85 }}
-      />
+      <svg viewBox="0 0 28 24" className="w-6 h-5 shrink-0" fill="none">
+        <path
+          d="M14 2L25 21H3L14 2Z"
+          stroke={iconColor}
+          strokeWidth="1.4"
+          strokeLinejoin="round"
+        />
+        <circle cx="14" cy="14.5" r="4.2" stroke={iconColor} strokeWidth="1.3" />
+        <line x1="14" y1="2" x2="14" y2="21" stroke={iconColor} strokeWidth="1.3" />
+      </svg>
       <div
-        className="h-px flex-1 max-w-[96px]"
+        className="h-px flex-1 max-w-[90px]"
         style={{
           background: `linear-gradient(to left, transparent, ${lineColor})`,
         }}
