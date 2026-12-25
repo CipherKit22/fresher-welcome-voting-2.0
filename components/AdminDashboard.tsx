@@ -228,6 +228,8 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
   // Winner selection state
   const [selectedKingId, setSelectedKingId] = useState('');
   const [selectedQueenId, setSelectedQueenId] = useState('');
+  const [selectedPrinceId, setSelectedPrinceId] = useState('');
+  const [selectedPrincessId, setSelectedPrincessId] = useState('');
   const [failedCandImages, setFailedCandImages] = useState<Record<string, boolean>>({});
 
   const showToast = (msg: string, type: 'success' | 'error' = 'success') => {
@@ -264,6 +266,8 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
       }
       setSelectedKingId(data.winnerConfig.kingId || '');
       setSelectedQueenId(data.winnerConfig.queenId || '');
+      setSelectedPrinceId(data.winnerConfig.princeId || '');
+      setSelectedPrincessId(data.winnerConfig.princessId || '');
       setBotConfig(data.botConfig);
       setTelegramUsers(data.telegramUsers);
       setStaffMembers(Array.isArray(data.staffMembers) ? data.staffMembers : []);
@@ -435,6 +439,8 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
         isAnnounced: announce,
         kingId: selectedKingId || null,
         queenId: selectedQueenId || null,
+        princeId: selectedPrinceId || null,
+        princessId: selectedPrincessId || null,
       });
       await loadOverview();
       if (announce) {
@@ -2525,10 +2531,10 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <div className="max-w-3xl mx-auto bg-white/95 border border-sky-200/80 rounded-3xl p-6 space-y-6 animate-fadeIn">
                 <div>
                   <h3 className="font-bold text-slate-900 text-lg">
-                    King & Queen Winner Announcement
+                    King, Queen, Prince &amp; Princess Winner Announcement
                   </h3>
                   <p className="text-sm text-slate-500 mt-1">
-                    Select the final King & Queen winners to reveal on the app.
+                    Select the final King, Queen, Prince &amp; Princess winners to reveal on the app.
                   </p>
                 </div>
 
@@ -2563,6 +2569,46 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       className="w-full min-h-[44px] border border-sky-200 rounded-2xl px-3 py-2 text-sm bg-white"
                     >
                       <option value="">-- Choose Queen --</option>
+                      {candidates
+                        .filter((c) => c.gender === 'Female')
+                        .map((c) => (
+                          <option key={c.id} value={c.id}>
+                            #{c.candidateNumber} {c.name} ({c.major})
+                          </option>
+                        ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="block text-xs font-semibold text-slate-700">
+                      Select Prince (Optional)
+                    </label>
+                    <select
+                      value={selectedPrinceId}
+                      onChange={(e) => setSelectedPrinceId(e.target.value)}
+                      className="w-full min-h-[44px] border border-sky-200 rounded-2xl px-3 py-2 text-sm bg-white"
+                    >
+                      <option value="">-- Choose Prince --</option>
+                      {candidates
+                        .filter((c) => c.gender === 'Male')
+                        .map((c) => (
+                          <option key={c.id} value={c.id}>
+                            #{c.candidateNumber} {c.name} ({c.major})
+                          </option>
+                        ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="block text-xs font-semibold text-slate-700">
+                      Select Princess (Optional)
+                    </label>
+                    <select
+                      value={selectedPrincessId}
+                      onChange={(e) => setSelectedPrincessId(e.target.value)}
+                      className="w-full min-h-[44px] border border-sky-200 rounded-2xl px-3 py-2 text-sm bg-white"
+                    >
+                      <option value="">-- Choose Princess --</option>
                       {candidates
                         .filter((c) => c.gender === 'Female')
                         .map((c) => (

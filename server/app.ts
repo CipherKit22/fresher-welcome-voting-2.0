@@ -68,6 +68,8 @@ interface WinnerConfigRecord {
   isAnnounced: boolean;
   kingId: string | null;
   queenId: string | null;
+  princeId?: string | null;
+  princessId?: string | null;
 }
 
 interface VotingStatusConfigRecord {
@@ -2942,6 +2944,8 @@ export function createApiApp() {
           isAnnounced: Boolean(req.body?.isAnnounced),
           kingId: req.body?.kingId ? String(req.body.kingId) : null,
           queenId: req.body?.queenId ? String(req.body.queenId) : null,
+          princeId: req.body?.princeId ? String(req.body.princeId) : null,
+          princessId: req.body?.princessId ? String(req.body.princessId) : null,
         };
         await setAppConfigValue('winner_config', config);
 
@@ -2955,18 +2959,20 @@ export function createApiApp() {
           const candidates = await listCandidates();
           const king = candidates.find((c) => c.id === config.kingId);
           const queen = candidates.find((c) => c.id === config.queenId);
-          const kingLine = king
-            ? `King: #${king.candidateNumber} ${king.name} (${king.major})`
-            : '';
-          const queenLine = queen
-            ? `Queen: #${queen.candidateNumber} ${queen.name} (${queen.major})`
-            : '';
+          const prince = candidates.find((c) => c.id === config.princeId);
+          const princess = candidates.find((c) => c.id === config.princessId);
+          const winnerLines = [
+            king ? `King: #${king.candidateNumber} ${king.name} (${king.major})` : '',
+            queen ? `Queen: #${queen.candidateNumber} ${queen.name} (${queen.major})` : '',
+            prince ? `Prince: #${prince.candidateNumber} ${prince.name} (${prince.major})` : '',
+            princess ? `Princess: #${princess.candidateNumber} ${princess.name} (${princess.major})` : '',
+          ].filter(Boolean);
 
           const revealMessage = [
-            'TU Hmawbi Fresher Welcome · King & Queen Winner Reveal',
+            'TU Hmawbi Fresher Welcome · Official Winner Reveal',
             '',
-            'တရားဝင် ရွေးချယ်ခံရသော King နှင့် Queen များကို ကြေညာလိုက်ပါပြီ။',
-            ...(kingLine || queenLine ? ['', kingLine, queenLine].filter(Boolean) : []),
+            'တရားဝင် ရွေးချယ်ခံရသော King, Queen, Prince နှင့် Princess များကို ကြေညာလိုက်ပါပြီ။',
+            ...(winnerLines.length > 0 ? ['', ...winnerLines] : []),
             '',
             'အောက်ပါခလုတ်ကို နှိပ်၍ Winner Reveal စာမျက်နှာတွင် ကြည့်ရှုနိုင်ပါသည်။',
           ].join('\n');

@@ -83,6 +83,8 @@ const App: React.FC = () => {
         isAnnounced: Boolean(data.winnerConfig?.isAnnounced),
         kingId: data.winnerConfig?.kingId ?? null,
         queenId: data.winnerConfig?.queenId ?? null,
+        princeId: data.winnerConfig?.princeId ?? null,
+        princessId: data.winnerConfig?.princessId ?? null,
       };
 
       setCandidates(data.candidates);
@@ -320,6 +322,8 @@ const App: React.FC = () => {
             candidates={candidates}
             kingId={winnerConfig?.kingId ?? null}
             queenId={winnerConfig?.queenId ?? null}
+            princeId={winnerConfig?.princeId ?? null}
+            princessId={winnerConfig?.princessId ?? null}
             eventInfoConfig={eventInfoConfig}
             isAdmin={isAdmin}
             isCommittee={isCommittee}

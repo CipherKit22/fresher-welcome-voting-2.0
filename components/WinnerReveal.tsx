@@ -9,6 +9,8 @@ interface WinnerRevealProps {
   candidates: Candidate[];
   kingId: string | null;
   queenId: string | null;
+  princeId?: string | null;
+  princessId?: string | null;
   eventInfoConfig?: EventInfoConfig;
   isAdmin?: boolean;
   isCommittee?: boolean;
@@ -21,6 +23,8 @@ const WinnerReveal: React.FC<WinnerRevealProps> = ({
   candidates,
   kingId,
   queenId,
+  princeId = null,
+  princessId = null,
   eventInfoConfig = DEFAULT_EVENT_INFO,
   isAdmin = false,
   isCommittee = false,
@@ -33,8 +37,13 @@ const WinnerReveal: React.FC<WinnerRevealProps> = ({
 
   const king = candidates.find((c) => c.id === kingId) || null;
   const queen = candidates.find((c) => c.id === queenId) || null;
+  const prince = candidates.find((c) => c.id === princeId) || null;
+  const princess = candidates.find((c) => c.id === princessId) || null;
 
-  const renderWinnerCard = (title: 'King' | 'Queen', winner: Candidate | null) => {
+  const renderWinnerCard = (
+    title: 'King' | 'Queen' | 'Prince' | 'Princess',
+    winner: Candidate | null
+  ) => {
     const hasPhoto = Boolean(
       winner?.image &&
         winner.image.trim().length > 0 &&
@@ -69,7 +78,7 @@ const WinnerReveal: React.FC<WinnerRevealProps> = ({
           ) : (
             <div
               className={`w-full h-full flex flex-col justify-between p-6 ${
-                title === 'King' ? 'bg-[#162033]' : 'bg-[#2a1216]'
+                title === 'King' || title === 'Prince' ? 'bg-[#162033]' : 'bg-[#2a1216]'
               }`}
             >
               <div className="inline-flex items-center gap-1.5 text-[#d4af37] text-xs font-bold">
@@ -119,7 +128,9 @@ const WinnerReveal: React.FC<WinnerRevealProps> = ({
             {eventInfoConfig.winnerHeading}
           </span>
           <h1 className="font-harry text-4xl sm:text-6xl text-[#f5ebd6] mt-2 text-balance drop-shadow-[0_2px_14px_rgba(212,175,55,0.4)]">
-            Official King &amp; Queen Winners
+            {prince || princess
+              ? 'Official Royal Winners'
+              : 'Official King & Queen Winners'}
           </h1>
           <div className="mt-2">
             <HogwartsDivider dark />
@@ -130,10 +141,25 @@ const WinnerReveal: React.FC<WinnerRevealProps> = ({
           <div style={{ '--stagger': 1 } as React.CSSProperties} className="animate-staggerRise">
             {renderWinnerCard('King', king)}
           </div>
-          <div style={{ '--stagger': 3 } as React.CSSProperties} className="animate-staggerRise">
+          <div style={{ '--stagger': 2 } as React.CSSProperties} className="animate-staggerRise">
             {renderWinnerCard('Queen', queen)}
           </div>
         </div>
+
+        {(prince || princess) && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-left">
+            {prince && (
+              <div style={{ '--stagger': 3 } as React.CSSProperties} className="animate-staggerRise">
+                {renderWinnerCard('Prince', prince)}
+              </div>
+            )}
+            {princess && (
+              <div style={{ '--stagger': 4 } as React.CSSProperties} className="animate-staggerRise">
+                {renderWinnerCard('Princess', princess)}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Separate Enchanted Sorting Hat Pedestal */}
         <div className="relative hp-pedestal border border-[#d4af37]/50 rounded-lg p-4 max-w-sm mx-auto">

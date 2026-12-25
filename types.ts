@@ -83,6 +83,8 @@ export interface WinnerConfig {
   isAnnounced: boolean;
   kingId: string | null;
   queenId: string | null;
+  princeId?: string | null;
+  princessId?: string | null;
 }
 
 export interface VotingStatusConfig {
