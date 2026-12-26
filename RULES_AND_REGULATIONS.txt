@@ -1,118 +1,138 @@
 ================================================================================
-TU HMAWBI FRESHER WELCOME - KING, QUEEN, PRINCE & PRINCESS VOTING SYSTEM
-RULES AND REGULATIONS (စည်းမျဉ်းစည်းကမ်းများ)
+နည်းပညာတက္ကသိုလ် (မှော်ဘီ) မောင်မယ်သစ်လွင်ကြိုဆိုပွဲ
+King, Queen, Prince & Princess မဲပေးစနစ်ဆိုင်ရာ စည်းမျဉ်းစည်းကမ်းများ
 ================================================================================
 
-1. ELIGIBILITY (မဲပေးခွင့်ရှိသူများ)
+၁။ မဲပေးခွင့်ရှိသူများနှင့် အရည်အချင်းသတ်မှတ်ချက်
 --------------------------------------------------------------------------------
-- Only currently registered engineering students of TU Hmawbi (or students of the
-  configured Major event scope) whose Year, Major, and Roll Number are listed in
-  the official voter database are eligible to vote.
-- Eligible Majors: Civil, Archi, EP, EC, CEIT, Mech, MC.
-- Eligible Years: 1st Year through 6th Year, Master 1st Year, Master 2nd Year.
+- နည်းပညာတက္ကသိုလ် (မှော်ဘီ) တွင် လက်ရှိတက်ရောက်သင်ကြားနေသော တရားဝင်ကျောင်းသား၊
+  ကျောင်းသူများသာ မဲပေးခွင့်ရှိပါသည်။
+- မဲပေးမည့် ကျောင်းသား၊ ကျောင်းသူ၏ စာသင်နှစ် (Year)၊ မေဂျာ (Major) နှင့်
+  ခုံနံပါတ် (Roll Number) တို့သည် တရားဝင်မဲဆန္ဒရှင်စာရင်း (Database) တွင်
+  မှန်ကန်စွာ ပါရှိနေရမည်ဖြစ်ပါသည်။
+- ပွဲအမျိုးအစားပေါ်မူတည်၍ တစ်ကျောင်းလုံးဆိုင်ရာ မောင်မယ်သစ်လွင်ကြိုဆိုပွဲ
+  သို့မဟုတ် သက်ဆိုင်ရာ မေဂျာအလိုက် ကြိုဆိုပွဲအတွက် စီမံခန့်ခွဲသူမှ
+  သတ်မှတ်ထားသော မေဂျာများမှ ကျောင်းသားများသာ မဲပေးခွင့်ရှိပါမည်။
+- ပါဝင်သော မေဂျာများ - Civil, Archi, EP, EC, CEIT, Mech, MC
+- ပါဝင်သော စာသင်နှစ်များ - ပထမနှစ်မှ ဆဋ္ဌမနှစ်အထိ၊ မဟာအင်ဂျင်နီယာ ပထမနှစ် နှင့်
+  ဒုတိယနှစ်
+- ကျောင်းသားမိဘများနှင့် ပြင်ပသူငယ်ချင်းများအတွက် လက်တွေ့မဲ (Physical Vote)
+  အချီ (၃) ချီလုံးအတွက် စုစုပေါင်း (၁၀၀) မဲသာ သီးသန့်သတ်မှတ်ထားပါသည်။
+  အဆိုပါ လက်တွေ့မဲများကို ကျောင်းသားမဲပေးမှု (Student Voting) အဖြစ်
+  ပေါင်းစပ်ရေတွက်သွားပါမည်။
 
-2. PLATFORM REQUIREMENT (မဲပေးရမည့် Platform)
+၂။ မဲပေးရမည့် နည်းလမ်းနှင့် စနစ်ကန့်သတ်ချက်
 --------------------------------------------------------------------------------
-- Voting is STRICTLY allowed only through the official Telegram Bot Web App.
-- Direct web browser access is VIEW-ONLY (visitors can browse King & Queen
-  candidates only and cannot verify or submit votes).
-- Attempts to bypass Telegram verification will be automatically rejected by
-  the server.
+- မဲပေးခြင်းကို တရားဝင် Telegram Bot မှတစ်ဆင့် ဖွင့်လှစ်သော Web App အတွင်းမှသာ
+  တင်းကျပ်စွာ ခွင့်ပြုထားပါသည်။
+- သာမန် Web Browser မှ တိုက်ရိုက်ဝင်ရောက်ကြည့်ရှုပါက King & Queen ပြိုင်ပွဲဝင်များ၏
+  အချက်အလက်များကို ကြည့်ရှုခြင်းသာ ရရှိမည်ဖြစ်ပြီး မဲပေးခွင့်နှင့် အတည်ပြုခွင့်
+  မရှိပါ။
+- Telegram စိစစ်အတည်ပြုမှုကို ကျော်လွှား၍ မဲပေးရန် ကြိုးပမ်းမှုမှန်သမျှကို စနစ်မှ
+  အလိုအလျောက် ပယ်ချသွားမည်ဖြစ်ပါသည်။
+- မဲပေးချိန်တွင် အင်တာနက်လိုင်း တည်ငြိမ်စေရန်နှင့် Telegram App ကို နောက်ဆုံးဗားရှင်း
+  အသုံးပြုရန် အကြံပြုပါသည်။
 
-3. ONE VOTE POLICY (တစ်ဦးလျှင် တစ်ကြိမ်သာ မဲပေးခွင့်)
+၃။ တစ်ဦးလျှင် တစ်ကြိမ်သာ မဲပေးခွင့်မူဝါဒ
 --------------------------------------------------------------------------------
-- Each student is permitted to cast ONE (1) vote per voting round.
-- Each Telegram account is permanently linked to ONE (1) student vote per round.
-- Sharing passcodes with non-eligible individuals, impersonating another student,
-  or using another student's Roll Number is strictly prohibited and may result in
-  vote invalidation.
+- မဲပေးမှု အချီ (Round) တစ်ခုလျှင် ကျောင်းသားတစ်ဦးသည် တစ်ကြိမ်သာ မဲပေးခွင့်ရှိပါသည်။
+- Telegram အကောင့်တစ်ခုသည် မဲပေးမှု အချီတစ်ခုလျှင် ကျောင်းသားတစ်ဦး၏ မဲတစ်မဲနှင့်သာ
+  အမြဲတမ်း ချိတ်ဆက်သတ်မှတ်ထားမည်ဖြစ်ပါသည်။
+- မိမိ၏ မေဂျာသီးသန့် လျှို့ဝှက်ကုဒ် (Passcode) ကို သက်ဆိုင်မှုမရှိသူများအား
+  မျှဝေခြင်း၊ အခြားကျောင်းသားတစ်ဦးအဖြစ် အယောင်ဆောင်မဲပေးခြင်း သို့မဟုတ်
+  အခြားကျောင်းသား၏ ခုံနံပါတ်ကို အသုံးပြုခြင်းများကို တင်းကျပ်စွာ တားမြစ်ပါသည်။
+- စည်းကမ်းဖောက်ဖျက်၍ ပေးထားသော မဲများကို Voting Head နှင့် ကော်မတီအဖွဲ့၏
+  စိစစ်ချက်အရ ပယ်မဲအဖြစ် သတ်မှတ်ပိုင်ခွင့် ရှိပါသည်။
 
-4. VOTING & VERIFICATION PROCESS (မဲပေးပုံအဆင့်ဆင့်)
+၄။ မဲပေးခြင်းနှင့် မိမိကိုယ်ကိုယ် အတည်ပြုခြင်း အဆင့်ဆင့်
 --------------------------------------------------------------------------------
-- Step 1: Open the official Voting Web App via the Telegram Bot.
-- Step 2: Select one (1) King candidate and one (1) Queen candidate.
-- Step 3: Verify your identity by choosing your Academic Year, Major, entering
-          your Roll Number, and entering your Major's Passcode.
-- Step 4: Confirm that the displayed Student Name and Telegram Account match
-          your own, then submit your vote.
-- Once submitted, your vote cannot be changed unless the Voting Head/Admin
-  officially resets the voting round.
+- အဆင့် (၁) - တရားဝင် Telegram Bot မှတစ်ဆင့် မဲပေးစနစ် Web App ကို ဖွင့်ပါ။
+- အဆင့် (၂) - ပြိုင်ပွဲဝင်များထဲမှ မိမိနှစ်သက်ရာ King (၁) ဦး နှင့် Queen (၁) ဦးကို
+  ရွေးချယ်ပါ။
+- အဆင့် (၃) - မိမိ၏ စာသင်နှစ် (Year)၊ မေဂျာ (Major)၊ ခုံနံပါတ် (Roll Number) နှင့်
+  မိမိမေဂျာအတွက် သတ်မှတ်ထားသော လျှို့ဝှက်ကုဒ် (Passcode) တို့ကို မှန်ကန်စွာ
+  ရိုက်ထည့်၍ စိစစ်အတည်ပြုပါ။
+- အဆင့် (၄) - မျက်နှာပြင်ပေါ်တွင် ပေါ်လာသော ကျောင်းသားအမည်နှင့် မိမိ၏ Telegram
+  အကောင့်တို့ ကိုက်ညီမှုရှိမရှိ သေချာစွာ စစ်ဆေးပြီးမှသာ မဲပေးမှုကို အတည်ပြုပါ။
+- အဆင့် (၅) - မဲပေးပြီးစီးကြောင်း ပြေစာ (Receipt) ပေါ်လာပါက မဲပေးခြင်း အောင်မြင်ပါသည်။
+- တစ်ကြိမ် အတည်ပြုမဲပေးပြီးပါက မိမိဆန္ဒမဲကို ပြန်လည်ပြင်ဆင်၍ မရတော့ပါ။
+  (စီမံခန့်ခွဲသူမှ မဲပေးမှု အချီအသစ်အတွက် တရားဝင် ပြန်လည်စတင်ချိန်မှသာ မဲအသစ်
+  ပေးခွင့်ရှိပါမည်။)
 
-5. VOTING SCHEDULE, ROUNDS & LOCKING (မဲပေးချိန်နှင့် Round သတ်မှတ်ချက်များ)
+၅။ မဲပေးချိန်၊ အချီ (Round) သတ်မှတ်ချက်နှင့် စနစ်ပိတ်/ဖွင့်ခြင်း
 --------------------------------------------------------------------------------
-- Voting may be divided into event rounds (e.g., Traditional Round, Evening
-  Round, Performance Round, Final Round).
-- Voting can only be submitted while the system is UNLOCKED.
-- When voting is LOCKED (e.g., Break Time, Preparing Next Round, Counting Votes,
-  or Voting Closed), students may still browse candidates but cannot submit
-  votes. The current round label or lock reason will be displayed in the app.
+- ပွဲအစီအစဉ်ပေါ်မူတည်၍ မဲပေးမှုကို အချီများ (ဥပမာ - ရိုးရာဝတ်စုံအချီ၊ ညနေခင်းဝတ်စုံအချီ၊
+  ဖျော်ဖြေတင်ဆက်မှုအချီ၊ နောက်ဆုံးအချီ စသည်ဖြင့်) ခွဲခြားသတ်မှတ်နိုင်ပါသည်။
+- မဲပေးစနစ်ကို ဖွင့်လှစ်ထားချိန် (Open) တွင်သာ မဲပေးအတည်ပြုနိုင်မည်ဖြစ်ပြီး၊ လက်ရှိ
+  မဲပေးနေသည့် အချီအမည်ကို App အတွင်းတွင် ပြသပေးထားပါမည်။
+- စနစ်ကို ခေတ္တပိတ်ထားချိန် (Locked) တွင် (ဥပမာ - နားချိန်၊ နောက်တစ်ချီအတွက် ပြင်ဆင်ချိန်၊
+  မဲရေတွက်ချိန် သို့မဟုတ် မဲပေးချိန်ပြီးဆုံးချိန်) ပြိုင်ပွဲဝင်များကို ကြည့်ရှုနိုင်သော်လည်း
+  မဲအသစ်ပေး၍ မရနိုင်ပါ။ ပိတ်ထားရသည့် အကြောင်းအရင်းကိုလည်း App အတွင်းတွင် ဖော်ပြပေးပါမည်။
 
-6. VOTING ACTIVITY LOG (မဲပေးမှုမှတ်တမ်း)
+၆။ ကိုယ်ပိုင်မဲပေးမှုမှတ်တမ်း (My Voting Activity)
 --------------------------------------------------------------------------------
-- Every voter can view their own voting activity log inside the Telegram Web App
-  ("My Voting Activity") showing the round label, chosen King & Queen, student
-  verification details, and timestamp.
-- When Admin resets votes for a new round, past user activity logs may either be
-  preserved across rounds or cleared together depending on the Admin's choice.
+- မဲဆန္ဒရှင်တိုင်းသည် Telegram Web App အတွင်းရှိ "My Voting Activity" မှတစ်ဆင့်
+  မိမိမဲပေးခဲ့သမျှ မှတ်တမ်းများကို ကိုယ်တိုင် ပြန်လည်ကြည့်ရှုနိုင်ပါသည်။
+- အဆိုပါ မှတ်တမ်းတွင် မဲပေးခဲ့သည့် အချီအမည်၊ ရွေးချယ်ခဲ့သော King နှင့် Queen အမည်၊
+  အတည်ပြုခဲ့သော ကျောင်းသားအချက်အလက်နှင့် မဲပေးခဲ့သည့် အချိန်တို့ ပါဝင်ပါမည်။
+- မဲပေးမှု အချီအသစ်အတွက် မဲစာရင်းများကို ပြန်လည်စတင်ချိန်တွင် ယခင်မဲပေးမှုမှတ်တမ်းများကို
+  ဆက်လက်သိမ်းဆည်းထားမည် သို့မဟုတ် တစ်ပါတည်း ရှင်းလင်းမည်ဆိုသည်ကို Voting Head မှ
+  ဆုံးဖြတ်ဆောင်ရွက်ပါမည်။
 
-7. SCORING & WINNER SELECTION (အမှတ်ပေးစနစ်နှင့် ရွေးချယ်မှု)
+၇။ အမှတ်ပေးစနစ်နှင့် ဆုရရှိသူများ ရွေးချယ်ခြင်း
 --------------------------------------------------------------------------------
-- Final winners are determined by:
-  * 50% Online Voting
-  * 50% Judging Panel (Rector, Pro-Rector, and Heads of Departments)
-- Titles Awarded:
-  * 1st Place Male   : King
-  * 2nd Place Male   : Prince
-  * 1st Place Female : Queen
-  * 2nd Place Female : Princess
-- The Voting System is overseen fairly by 7 Committee Members and 1 Voting Head.
+- နောက်ဆုံးအနိုင်ရရှိသူများကို အောက်ပါ အချိုးအစားအတိုင်း ပေါင်းစပ်ရွေးချယ်ပါမည် -
+  * ကျောင်းသားမဲပေးမှု (Online Voting + ကျောင်းသားမိဘများနှင့် ပြင်ပသူငယ်ချင်းများအတွက်
+    အချီ (၃) ချီလုံး စုစုပေါင်း Physical Vote ၁၀၀ မဲ) - ၅၀%
+  * ဒိုင်အဖွဲ့၏ အမှတ်ပေးရွေးချယ်မှု (ပါမောက္ခချုပ်ဆရာမကြီး၊ ဒုတိယပါမောက္ခချုပ်ဆရာမကြီးနှင့်
+    ဌာနမှူးများ ပါဝင်သော ဒိုင်အဖွဲ့) - ၅၀%
+- ကျောင်းသားမိဘများနှင့် ပြင်ပသူငယ်ချင်းများအတွက် လက်တွေ့မဲ (Physical Vote) ကို
+  အချီ (၃) ချီလုံးအတွက် စုစုပေါင်း (၁၀၀) မဲသာ ခွင့်ပြုထားပြီး ကျောင်းသားမဲ (Student Voting)
+  အစိတ်အပိုင်းအဖြစ် ထည့်သွင်းရေတွက်ပါမည်။
+- ချီးမြှင့်မည့် ဘွဲ့တံဆိပ်များ -
+  * အမျိုးသား မဲအများဆုံး (ပထမ)   - King
+  * အမျိုးသား ဒုတိယမဲအများဆုံး      - Prince
+  * အမျိုးသမီး မဲအများဆုံး (ပထမ)   - Queen
+  * အမျိုးသမီး ဒုတိယမဲအများဆုံး      - Princess
+- မဲရလဒ်များ မှန်ကန်မျှတစေရန် ကော်မတီဝင် (၇) ဦး နှင့် Voting Head (၁) ဦးတို့က
+  ကြီးကြပ်ဆောင်ရွက်သွားမည်ဖြစ်ပါသည်။
 
-8. ROLES & ACCESS CONTROL (တာဝန်ခွဲဝေမှုနှင့် လုံခြုံရေး)
+၈။ တာဝန်ခွဲဝေမှုနှင့် စနစ်ဝင်ရောက်ခွင့် ကန့်သတ်ချက်များ
 --------------------------------------------------------------------------------
-- Voting Head / Admin:
-  Full access to manage students, major passcodes, voting lock/unlock schedule,
-  round labels, event branding, bot notifications, team access, exports, vote
-  resets, and winner announcements.
-- Committee Members (View Only):
-  May view live King & Queen vote standings and export summaries only. Cannot
-  edit students, passcodes, votes, or settings.
-- Volunteers (View Only):
-  May view major passcodes and student voting status (Voted / Pending) only to
-  assist students. Cannot view live vote totals, Telegram IDs, or edit any data.
-- Projector Reveal Operator:
-  Authorized separately via secret web-browser access to present the live stage
-  reveal (Prince, Princess, King, Queen) during the ceremony.
+- Voting Head (စီမံခန့်ခွဲသူ) -
+  ကျောင်းသားစာရင်း၊ မေဂျာအလိုက် လျှို့ဝှက်ကုဒ်များ၊ မဲပေးချိန် အဖွင့်/အပိတ်နှင့်
+  အချီအမည်များ၊ ပွဲအချက်အလက်များ၊ Bot အသိပေးစာ ဖွင့်/ပိတ်ခြင်း၊ ကော်မတီနှင့်
+  လုပ်အားပေးဝန်ထမ်းများ စာရင်းထည့်သွင်းခြင်း၊ မဲရလဒ် Export ထုတ်ယူခြင်း၊
+  မဲစာရင်းပြန်လည်စတင်ခြင်းနှင့် ဆုရရှိသူကြေညာခြင်းတို့ကို အပြည့်အဝ စီမံခန့်ခွဲပိုင်ခွင့်ရှိပါသည်။
+- ကော်မတီဝင်များ (ကြည့်ရှုခွင့်သာ) -
+  တိုက်ရိုက်မဲရလဒ်အခြေအနေများနှင့် အကျဉ်းချုပ်စာရင်း Export ထုတ်ယူခြင်းတို့ကိုသာ
+  ကြည့်ရှုနိုင်ပြီး ကျောင်းသားစာရင်း၊ လျှို့ဝှက်ကုဒ်၊ မဲစာရင်းနှင့် စနစ်ဆက်တင်များကို
+  ပြင်ဆင်ခွင့်မရှိပါ။
+- လုပ်အားပေးဝန်ထမ်းများ / Volunteer (ကြည့်ရှုခွင့်သာ) -
+  ကျောင်းသားများအား ကူညီပေးနိုင်ရန် မေဂျာအလိုက် လျှို့ဝှက်ကုဒ်များနှင့် ကျောင်းသားများ၏
+  မဲပေးပြီး/မပြီး အခြေအနေကိုသာ ကြည့်ရှုနိုင်ပါသည်။ တိုက်ရိုက်မဲအရေအတွက်၊ Telegram ID များ
+  ကြည့်ရှုခွင့်နှင့် အချက်အလက်ပြင်ဆင်ခွင့် မရှိပါ။
+- စင်မြင့်ပေါ် ကြေညာမှုတာဝန်ခံ (Projector Reveal Operator) -
+  အခမ်းအနားအတွင်း Prince, Princess, King, Queen ဆုရရှိသူများကို စင်မြင့်ပေါ်ရှိ
+  Projector ဖြင့် ကြေညာပြသရန် သီးသန့်လျှို့ဝှက်ဝင်ရောက်ခွင့် ရရှိထားသူသာ ဆောင်ရွက်နိုင်ပါသည်။
 
-9. PRIVACY, FAIRNESS & CONDUCT (လျှို့ဝှက်ထိန်းသိမ်းမှုနှင့် ကျင့်ဝတ်)
+၉။ လျှို့ဝှက်လုံခြုံမှုနှင့် လိုက်နာရမည့် ကျင့်ဝတ်များ
 --------------------------------------------------------------------------------
-- Each student's specific ballot choice is kept confidential on public displays.
-- Results are revealed only during the official Winner Announcement.
-- Automated bots, spam requests, passcode leaks, or attempts to tamper with
-  student records or voting endpoints are strictly prohibited.
+- ကျောင်းသားတစ်ဦးချင်းစီ မည်သူ့ကို မဲပေးခဲ့သည်ဆိုသော အချက်အလက်ကို အများပြည်သူမြင်ကွင်းတွင်
+  လျှို့ဝှက်ထိန်းသိမ်းထားပါမည်။
+- အနိုင်ရရှိသူ မဲရလဒ်များကို တရားဝင် ဆုကြေညာချိန်မှသာ ထုတ်ပြန်ကြေညာသွားပါမည်။
+- အလိုအလျောက် Bot များအသုံးပြုခြင်း၊ စနစ်ကို နှောင့်ယှက်သည့် တောင်းဆိုမှုများ ပေးပို့ခြင်း၊
+  လျှို့ဝှက်ကုဒ်များ ပေါက်ကြားစေခြင်းနှင့် ကျောင်းသားစာရင်း သို့မဟုတ် မဲပေးစနစ်ဒေတာများကို
+  ပြင်ဆင်ရန် ကြိုးပမ်းခြင်းများကို တင်းကျပ်စွာ တားမြစ်ပါသည်။
 
-10. SUPPORT & DISPUTES (ဆက်သွယ်ရန်နှင့် အငြင်းပွားမှုဖြေရှင်းခြင်း)
+၁၀။ ဆက်သွယ်ရန်နှင့် အငြင်းပွားမှု ဖြေရှင်းခြင်း
 --------------------------------------------------------------------------------
-- For any questions, wrong student info, technical issues, or disputes, please
-  contact the Voting Head directly on Telegram:
-  @Kyat_C_Buu_Kin
+- ကျောင်းသားအချက်အလက် မှားယွင်းနေခြင်း၊ မဲပေးရာတွင် နည်းပညာအခက်အခဲ ကြုံတွေ့ခြင်း၊
+  သိလိုသည်များ မေးမြန်းလိုခြင်း သို့မဟုတ် အငြင်းပွားဖွယ်ရာ တစ်စုံတစ်ရာ ရှိပါက
+  Voting Head ၏ အောက်ပါ Telegram အကောင့်သို့ တိုက်ရိုက်ဆက်သွယ်နိုင်ပါသည်။
+  Telegram : @Kyat_C_Buu_Kin
 
-- All decisions made by the Judging Panel, Committee, and Voting Head regarding
-  disputes or tie-breakers are final.
+- အငြင်းပွားမှုများ၊ မဲအရေအတွက် တူညီနေမှုများနှင့် စည်းကမ်းချိုးဖောက်မှုများအတွက်
+  ဒိုင်အဖွဲ့၊ ကော်မတီအဖွဲ့နှင့် Voting Head တို့၏ ဆုံးဖြတ်ချက်သည်သာ အတည်ဖြစ်ပါသည်။
 
-================================================================================
-မြန်မာဘာသာ အကျဉ်းချုပ်
-================================================================================
-- TU Hmawbi (သို့မဟုတ် သတ်မှတ်ထားသော Major) မှ တရားဝင်စာရင်းဝင် ကျောင်းသား/သူ
-  များသာ မဲပေးခွင့်ရှိပါသည်။
-- Telegram Bot Web App မှတစ်ဆင့်သာ မဲပေးခွင့်ရှိပြီး Web Browser မှ King & Queen
-  များကို ကြည့်ရှုခြင်းသာ ရနိုင်ပါသည်။
-- ကျောင်းသားတစ်ဦး / Telegram Account တစ်ခုလျှင် တစ်ကြိမ်သာ မဲပေးခွင့်ရှိပါသည်။
-- Online voting 50% နှင့် ပါမောက္ခချုပ်ဆရာမကြီး၊ ဒုတိယပါမောက္ခချုပ်ဆရာမကြီးနှင့်တကွ
-  ဌာနမှူးများပါဝင်သော ဒိုင်အဖွဲ့၏ အမှတ်ပေးရွေးချယ်မှု 50% ဖြင့် ရွေးချယ်သွားပါမည်။
-- ပထမရရှိသူများကို King နှင့် Queen၊ ဒုတိယရရှိသူများကို Prince နှင့် Princess
-  အဖြစ် ရွေးချယ်ကြေညာပါမည်။
-- Voting result များကို ကော်မတီဝင် ၇ ဦး နှင့် Voting Head ၁ ဦးက မျှတစွာ
-  ဆောင်ရွက်သွားပါမည်။
-- သိလိုသည်များနှင့် အငြင်းပွားဖွယ်ရာ တစ်စုံတစ်ရာရှိပါက Voting Head Account
-  @Kyat_C_Buu_Kin သို့ ဆက်သွယ်နိုင်ပါသည်။
 ================================================================================
