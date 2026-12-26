@@ -194,7 +194,7 @@ const DEFAULT_BOT_CONFIG: BotConfigRecord = {
   alreadyVotedMessage:
     'ဤ Telegram Account ဖြင့် Vote ပေးပြီးသားဖြစ်ပါသည်။ တစ်ဦးလျှင် တစ်ကြိမ်သာ Vote ပေးခွင့်ရှိပါသည်။',
   rulesNotice:
-    'Student voting 50% နှင့် ပါမောက္ခချုပ်ဆရာမကြီး၊ ဒုတိယပါမောက္ခချုပ်ဆရာမကြီးနှင့်တကွ ဌာနမှူးများပါဝင်သော ဒိုင်အဖွဲ့၏ အမှတ်ပေးရွေးချယ်မှု 50% ဖြင့် ရွေးချယ်သွားပါမည်။ Voting result များကို ကော်မတီဝင် ၇ ဦး နှင့် Voting Head ၁ ဦးက မျှတစွာ ဆောင်ရွက်သွားပါမည်။',
+    'Student voting 50% နှင့် ပါမောက္ခချုပ်ဆရာမကြီး၊ ဒုတိယပါမောက္ခချုပ်ဆရာမကြီးနှင့်တကွ ဌာနမှူးများပါဝင်သော ဒိုင်အဖွဲ့၏ အမှတ်ပေးရွေးချယ်မှု 50% ဖြင့် ရွေးချယ်သွားပါမည်။ Voting result များကို ကော်မတီအဖွဲ့ဝင်များ နှင့် Voting Head ၁ ဦးက မျှတစွာ ဆောင်ရွက်သွားပါမည်။',
 };
 
 const SESSION_SECRET =
@@ -421,7 +421,16 @@ async function getAppConfigValue<T>(key: string, fallback: T): Promise<T> {
           ...bc,
           rulesNotice: notice.replace(
             'ကော်မတီအဖွဲ့ဝင် ၇ ဦးက',
-            'ကော်မတီဝင် ၇ ဦး နှင့် Voting Head ၁ ဦးက'
+            'ကော်မတီအဖွဲ့ဝင်များ နှင့် Voting Head ၁ ဦးက'
+          ),
+        } as unknown as T;
+      }
+      if (notice.includes('ကော်မတီဝင် ၇ ဦး')) {
+        return {
+          ...bc,
+          rulesNotice: notice.replace(
+            'ကော်မတီဝင် ၇ ဦး',
+            'ကော်မတီအဖွဲ့ဝင်များ'
           ),
         } as unknown as T;
       }

@@ -3,6 +3,8 @@ import {
   ChevronRight,
   Clock,
   Crown,
+  ExternalLink,
+  FileText,
   History,
   Info,
   Loader2,
@@ -58,6 +60,7 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   sessionError,
 }) => {
   const [logoHidden, setLogoHidden] = useState(false);
+  const [rulesPdfOpen, setRulesPdfOpen] = useState(false);
   const [activityOpen, setActivityOpen] = useState(false);
   const [activityLoading, setActivityLoading] = useState(false);
   const [activityError, setActivityError] = useState('');
@@ -256,6 +259,16 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             <p className="text-[14px] text-[#3d2c1e] leading-relaxed whitespace-pre-line">
               {rulesNotice}
             </p>
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={() => setRulesPdfOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#efe1c2] hover:bg-[#e7d4ab] border border-[#8c6723]/70 text-[12px] font-bold text-[#5a1a12] transition-colors cursor-pointer"
+              >
+                <FileText className="w-3.5 h-3.5 text-[#740001]" />
+                <span>စည်းမျဉ်းစည်းကမ်း PDF ကြည့်ရှုရန်</span>
+              </button>
+            </div>
           </div>
 
           <HogwartsDivider />
@@ -434,6 +447,47 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               <span>{projLoading ? 'Verifying...' : 'Enter Projector Mode'}</span>
             </button>
           </form>
+        </div>
+      )}
+
+      {/* Official Rules PDF Modal */}
+      {rulesPdfOpen && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 animate-fadeIn">
+          <div className="hp-parchment border border-[#8c6723] rounded-lg max-w-3xl w-full h-[88vh] flex flex-col shadow-2xl animate-modalReveal overflow-hidden">
+            <div className="px-4 py-3 border-b border-[#8c6723]/50 flex items-center justify-between gap-2 bg-[#740001] text-[#f5ebd6]">
+              <div className="flex items-center gap-2 min-w-0">
+                <FileText className="w-4 h-4 text-[#d4af37] shrink-0" />
+                <h3 className="font-display font-bold text-xs sm:text-sm uppercase tracking-wider truncate">
+                  Official Rules · စည်းမျဉ်းစည်းကမ်းများ (PDF)
+                </h3>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <a
+                  href="/rules.pdf"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-2.5 py-1 rounded-md bg-white/10 hover:bg-white/20 border border-[#d4af37]/50 text-[11px] font-semibold text-[#f5ebd6] inline-flex items-center gap-1"
+                >
+                  <ExternalLink className="w-3 h-3 text-[#d4af37]" />
+                  <span>Open / Save</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setRulesPdfOpen(false)}
+                  className="p-1.5 rounded-md hover:bg-white/15 text-[#f5ebd6] cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+            <div className="flex-1 bg-[#2a241d] relative">
+              <iframe
+                src="/rules.pdf"
+                title="Voting Rules PDF"
+                className="w-full h-full border-0"
+              />
+            </div>
+          </div>
         </div>
       )}
 
