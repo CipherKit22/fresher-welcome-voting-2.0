@@ -480,12 +480,23 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                 </button>
               </div>
             </div>
-            <div className="flex-1 bg-[#2a241d] relative">
-              <iframe
-                src="/rules.pdf"
-                title="Voting Rules PDF"
-                className="w-full h-full border-0"
-              />
+            <div className="flex-1 bg-[#2a241d] overflow-y-auto p-3 sm:p-4 space-y-3">
+              {[1, 2, 3, 4, 5, 6, 7].map((pageNum) => (
+                <div
+                  key={pageNum}
+                  className="bg-white rounded-md shadow-lg overflow-hidden border border-[#8c6723]/40"
+                >
+                  <img
+                    src={`/rules-pages/page-${pageNum}.webp`}
+                    alt={`Voting Rules Page ${pageNum}`}
+                    loading={pageNum === 1 ? 'eager' : 'lazy'}
+                    className="w-full h-auto block"
+                  />
+                  <div className="bg-[#f1e3c4] border-t border-[#8c6723]/30 py-1 text-center font-mono text-[10px] font-semibold text-[#5a432e]">
+                    Page {pageNum} / 7
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         </div>
