@@ -193,6 +193,12 @@ const App: React.FC = () => {
     };
   }, []);
 
+  const isAdmin = Boolean(adminSession);
+  const isCommittee = adminSession?.role === AdminRole.Committee;
+  const isVolunteer = adminSession?.role === AdminRole.Volunteer;
+  const isTelegram =
+    getTelegramContext().isInsideTelegram || Boolean(telegramUser.isTelegramWebApp);
+
   const renderContent = () => {
     if (projectorData && !isTelegram) {
       return (
@@ -312,12 +318,6 @@ const App: React.FC = () => {
       </div>
     );
   }
-
-  const isAdmin = Boolean(adminSession);
-  const isCommittee = adminSession?.role === AdminRole.Committee;
-  const isVolunteer = adminSession?.role === AdminRole.Volunteer;
-  const isTelegram =
-    getTelegramContext().isInsideTelegram || Boolean(telegramUser.isTelegramWebApp);
 
   if (view === 'admin-dashboard' && adminSession) {
     return (
