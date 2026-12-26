@@ -203,13 +203,13 @@ const App: React.FC = () => {
     if (projectorData && !isTelegram) {
       return (
         <ProjectorReveal
-          candidates={projectorData.candidates}
-          kingId={projectorData.winnerConfig.kingId}
-          queenId={projectorData.winnerConfig.queenId}
-          princeId={projectorData.winnerConfig.princeId ?? null}
-          princessId={projectorData.winnerConfig.princessId ?? null}
-          eventInfoConfig={projectorData.eventInfoConfig}
-          totalVotes={projectorData.totalVotes}
+          candidates={Array.isArray(projectorData.candidates) ? projectorData.candidates : []}
+          kingId={projectorData.winnerConfig?.kingId ?? null}
+          queenId={projectorData.winnerConfig?.queenId ?? null}
+          princeId={projectorData.winnerConfig?.princeId ?? null}
+          princessId={projectorData.winnerConfig?.princessId ?? null}
+          eventInfoConfig={projectorData.eventInfoConfig || eventInfoConfig}
+          totalVotes={typeof projectorData.totalVotes === 'number' ? projectorData.totalVotes : undefined}
           onExit={() => setProjectorData(null)}
         />
       );
