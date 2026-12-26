@@ -1754,6 +1754,75 @@ export function createApiApp() {
     }
   });
 
+  app.post('/api/projector/login', async (req: Request, res: Response) => {
+    try {
+      const expectedUser = (process.env.PROJECTOR_USERNAME || 'tayzar').trim();
+      const expectedPass = (process.env.PROJECTOR_PASSWORD || '220918').trim();
+      const username = String(req.body?.username || '').trim();
+      const password = String(req.body?.password || '');
+
+      const userMatch =
+        username.length === expectedUser.length &&
+        crypto.timingSafeEqual(Buffer.from(username), Buffer.from(expectedUser));
+      const passMatch =
+        password.length === expectedPass.length &&
+        crypto.timingSafeEqual(Buffer.from(password), Buffer.from(expectedPass));
+
+      if (!userMatch || !passMatch) {
+        res.status(401).json({ error: 'Invalid username or password.' });
+        return;
+      }
+
+      const [candidates, votes, winnerConfig, eventInfoConfig] = await Promise.all([
+        listCandidates(),
+        listVotes(),
+        getAppConfigValue<WinnerConfigRecord>('winner_config', {
+          isAnnounced: false,
+          kingId: null,
+          queenId: null,
+          princeId: null,
+          princessId: null,
+        }),
+        getAppConfigValue<EventInfoConfigRecord>(
+          'event_info_config',
+          DEFAULT_EVENT_INFO_CONFIG
+        ),
+      ]);
+
+      const tally: { Male: Record<string, number>; Female: Record<string, number> } = {
+        Male: {},
+        Female: {},
+      };
+      for (const v of votes) {
+        if (v.kingId) tally.Male[v.kingId] = (tally.Male[v.kingId] || 0) + 1;
+        if (v.queenId) tally.Female[v.queenId] = (tally.Female[v.queenId] || 0) + 1;
+      }
+
+      const sortedMales = [...candidates]
+        .filter((c) => c.gender === 'Male')
+        .sort((a, b) => (tally.Male[b.id] || 0) - (tally.Male[a.id] || 0));
+      const sortedFemales = [...candidates]
+        .filter((c) => c.gender === 'Female')
+        .sort((a, b) => (tally.Female[b.id] || 0) - (tally.Female[a.id] || 0));
+
+      res.json({
+        success: true,
+        candidates,
+        eventInfoConfig,
+        totalVotes: votes.length,
+        winnerConfig: {
+          ...winnerConfig,
+          kingId: winnerConfig.kingId || sortedMales[0]?.id || null,
+          princeId: winnerConfig.princeId || sortedMales[1]?.id || null,
+          queenId: winnerConfig.queenId || sortedFemales[0]?.id || null,
+          princessId: winnerConfig.princessId || sortedFemales[1]?.id || null,
+        },
+      });
+    } catch (err: any) {
+      res.status(500).json({ error: err?.message || 'Projector login failed' });
+    }
+  });
+
   app.post('/api/votes/my-activity', async (req: Request, res: Response) => {
     try {
       const { identity, error } = resolveTelegramIdentity(req.body);

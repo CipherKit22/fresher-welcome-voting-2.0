@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   ChevronRight,
   Clock,
@@ -18,7 +18,11 @@ import {
   VotingStatusConfig,
 } from '../types';
 import { APP_LOGO_PATH, DEFAULT_EVENT_INFO } from '../constants';
-import { fetchMyVoteActivity } from '../services/apiService';
+import {
+  fetchMyVoteActivity,
+  loginProjectorReveal,
+  ProjectorLoginResponse,
+} from '../services/apiService';
 import { HogwartsDivider, VintageCorners } from './HogwartsDecor';
 import SortingHat3D from './SortingHat3D';
 
@@ -34,6 +38,7 @@ interface WelcomeScreenProps {
   isCommittee?: boolean;
   isVolunteer?: boolean;
   onOpenAdmin?: () => void;
+  onOpenProjector?: (data: ProjectorLoginResponse) => void;
   sessionError?: string;
 }
 
@@ -49,6 +54,7 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   isCommittee = false,
   isVolunteer = false,
   onOpenAdmin,
+  onOpenProjector,
   sessionError,
 }) => {
   const [logoHidden, setLogoHidden] = useState(false);
@@ -56,6 +62,47 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   const [activityLoading, setActivityLoading] = useState(false);
   const [activityError, setActivityError] = useState('');
   const [activities, setActivities] = useState<VoteActivityRecord[]>([]);
+
+  // Secret 10-tap logo trigger (web browser only)
+  const logoTapCountRef = useRef(0);
+  const lastLogoTapRef = useRef(0);
+  const [projectorLoginOpen, setProjectorLoginOpen] = useState(false);
+  const [projUsername, setProjUsername] = useState('');
+  const [projPassword, setProjPassword] = useState('');
+  const [projLoading, setProjLoading] = useState(false);
+  const [projError, setProjError] = useState('');
+
+  const handleLogoTap = () => {
+    if (isTelegram || !onOpenProjector) return;
+    const now = Date.now();
+    const next = now - lastLogoTapRef.current <= 1500 ? logoTapCountRef.current + 1 : 1;
+    lastLogoTapRef.current = now;
+    if (next >= 10) {
+      logoTapCountRef.current = 0;
+      setProjError('');
+      setProjUsername('');
+      setProjPassword('');
+      setProjectorLoginOpen(true);
+    } else {
+      logoTapCountRef.current = next;
+    }
+  };
+
+  const handleProjectorLoginSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!onOpenProjector || projLoading) return;
+    setProjError('');
+    setProjLoading(true);
+    try {
+      const res = await loginProjectorReveal(projUsername.trim(), projPassword);
+      setProjectorLoginOpen(false);
+      onOpenProjector(res);
+    } catch (err: any) {
+      setProjError(err?.message || 'Invalid credentials');
+    } finally {
+      setProjLoading(false);
+    }
+  };
 
   const isLocked = Boolean(
     eventStartTime &&
@@ -91,8 +138,9 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               src={APP_LOGO_PATH}
               alt="TU Hmawbi Logo"
               referrerPolicy="no-referrer"
+              onClick={handleLogoTap}
               onError={() => setLogoHidden(true)}
-              className="w-20 h-24 sm:w-24 sm:h-28 object-contain animate-softFloat drop-shadow-[0_0_16px_rgba(212,175,55,0.42)]"
+              className="w-20 h-24 sm:w-24 sm:h-28 object-contain animate-softFloat drop-shadow-[0_0_16px_rgba(212,175,55,0.42)] select-none"
             />
           )}
           <div className="space-y-1">
@@ -317,6 +365,77 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           CEIT 4th year Tay Zar Min Htay
         </p>
       </footer>
+
+      {/* Secret Projector Reveal Login Modal (Web Browser Only) */}
+      {projectorLoginOpen && !isTelegram && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 animate-fadeIn">
+          <form
+            onSubmit={handleProjectorLoginSubmit}
+            className="hp-parchment border border-[#8c6723] rounded-lg max-w-sm w-full p-6 space-y-4 shadow-2xl animate-modalReveal text-[#2a1d12]"
+          >
+            <div className="flex items-center justify-between gap-2 border-b border-[#8c6723]/35 pb-3">
+              <div className="flex items-center gap-2">
+                <Lock className="w-4 h-4 text-[#740001]" />
+                <h3 className="font-display font-bold text-sm uppercase tracking-wider text-[#2a1d12]">
+                  Projector Access
+                </h3>
+              </div>
+              <button
+                type="button"
+                disabled={projLoading}
+                onClick={() => setProjectorLoginOpen(false)}
+                className="p-1 text-[#59422f] hover:text-[#2a1d12] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-bold text-[#463526] mb-1">
+                  Username
+                </label>
+                <input
+                  type="text"
+                  required
+                  autoComplete="off"
+                  value={projUsername}
+                  onChange={(e) => setProjUsername(e.target.value)}
+                  className="w-full min-h-[42px] bg-[#faf4e6] border border-[#8c6723]/75 rounded-md px-3.5 py-2 text-sm text-[#2a1d12] focus:outline-none focus:border-[#740001]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-[#463526] mb-1">
+                  Password
+                </label>
+                <input
+                  type="password"
+                  required
+                  autoComplete="off"
+                  value={projPassword}
+                  onChange={(e) => setProjPassword(e.target.value)}
+                  className="w-full min-h-[42px] bg-[#faf4e6] border border-[#8c6723]/75 rounded-md px-3.5 py-2 text-sm text-[#2a1d12] focus:outline-none focus:border-[#740001]"
+                />
+              </div>
+            </div>
+
+            {projError && (
+              <div className="p-2.5 rounded-md bg-[#f4d8d8] border border-[#740001]/60 text-xs font-semibold text-[#660b0b]">
+                {projError}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={projLoading}
+              className="hp-btn-shimmer w-full min-h-[44px] rounded-md hp-wax-seal border border-[#d4af37] text-[#f7e7c4] font-display text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+            >
+              {projLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+              <span>{projLoading ? 'Verifying...' : 'Enter Projector Mode'}</span>
+            </button>
+          </form>
+        </div>
+      )}
 
       {/* My Voting Activity Modal */}
       {activityOpen && (

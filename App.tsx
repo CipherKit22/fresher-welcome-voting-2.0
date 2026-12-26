@@ -6,6 +6,7 @@ import IdentityWizard from './components/IdentityWizard';
 import VoteReceipt from './components/VoteReceipt';
 import AdminDashboard from './components/AdminDashboard';
 import WinnerReveal from './components/WinnerReveal';
+import ProjectorReveal from './components/ProjectorReveal';
 import { HogwartsDivider, MagicalBackdrop } from './components/HogwartsDecor';
 import BackgroundMusic from './components/BackgroundMusic';
 import {
@@ -26,6 +27,7 @@ import {
 import {
   fetchPublicBootstrap,
   initTelegramSession,
+  ProjectorLoginResponse,
   SubmitVoteReceipt,
 } from './services/apiService';
 import { getTelegramContext } from './src/utils/telegram';
@@ -74,6 +76,7 @@ const App: React.FC = () => {
     username: string;
   } | null>(null);
   const [sessionError, setSessionError] = useState<string>('');
+  const [projectorData, setProjectorData] = useState<ProjectorLoginResponse | null>(null);
 
   const loadBootstrap = async () => {
     try {
@@ -191,6 +194,21 @@ const App: React.FC = () => {
   }, []);
 
   const renderContent = () => {
+    if (projectorData && !isTelegram) {
+      return (
+        <ProjectorReveal
+          candidates={projectorData.candidates}
+          kingId={projectorData.winnerConfig.kingId}
+          queenId={projectorData.winnerConfig.queenId}
+          princeId={projectorData.winnerConfig.princeId ?? null}
+          princessId={projectorData.winnerConfig.princessId ?? null}
+          eventInfoConfig={projectorData.eventInfoConfig}
+          totalVotes={projectorData.totalVotes}
+          onExit={() => setProjectorData(null)}
+        />
+      );
+    }
+
     if (loading) {
       return (
         <div className="relative min-h-screen flex flex-col items-center justify-center px-6 text-center overflow-hidden">
@@ -331,6 +349,7 @@ const App: React.FC = () => {
             isCommittee={isCommittee}
             isVolunteer={isVolunteer}
             onOpenAdmin={() => setView('admin-dashboard')}
+            onOpenProjector={(data) => setProjectorData(data)}
             sessionError={sessionError}
           />
         </div>
@@ -355,6 +374,7 @@ const App: React.FC = () => {
             isCommittee={isCommittee}
             isVolunteer={isVolunteer}
             onOpenAdmin={() => setView('admin-dashboard')}
+            onOpenProjector={(data) => setProjectorData(data)}
             sessionError={sessionError}
           />
         </div>

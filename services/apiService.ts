@@ -98,6 +98,20 @@ export const fetchMyVoteActivity = () => {
   });
 };
 
+export interface ProjectorLoginResponse {
+  success: boolean;
+  candidates: Candidate[];
+  eventInfoConfig: EventInfoConfig;
+  totalVotes: number;
+  winnerConfig: WinnerConfig;
+}
+
+export const loginProjectorReveal = (username: string, password: string) =>
+  requestJson<ProjectorLoginResponse>('/api/projector/login', {
+    method: 'POST',
+    body: JSON.stringify({ username, password }),
+  });
+
 export interface TelegramSessionResponse {
   telegramUser: TelegramUserInfo | null;
   hasVoted: boolean;
