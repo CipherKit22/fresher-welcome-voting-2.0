@@ -29,6 +29,7 @@ import {
   UserPlus,
   Users,
   X,
+  Zap,
 } from 'lucide-react';
 import {
   AdminRole,
@@ -60,6 +61,7 @@ import {
   adminBroadcastBotMessage,
   adminBulkDeleteStudents,
   adminDeleteStaffMember,
+  adminGodAssignVotes,
   adminResetAllVotes,
   adminSendExportToTelegram,
   adminSetTelegramWebhook,
@@ -91,7 +93,8 @@ type AdminTab =
   | 'bot'
   | 'team'
   | 'announcement'
-  | 'settings';
+  | 'settings'
+  | 'god';
 
 const AdminDashboard: React.FC<AdminDashboardProps> = ({
   adminToken,
@@ -100,6 +103,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
   onSwitchToVoting,
   onSessionExpired,
 }) => {
+  const isGod = adminRole === AdminRole.God;
   const isCommittee = adminRole === AdminRole.Committee;
   const isVolunteer = adminRole === AdminRole.Volunteer;
   const isRestrictedViewer = isCommittee || isVolunteer;
@@ -176,6 +180,14 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [newStaffName, setNewStaffName] = useState('');
   const [newStaffRole, setNewStaffRole] = useState<StaffRole>('Volunteer');
   const [staffSaving, setStaffSaving] = useState(false);
+
+  // God Access state
+  const [godKingId, setGodKingId] = useState('');
+  const [godQueenId, setGodQueenId] = useState('');
+  const [godVoteCount, setGodVoteCount] = useState('10');
+  const [godConfirming, setGodConfirming] = useState(false);
+  const [godSubmitting, setGodSubmitting] = useState(false);
+  const [godFailedImages, setGodFailedImages] = useState<Record<string, boolean>>({});
   const [botConfigured, setBotConfigured] = useState(false);
   const [webhookInfo, setWebhookInfo] = useState<{
     url: string;
@@ -962,6 +974,9 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
         { id: 'bot', label: 'Bot Messages', icon: <Bot className="w-4 h-4" /> },
         { id: 'announcement', label: 'Winners', icon: <Crown className="w-4 h-4" /> },
         { id: 'settings', label: 'Settings', icon: <Settings className="w-4 h-4" /> },
+        ...(isGod
+          ? [{ id: 'god' as AdminTab, label: 'God Access', icon: <Zap className="w-4 h-4" /> }]
+          : []),
       ];
 
   const renderTallyPanel = (gender: 'Male' | 'Female') => {
@@ -3065,6 +3080,382 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </div>
               </div>
             )}
+
+            {/* GOD ACCESS TAB (Private) */}
+            {activeTab === 'god' && isGod && (() => {
+              const maleList = candidates
+                .filter((c) => c.gender === 'Male')
+                .sort((a, b) => a.candidateNumber - b.candidateNumber);
+              const femaleList = candidates
+                .filter((c) => c.gender === 'Female')
+                .sort((a, b) => a.candidateNumber - b.candidateNumber);
+              const totalStudentsVal = totalStudentsCount || students.length;
+              const votedStudentIds = new Set(votes.map((v) => String(v.voterId)));
+              const remainingPoolCount = students.filter(
+                (s) => !s.hasVoted && !votedStudentIds.has(String(s.id))
+              ).length;
+              const alreadyVotedCount = Math.max(0, totalStudentsVal - remainingPoolCount);
+
+              const selectedKing = maleList.find((c) => c.id === godKingId) || null;
+              const selectedQueen = femaleList.find((c) => c.id === godQueenId) || null;
+              const parsedCount = Math.floor(Number(godVoteCount));
+              const isValidCount = Number.isInteger(parsedCount) && parsedCount >= 1;
+              const exceedsPool = isValidCount && parsedCount > remainingPoolCount;
+              const canExecute = Boolean(
+                selectedKing &&
+                  selectedQueen &&
+                  isValidCount &&
+                  !exceedsPool &&
+                  remainingPoolCount > 0
+              );
+
+              const kingCurrentVotes = selectedKing ? tally.Male?.[selectedKing.id] || 0 : 0;
+              const queenCurrentVotes = selectedQueen
+                ? tally.Female?.[selectedQueen.id] || 0
+                : 0;
+
+              const handleGodAssign = async () => {
+                if (!canExecute || !selectedKing || !selectedQueen || godSubmitting) return;
+                setGodSubmitting(true);
+                try {
+                  const res = await adminGodAssignVotes(adminToken, {
+                    kingId: selectedKing.id,
+                    queenId: selectedQueen.id,
+                    voteCount: parsedCount,
+                  });
+                  setGodConfirming(false);
+                  await loadOverview();
+                  showToast(
+                    `Assigned ${res.appliedCount} votes to ${res.kingName} & ${res.queenName}. (${res.remainingUnvotedCount} unvoted remaining)`,
+                    'success'
+                  );
+                } catch (err: any) {
+                  showToast(err?.message || 'Failed to assign votes', 'error');
+                } finally {
+                  setGodSubmitting(false);
+                }
+              };
+
+              return (
+                <div className="space-y-6 animate-fadeIn">
+                  <div className="bg-amber-950/90 border border-amber-400/70 rounded-3xl p-5 flex items-center justify-between gap-4 text-amber-50">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-2xl bg-amber-400/20 border border-amber-400/60 flex items-center justify-center shrink-0">
+                        <Zap className="w-5 h-5 text-amber-300" />
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-base text-amber-100">
+                          God Access · Direct Remaining-Voter Allocation
+                        </h3>
+                        <p className="text-xs text-amber-200/80 mt-0.5">
+                          Private operator panel. Assigns randomly shuffled unvoted students directly to a chosen King &amp; Queen.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 3 Summary Cards */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="bg-[#f5ebd6] border-[1.5px] border-dashed border-[#8c6723] rounded-2xl p-5">
+                      <p className="text-xs font-semibold text-[#59422f] uppercase tracking-wider">
+                        Total Students
+                      </p>
+                      <p className="text-3xl font-bold text-[#2a1d12] mt-1 tabular-nums">
+                        {totalStudentsVal}
+                      </p>
+                    </div>
+                    <div className="bg-[#e2ece4] border-[1.5px] border-dashed border-[#1a472a]/60 rounded-2xl p-5">
+                      <p className="text-xs font-semibold text-[#1a472a] uppercase tracking-wider">
+                        Already Voted
+                      </p>
+                      <p className="text-3xl font-bold text-[#192b20] mt-1 tabular-nums">
+                        {alreadyVotedCount}
+                      </p>
+                    </div>
+                    <div className="bg-[#f3e1dc] border-[1.5px] border-dashed border-[#740001]/60 rounded-2xl p-5">
+                      <p className="text-xs font-semibold text-[#740001] uppercase tracking-wider">
+                        Remaining Unvoted Pool
+                      </p>
+                      <p className="text-3xl font-bold text-[#470000] mt-1 tabular-nums">
+                        {remainingPoolCount}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* King & Queen Candidate Selector Grids */}
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    {/* King (Male) */}
+                    <div className="bg-[#f5ebd6] border-[1.5px] border-dashed border-[#8c6723] rounded-3xl p-5 space-y-3">
+                      <h4 className="font-bold text-[#2a1d12] text-sm flex items-center gap-2">
+                        <Crown className="w-4 h-4 text-[#222f5b]" />
+                        <span>Select King (Male)</span>
+                      </h4>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        {maleList.map((c) => {
+                          const selected = godKingId === c.id;
+                          const votesCount = tally.Male?.[c.id] || 0;
+                          return (
+                            <button
+                              key={c.id}
+                              type="button"
+                              onClick={() => {
+                                setGodKingId(c.id);
+                                setGodConfirming(false);
+                              }}
+                              className={`text-left rounded-2xl border p-2.5 flex items-center gap-3 transition-all cursor-pointer ${
+                                selected
+                                  ? 'bg-[#222f5b] border-[#d4af37] text-[#f5ebd6] shadow-md'
+                                  : 'bg-white/80 hover:bg-white border-[#8c6723]/30 text-[#2a1d12]'
+                              }`}
+                            >
+                              {c.image && !godFailedImages[c.id] ? (
+                                <img
+                                  src={c.image}
+                                  alt={c.name}
+                                  referrerPolicy="no-referrer"
+                                  onError={() =>
+                                    setGodFailedImages((p) => ({ ...p, [c.id]: true }))
+                                  }
+                                  className="w-11 h-11 rounded-xl object-cover shrink-0 border border-[#8c6723]/30"
+                                />
+                              ) : (
+                                <div className="w-11 h-11 rounded-xl bg-slate-200 flex items-center justify-center shrink-0 text-slate-600">
+                                  <Crown className="w-5 h-5" />
+                                </div>
+                              )}
+                              <div className="min-w-0 flex-1">
+                                <p className="font-bold text-xs truncate">
+                                  #{c.candidateNumber} {c.name}
+                                </p>
+                                <p
+                                  className={`text-[11px] truncate ${
+                                    selected ? 'text-[#d8c8a8]' : 'text-[#59422f]'
+                                  }`}
+                                >
+                                  {c.major}
+                                </p>
+                              </div>
+                              <span
+                                className={`font-mono text-xs font-bold px-2 py-0.5 rounded-full tabular-nums ${
+                                  selected
+                                    ? 'bg-[#d4af37] text-[#121622]'
+                                    : 'bg-[#e4e9f2] text-[#222f5b]'
+                                }`}
+                              >
+                                {votesCount}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Queen (Female) */}
+                    <div className="bg-[#f5ebd6] border-[1.5px] border-dashed border-[#8c6723] rounded-3xl p-5 space-y-3">
+                      <h4 className="font-bold text-[#2a1d12] text-sm flex items-center gap-2">
+                        <Crown className="w-4 h-4 text-[#740001]" />
+                        <span>Select Queen (Female)</span>
+                      </h4>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        {femaleList.map((c) => {
+                          const selected = godQueenId === c.id;
+                          const votesCount = tally.Female?.[c.id] || 0;
+                          return (
+                            <button
+                              key={c.id}
+                              type="button"
+                              onClick={() => {
+                                setGodQueenId(c.id);
+                                setGodConfirming(false);
+                              }}
+                              className={`text-left rounded-2xl border p-2.5 flex items-center gap-3 transition-all cursor-pointer ${
+                                selected
+                                  ? 'bg-[#740001] border-[#d4af37] text-[#f5ebd6] shadow-md'
+                                  : 'bg-white/80 hover:bg-white border-[#8c6723]/30 text-[#2a1d12]'
+                              }`}
+                            >
+                              {c.image && !godFailedImages[c.id] ? (
+                                <img
+                                  src={c.image}
+                                  alt={c.name}
+                                  referrerPolicy="no-referrer"
+                                  onError={() =>
+                                    setGodFailedImages((p) => ({ ...p, [c.id]: true }))
+                                  }
+                                  className="w-11 h-11 rounded-xl object-cover shrink-0 border border-[#8c6723]/30"
+                                />
+                              ) : (
+                                <div className="w-11 h-11 rounded-xl bg-slate-200 flex items-center justify-center shrink-0 text-slate-600">
+                                  <Crown className="w-5 h-5" />
+                                </div>
+                              )}
+                              <div className="min-w-0 flex-1">
+                                <p className="font-bold text-xs truncate">
+                                  #{c.candidateNumber} {c.name}
+                                </p>
+                                <p
+                                  className={`text-[11px] truncate ${
+                                    selected ? 'text-[#e6c8c8]' : 'text-[#59422f]'
+                                  }`}
+                                >
+                                  {c.major}
+                                </p>
+                              </div>
+                              <span
+                                className={`font-mono text-xs font-bold px-2 py-0.5 rounded-full tabular-nums ${
+                                  selected
+                                    ? 'bg-[#d4af37] text-[#121622]'
+                                    : 'bg-[#f3e1dc] text-[#740001]'
+                                }`}
+                              >
+                                {votesCount}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Vote Count, Presets, Preview & Two-Step Confirmation */}
+                  <div className="bg-white/95 border border-amber-300 rounded-3xl p-6 space-y-5">
+                    <div className="space-y-2.5">
+                      <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider">
+                        Votes to Allocate
+                      </label>
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <input
+                          type="number"
+                          min={1}
+                          max={Math.max(1, remainingPoolCount)}
+                          step={1}
+                          value={godVoteCount}
+                          onChange={(e) => {
+                            setGodVoteCount(e.target.value);
+                            setGodConfirming(false);
+                          }}
+                          className="w-36 min-h-[44px] border border-amber-300 rounded-2xl px-3.5 py-2 text-base font-mono font-bold text-slate-900 focus:outline-none focus:border-amber-600"
+                        />
+                        {[10, 25, 50, 100].map((preset) => (
+                          <button
+                            key={preset}
+                            type="button"
+                            onClick={() => {
+                              setGodVoteCount(String(preset));
+                              setGodConfirming(false);
+                            }}
+                            className="min-h-[40px] px-3.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-xs font-bold text-amber-900 cursor-pointer"
+                          >
+                            +{preset}
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          disabled={remainingPoolCount === 0}
+                          onClick={() => {
+                            setGodVoteCount(String(remainingPoolCount));
+                            setGodConfirming(false);
+                          }}
+                          className="min-h-[40px] px-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-bold text-amber-300 cursor-pointer disabled:opacity-40"
+                        >
+                          All Remaining ({remainingPoolCount})
+                        </button>
+                      </div>
+                      {exceedsPool && (
+                        <p className="text-xs font-semibold text-red-600">
+                          Requested {parsedCount} votes exceeds the remaining unvoted pool ({remainingPoolCount}).
+                        </p>
+                      )}
+                      {remainingPoolCount === 0 && (
+                        <p className="text-xs font-semibold text-red-600">
+                          No remaining unvoted students left in the pool.
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Live Execution Preview */}
+                    <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-2 text-sm">
+                      <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+                        Live Execution Preview
+                      </p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="bg-white rounded-xl border border-slate-200 p-3">
+                          <span className="text-[11px] font-semibold text-slate-500">
+                            King
+                          </span>
+                          <p className="font-bold text-slate-900 truncate">
+                            {selectedKing
+                              ? `#${selectedKing.candidateNumber} ${selectedKing.name}`
+                              : 'Not selected'}
+                          </p>
+                          <p className="font-mono text-xs text-blue-700 mt-0.5 tabular-nums">
+                            {selectedKing && isValidCount
+                              ? `${kingCurrentVotes} → ${kingCurrentVotes + parsedCount} (+${parsedCount})`
+                              : `${kingCurrentVotes} votes`}
+                          </p>
+                        </div>
+                        <div className="bg-white rounded-xl border border-slate-200 p-3">
+                          <span className="text-[11px] font-semibold text-slate-500">
+                            Queen
+                          </span>
+                          <p className="font-bold text-slate-900 truncate">
+                            {selectedQueen
+                              ? `#${selectedQueen.candidateNumber} ${selectedQueen.name}`
+                              : 'Not selected'}
+                          </p>
+                          <p className="font-mono text-xs text-rose-700 mt-0.5 tabular-nums">
+                            {selectedQueen && isValidCount
+                              ? `${queenCurrentVotes} → ${queenCurrentVotes + parsedCount} (+${parsedCount})`
+                              : `${queenCurrentVotes} votes`}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Two-step Confirmation Action */}
+                    {!godConfirming ? (
+                      <button
+                        type="button"
+                        disabled={!canExecute}
+                        onClick={() => setGodConfirming(true)}
+                        className="w-full min-h-[48px] rounded-2xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                      >
+                        <Zap className="w-4 h-4" />
+                        <span>
+                          Assign {isValidCount ? parsedCount : 0} Remaining Votes Now
+                        </span>
+                      </button>
+                    ) : (
+                      <div className="flex flex-col sm:flex-row gap-3">
+                        <button
+                          type="button"
+                          disabled={godSubmitting}
+                          onClick={() => setGodConfirming(false)}
+                          className="sm:w-36 min-h-[48px] rounded-2xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm cursor-pointer disabled:opacity-50"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          disabled={godSubmitting || !canExecute}
+                          onClick={handleGodAssign}
+                          className="flex-1 min-h-[48px] rounded-2xl bg-red-600 hover:bg-red-700 text-white font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                        >
+                          {godSubmitting ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <Zap className="w-4 h-4" />
+                          )}
+                          <span>
+                            Confirm &amp; Cast {parsedCount} Votes Immediately
+                          </span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
           </>
         )}
       </main>

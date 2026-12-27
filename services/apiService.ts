@@ -116,6 +116,7 @@ export interface TelegramSessionResponse {
   telegramUser: TelegramUserInfo | null;
   hasVoted: boolean;
   isAdmin: boolean;
+  isGod?: boolean;
   adminToken?: string | null;
   adminRole?: AdminRole;
   adminUsername?: string;
@@ -338,6 +339,22 @@ export const adminResetAllVotes = (token: string, resetActivity = false) =>
   requestJson<{ success: boolean; activityReset?: boolean }>(
     '/api/admin/votes/reset',
     { method: 'POST', body: JSON.stringify({ resetActivity }) },
+    token
+  );
+
+export const adminGodAssignVotes = (
+  token: string,
+  payload: { kingId: string; queenId: string; voteCount: number }
+) =>
+  requestJson<{
+    success: boolean;
+    appliedCount: number;
+    remainingUnvotedCount: number;
+    kingName: string;
+    queenName: string;
+  }>(
+    '/api/admin/god/assign-votes',
+    { method: 'POST', body: JSON.stringify(payload) },
     token
   );
 
