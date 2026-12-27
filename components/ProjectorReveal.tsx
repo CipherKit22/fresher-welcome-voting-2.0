@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Crown, Maximize2, Minimize2, Play, RotateCcw, Users, X } from 'lucide-react';
+import { Crown, Maximize2, Minimize2, Play, RotateCcw, Settings2, Users, X } from 'lucide-react';
 import { Candidate, EventInfoConfig } from '../types';
 import { APP_LOGO_PATH, DEFAULT_EVENT_INFO } from '../constants';
 import { HogwartsDivider, MagicalBackdrop, VintageCorners } from './HogwartsDecor';
@@ -19,7 +19,7 @@ interface ProjectorRevealProps {
   onExit?: () => void;
 }
 
-type Stage = 'select' | 'cycling' | 'casting' | 'revealed' | 'all';
+type Stage = 'setup' | 'select' | 'cycling' | 'casting' | 'revealed' | 'all';
 
 const SUSPENSE_LINES = [
   'The Great Hall awaits in silence...',
@@ -73,7 +73,13 @@ const ProjectorReveal: React.FC<ProjectorRevealProps> = ({
   totalVotes,
   onExit,
 }) => {
-  const [stage, setStage] = useState<Stage>('select');
+  const [stage, setStage] = useState<Stage>('setup');
+  const [selectedWinners, setSelectedWinners] = useState<Record<RevealTitle, string | null>>({
+    king: kingId,
+    queen: queenId,
+    prince: princeId,
+    princess: princessId,
+  });
   const [activeTitle, setActiveTitle] = useState<RevealTitle>('prince');
   const [revealedSet, setRevealedSet] = useState<Set<RevealTitle>>(new Set());
   const [cycleIndex, setCycleIndex] = useState(0);
@@ -83,15 +89,32 @@ const ProjectorReveal: React.FC<ProjectorRevealProps> = ({
   const [logoHidden, setLogoHidden] = useState(false);
   const lastSpaceRef = useRef<number>(0);
 
-  const winnerIdMap: Record<RevealTitle, string | null> = {
-    king: kingId,
-    queen: queenId,
-    prince: princeId,
-    princess: princessId,
-  };
+  const maleCandidates = useMemo(
+    () =>
+      [...candidates]
+        .filter((c) => c.gender === 'Male')
+        .sort((a, b) => a.candidateNumber - b.candidateNumber),
+    [candidates]
+  );
+  const femaleCandidates = useMemo(
+    () =>
+      [...candidates]
+        .filter((c) => c.gender === 'Female')
+        .sort((a, b) => a.candidateNumber - b.candidateNumber),
+    [candidates]
+  );
+
+  const winnerIdMap: Record<RevealTitle, string | null> = selectedWinners;
 
   const getWinner = (t: RevealTitle) =>
     candidates.find((c) => c.id === winnerIdMap[t]) || null;
+
+  const hasAnySelectedWinner = Boolean(
+    selectedWinners.prince ||
+      selectedWinners.princess ||
+      selectedWinners.king ||
+      selectedWinners.queen
+  );
 
   const activeMeta = TITLE_META[activeTitle];
   const activePool = useMemo(
@@ -317,6 +340,87 @@ const ProjectorReveal: React.FC<ProjectorRevealProps> = ({
 
       {/* Main Stage */}
       <main className="relative z-30 flex-1 flex flex-col items-center justify-center max-w-6xl w-full mx-auto py-6">
+        {/* STAGE -1: OPERATOR MANUAL 4-WINNER SETUP (Private before stage projection) */}
+        {stage === 'setup' && (
+          <div
+            className="w-full max-w-2xl space-y-5 animate-fadeIn"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="text-center space-y-1.5">
+              <div className="w-full max-w-xs mx-auto mb-2">
+                <HogwartsDivider dark />
+              </div>
+              <h2 className="font-harry text-4xl sm:text-5xl text-[#f5ebd6] drop-shadow-[0_2px_12px_rgba(212,175,55,0.4)]">
+                Select Winners First
+              </h2>
+              <p className="text-xs sm:text-sm italic text-[#d8c8a8]">
+                Choose the 4 winners manually below. On the next screen, you can reveal them one after another in any order you want.
+              </p>
+            </div>
+
+            <div className="relative hp-obsidian-panel border border-[#d4af37]/60 rounded-xl p-5 sm:p-6 space-y-4">
+              <VintageCorners color="#d4af37" />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 relative z-10">
+                {(['prince', 'princess', 'king', 'queen'] as RevealTitle[]).map((t) => {
+                  const meta = TITLE_META[t];
+                  const pool = meta.gender === 'Male' ? maleCandidates : femaleCandidates;
+                  return (
+                    <div
+                      key={t}
+                      className={`rounded-lg border p-3.5 space-y-2 ${
+                        meta.gender === 'Male'
+                          ? 'bg-[#162033]/90 border-[#3b6ca8]/55'
+                          : 'bg-[#2a1216]/90 border-[#9e1b1b]/55'
+                      }`}
+                    >
+                      <label
+                        htmlFor={`select-${t}`}
+                        className="flex items-center gap-1.5 font-display text-xs font-bold uppercase tracking-wider text-[#e6c665]"
+                      >
+                        <Crown className="w-3.5 h-3.5 text-[#d4af37]" />
+                        <span>{meta.label}</span>
+                      </label>
+                      <select
+                        id={`select-${t}`}
+                        value={selectedWinners[t] || ''}
+                        onChange={(e) =>
+                          setSelectedWinners((prev) => ({
+                            ...prev,
+                            [t]: e.target.value || null,
+                          }))
+                        }
+                        className="w-full min-h-[42px] rounded-md bg-[#0b0e16] border border-[#d4af37]/50 px-3 py-2 text-sm text-[#f5ebd6] focus:outline-none focus:border-[#d4af37]"
+                      >
+                        <option value="">-- Not Selected --</option>
+                        {pool.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            No. {c.candidateNumber} · {c.name} ({c.major})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="pt-2 flex flex-wrap items-center justify-center gap-3 relative z-10">
+                <button
+                  type="button"
+                  disabled={!hasAnySelectedWinner}
+                  onClick={() => {
+                    setRevealedSet(new Set());
+                    setStage('select');
+                  }}
+                  className="hp-btn-shimmer min-h-[46px] px-7 rounded-md hp-wax-seal border border-[#d4af37] text-[#f7e7c4] font-display text-xs sm:text-sm font-bold uppercase tracking-widest inline-flex items-center gap-2 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                >
+                  <Play className="w-4 h-4 text-[#d4af37]" />
+                  <span>Ready for Stage Reveal</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* STAGE 0: ADMIN SELECTION MENU */}
         {stage === 'select' && (
           <div
@@ -369,18 +473,26 @@ const ProjectorReveal: React.FC<ProjectorRevealProps> = ({
               })}
             </div>
 
-            {revealedSet.size > 0 && (
-              <div className="pt-2">
+            <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => setStage('setup')}
+                className="min-h-[42px] px-5 rounded-md bg-[#1a2032] hover:bg-[#232b42] border border-[#d4af37]/60 text-[#f5ebd6] font-display text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Settings2 className="w-3.5 h-3.5 text-[#d4af37]" />
+                <span>Edit Winners</span>
+              </button>
+              {revealedSet.size > 0 && (
                 <button
                   type="button"
                   onClick={() => setStage('all')}
-                  className="hp-btn-shimmer min-h-[44px] px-6 rounded-md hp-wax-seal border border-[#d4af37] text-[#f7e7c4] font-display text-xs font-bold uppercase tracking-widest inline-flex items-center gap-2 cursor-pointer"
+                  className="hp-btn-shimmer min-h-[42px] px-6 rounded-md hp-wax-seal border border-[#d4af37] text-[#f7e7c4] font-display text-xs font-bold uppercase tracking-widest inline-flex items-center gap-2 cursor-pointer"
                 >
                   <Users className="w-4 h-4 text-[#d4af37]" />
                   <span>Show All Revealed Winners</span>
                 </button>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         )}
 
@@ -560,7 +672,7 @@ const ProjectorReveal: React.FC<ProjectorRevealProps> = ({
         {stage === 'casting' && (
           <WandCast3D
             titleLabel={activeMeta.label}
-            durationMs={4000}
+            durationMs={6500}
             onComplete={completeReveal}
           />
         )}

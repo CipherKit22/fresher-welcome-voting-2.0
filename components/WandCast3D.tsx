@@ -80,7 +80,7 @@ function normalizeWandPart(raw: THREE.BufferGeometry): {
 const WandCast3D: React.FC<WandCast3DProps> = ({
   titleLabel,
   onComplete,
-  durationMs = 4000,
+  durationMs = 6500,
 }) => {
   const glContainerRef = useRef<HTMLDivElement | null>(null);
   const sparkCanvasRef = useRef<HTMLCanvasElement | null>(null);
