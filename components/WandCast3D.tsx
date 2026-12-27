@@ -118,37 +118,35 @@ const WandCast3D: React.FC<WandCast3DProps> = ({
     const spawnTrailSparks = (sx: number, sy: number, count: number, power = 1) => {
       for (let i = 0; i < count; i++) {
         const angle = Math.random() * Math.PI * 2;
-        const speed = (0.4 + Math.random() * 2.2) * power;
+        const speed = (0.3 + Math.random() * 1.4) * power;
         sparks.push({
-          x: sx + (Math.random() - 0.5) * 10,
-          y: sy + (Math.random() - 0.5) * 10,
+          x: sx + (Math.random() - 0.5) * 6,
+          y: sy + (Math.random() - 0.5) * 6,
           vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - 0.35,
-          size: 1.4 + Math.random() * 3.4,
-          alpha: 0.95,
-          decay: 0.012 + Math.random() * 0.018,
+          vy: Math.sin(angle) * speed - 0.25,
+          size: 1.0 + Math.random() * 2.4,
+          alpha: 0.85,
+          decay: 0.011 + Math.random() * 0.014,
           color: SPARK_COLORS[Math.floor(Math.random() * SPARK_COLORS.length)],
-          glow: 8 + Math.random() * 14,
+          glow: 6 + Math.random() * 8,
         });
       }
     };
 
-    const spawnGrandBurst = (sx: number, sy: number) => {
-      for (let i = 0; i < 180; i++) {
-        const angle = (i / 180) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
-        const ring = i % 3;
-        const baseSpeed = ring === 0 ? 4.5 : ring === 1 ? 8.5 : 13.5;
-        const speed = baseSpeed + Math.random() * 4.5;
+    const spawnSoftBurst = (sx: number, sy: number) => {
+      for (let i = 0; i < 65; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 1.2 + Math.random() * 4.2;
         sparks.push({
           x: sx,
           y: sy,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed,
-          size: ring === 2 ? 2.2 + Math.random() * 4.2 : 1.6 + Math.random() * 3.2,
-          alpha: 1,
-          decay: 0.008 + Math.random() * 0.012,
+          size: 1.1 + Math.random() * 2.6,
+          alpha: 0.9,
+          decay: 0.012 + Math.random() * 0.012,
           color: SPARK_COLORS[Math.floor(Math.random() * SPARK_COLORS.length)],
-          glow: 14 + Math.random() * 20,
+          glow: 6 + Math.random() * 10,
         });
       }
     };
@@ -208,17 +206,17 @@ const WandCast3D: React.FC<WandCast3DProps> = ({
     const wandHolder = new THREE.Group();
     wandPivot.add(wandHolder);
 
-    // Tip luminous orb (Lumos)
-    const tipLight = new THREE.PointLight(0xffe082, 4.5, 8);
+    // Tip soft luminous point (no outer halo ring)
+    const tipLight = new THREE.PointLight(0xffe082, 2.2, 5);
     const tipOrbMat = trackMat(
       new THREE.MeshBasicMaterial({
         color: 0xfff8dc,
         transparent: true,
-        opacity: 0.95,
+        opacity: 0.9,
       })
     );
     const tipOrb = new THREE.Mesh(
-      trackGeo(new THREE.SphereGeometry(0.11, 24, 24)),
+      trackGeo(new THREE.SphereGeometry(0.055, 16, 16)),
       tipOrbMat
     );
     const tipAnchor = new THREE.Group();
@@ -226,21 +224,6 @@ const WandCast3D: React.FC<WandCast3DProps> = ({
     tipAnchor.add(tipOrb);
     tipAnchor.add(tipLight);
     wandPivot.add(tipAnchor);
-
-    // Outer halo ring on wand tip
-    const tipHaloMat = trackMat(
-      new THREE.MeshBasicMaterial({
-        color: 0xd4af37,
-        transparent: true,
-        opacity: 0.45,
-        side: THREE.DoubleSide,
-      })
-    );
-    const tipHalo = new THREE.Mesh(
-      trackGeo(new THREE.RingGeometry(0.14, 0.24, 32)),
-      tipHaloMat
-    );
-    tipAnchor.add(tipHalo);
 
     // Graceful procedural fallback wand (visible immediately before STLs finish)
     const fallbackGroup = new THREE.Group();
@@ -364,9 +347,8 @@ const WandCast3D: React.FC<WandCast3DProps> = ({
         wandPivot.rotation.z = -0.35 + Math.cos(p * Math.PI * 2) * 0.55;
         wandPivot.rotation.x = 0.22 + Math.sin(p * Math.PI * 2) * 0.18;
         wandPivot.rotation.y = p * Math.PI * 1.2;
-        tipOrb.scale.setScalar(0.85 + Math.sin(elapsed * 0.015) * 0.2);
-        tipHalo.scale.setScalar(1.0 + Math.sin(elapsed * 0.012) * 0.25);
-        tipLight.intensity = 4.2 + Math.sin(elapsed * 0.018) * 1.4;
+        tipOrb.scale.setScalar(0.85 + Math.sin(elapsed * 0.012) * 0.15);
+        tipLight.intensity = 2.0 + Math.sin(elapsed * 0.012) * 0.5;
       } else if (t < 0.74) {
         // Phase 2: Charge & dramatic flick back before casting
         setPhase((prev) => (prev === 'charge' ? prev : 'charge'));
@@ -377,11 +359,10 @@ const WandCast3D: React.FC<WandCast3DProps> = ({
         wandPivot.rotation.z = THREE.MathUtils.lerp(-0.35, -0.78, ease);
         wandPivot.rotation.x = THREE.MathUtils.lerp(0.22, 0.35, ease);
         wandPivot.rotation.y = THREE.MathUtils.lerp(Math.PI * 1.2, Math.PI * 1.85, ease);
-        tipOrb.scale.setScalar(1.05 + ease * 1.25);
-        tipHalo.scale.setScalar(1.2 + ease * 2.2);
-        tipLight.intensity = 5.5 + ease * 10;
+        tipOrb.scale.setScalar(1.0 + ease * 0.45);
+        tipLight.intensity = 2.5 + ease * 1.5;
       } else {
-        // Phase 3: Final swish-and-flick burst!
+        // Phase 3: Final swish-and-flick with soft dust release
         setPhase((prev) => (prev === 'burst' ? prev : 'burst'));
         const p = (t - 0.74) / 0.26;
         const snap = 1 - Math.pow(1 - p, 3);
@@ -390,13 +371,9 @@ const WandCast3D: React.FC<WandCast3DProps> = ({
         wandPivot.rotation.z = THREE.MathUtils.lerp(-0.78, -0.18, snap);
         wandPivot.rotation.x = THREE.MathUtils.lerp(0.35, 0.05, snap);
         wandPivot.rotation.y = THREE.MathUtils.lerp(Math.PI * 1.85, Math.PI * 2.05, snap);
-        tipOrb.scale.setScalar(2.3 + p * 1.8);
-        tipHalo.scale.setScalar(3.4 + p * 5.0);
-        tipHaloMat.opacity = Math.max(0, 0.65 * (1 - p));
-        tipLight.intensity = 15 * (1 - p * 0.4);
+        tipOrb.scale.setScalar(1.45 - p * 0.35);
+        tipLight.intensity = 3.5 * (1 - p * 0.6);
       }
-
-      tipHalo.lookAt(camera.position);
 
       // Project wand tip to 2D screen coordinates for spark emission
       wandPivot.updateMatrixWorld(true);
@@ -406,11 +383,10 @@ const WandCast3D: React.FC<WandCast3DProps> = ({
       const sy = (-tipProjected.y * 0.5 + 0.5) * ch;
 
       if (t < 0.74) {
-        spawnTrailSparks(sx, sy, t < 0.5 ? 3 : 6, t < 0.5 ? 1.15 : 1.75);
+        spawnTrailSparks(sx, sy, t < 0.5 ? 2 : 4, t < 0.5 ? 0.9 : 1.1);
       } else if (!burstTriggered) {
         burstTriggered = true;
-        spawnGrandBurst(sx, sy);
-        spawnGrandBurst(cw * 0.5, ch * 0.46);
+        spawnSoftBurst(sx, sy);
       }
 
       if (renderer) {
@@ -468,22 +444,10 @@ const WandCast3D: React.FC<WandCast3DProps> = ({
 
   return (
     <div className="fixed inset-0 z-40 flex flex-col items-center justify-center pointer-events-none">
-      {/* Dramatic radial glow behind the waving wand */}
-      <div
-        aria-hidden="true"
-        className={`absolute inset-0 transition-opacity duration-500 ${
-          phase === 'burst'
-            ? 'bg-[radial-gradient(circle_at_50%_46%,rgba(255,244,196,0.65)_0%,rgba(212,175,55,0.28)_32%,transparent_72%)] opacity-100'
-            : phase === 'charge'
-              ? 'bg-[radial-gradient(circle_at_50%_48%,rgba(212,175,55,0.34)_0%,rgba(116,0,1,0.14)_40%,transparent_72%)] opacity-100'
-              : 'bg-[radial-gradient(circle_at_50%_50%,rgba(212,175,55,0.16)_0%,transparent_64%)] opacity-100'
-        }`}
-      />
-
       {/* 3D Wand WebGL layer */}
       <div ref={glContainerRef} className="absolute inset-0" />
 
-      {/* 2D Radiating Sparks Overlay */}
+      {/* 2D Delicate Light Dust Overlay */}
       <canvas ref={sparkCanvasRef} className="absolute inset-0" />
 
       {/* Spell caption */}

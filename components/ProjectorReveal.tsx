@@ -568,11 +568,6 @@ const ProjectorReveal: React.FC<ProjectorRevealProps> = ({
         {/* STAGE 3: SINGLE WINNER REVEAL */}
         {stage === 'revealed' && activeWinner && (
           <>
-            {/* Brief golden spotlight burst flash */}
-            <div
-              aria-hidden="true"
-              className="fixed inset-0 z-40 pointer-events-none bg-[radial-gradient(circle,rgba(247,226,139,0.75)_0%,rgba(212,175,55,0.28)_45%,transparent_75%)] animate-goldenFlash"
-            />
             <div
               className="relative z-30 w-full max-w-lg space-y-5 text-center"
               onClick={(e) => e.stopPropagation()}
