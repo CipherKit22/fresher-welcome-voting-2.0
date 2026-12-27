@@ -445,8 +445,48 @@
   }
 }
 
+@keyframes spotlightCard {
+  0% {
+    opacity: 0;
+    transform: scale(0.9) translateY(16px);
+    filter: blur(3px) brightness(0.8);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1.01) translateY(0);
+    filter: blur(0) brightness(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1.035) translateY(-2px);
+    filter: blur(0) brightness(1);
+  }
+}
+
+@keyframes spotlightSweep {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+    opacity: 0;
+  }
+  35% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateX(180%) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
 .animate-rouletteCard {
   animation: rouletteCard 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-spotlightCard {
+  animation: spotlightCard 1.25s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-spotlightSweep {
+  animation: spotlightSweep 1.25s ease-in-out both;
 }
 
 .animate-ringExpand {
@@ -554,6 +594,8 @@
   .animate-snitch-hover,
   .animate-inkReveal,
   .animate-rouletteCard,
+  .animate-spotlightCard,
+  .animate-spotlightSweep,
   .animate-ringExpand,
   .animate-goldenFlash,
   .animate-winnerGrandReveal,
