@@ -118,7 +118,7 @@ export type EventScope =
   | 'Mech'
   | 'MC';
 
-export type AppTheme = 'harry-potter' | 'royal-gold' | 'modern-tech' | 'rose-garden';
+export type AppTheme = 'harry-potter' | 'modern-light';
 
 export interface EventInfoConfig {
   eventScope: EventScope;

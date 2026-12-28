@@ -76,110 +76,184 @@
   }
 }
 
-/* ---------- Non-Harry-Potter Dynamic Themes ---------- */
+/* ---------- Modern Clean (Bright Light) Theme — Complete Visual Override ---------- */
 
-html[data-theme="royal-gold"] {
+html[data-theme="modern-light"] {
   --font-harry: 'Outfit', 'Plus Jakarta Sans', 'Pyidaungsu', 'Noto Sans Myanmar', sans-serif;
   --font-display: 'Outfit', 'Plus Jakarta Sans', 'Pyidaungsu', 'Noto Sans Myanmar', sans-serif;
   --font-sans: 'Plus Jakarta Sans', 'Pyidaungsu', 'Noto Sans Myanmar', sans-serif;
 }
 
-html[data-theme="royal-gold"] body {
-  background-color: #071120;
+html[data-theme="modern-light"] .hp-only {
+  display: none !important;
+}
+
+html[data-theme="modern-light"] .hp-divider > div {
+  background: linear-gradient(to right, transparent, rgba(148, 163, 184, 0.55), transparent) !important;
+  max-width: 180px !important;
+}
+
+html[data-theme="modern-light"] body {
+  color: #0f172a;
+  background-color: #f3f7fc;
   background-image:
-    radial-gradient(circle at 20% 12%, rgba(230, 195, 106, 0.16), transparent 46%),
-    radial-gradient(circle at 82% 22%, rgba(28, 60, 114, 0.34), transparent 48%),
-    radial-gradient(circle at 70% 88%, rgba(230, 195, 106, 0.1), transparent 45%);
+    radial-gradient(circle at 12% 10%, rgba(59, 130, 246, 0.14), transparent 45%),
+    radial-gradient(circle at 88% 15%, rgba(14, 165, 233, 0.12), transparent 45%),
+    radial-gradient(circle at 75% 90%, rgba(99, 102, 241, 0.08), transparent 45%);
   letter-spacing: 0;
 }
 
-html[data-theme="royal-gold"] .font-harry {
-  letter-spacing: -0.015em;
+html[data-theme="modern-light"] .font-harry {
+  letter-spacing: -0.025em;
   font-weight: 800;
 }
 
-html[data-theme="royal-gold"] .hp-parchment {
-  background: linear-gradient(180deg, #fffdf8 0%, #f6f0e2 100%);
-  box-shadow:
-    inset 0 0 0 1px rgba(196, 158, 68, 0.3),
-    0 18px 40px rgba(3, 9, 20, 0.55);
+/* Override Harry Potter cards/panels to crisp modern white */
+html[data-theme="modern-light"] .hp-parchment {
+  background: #ffffff;
+  border: 1px solid #dbe4f0 !important;
+  border-radius: 1.25rem;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+  color: #0f172a;
 }
 
-html[data-theme="royal-gold"] .hp-wax-seal {
-  background: linear-gradient(135deg, #1b3664 0%, #0f2040 100%);
-  box-shadow: 0 6px 18px rgba(15, 32, 64, 0.45);
+html[data-theme="modern-light"] .hp-obsidian-panel {
+  background: #ffffff;
+  border: 1px solid #dbe4f0 !important;
+  border-radius: 1.25rem;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+  color: #0f172a;
 }
 
-html[data-theme="modern-tech"] {
-  --font-harry: 'Outfit', 'Plus Jakarta Sans', 'Pyidaungsu', 'Noto Sans Myanmar', sans-serif;
-  --font-display: 'Outfit', 'Plus Jakarta Sans', 'Pyidaungsu', 'Noto Sans Myanmar', sans-serif;
-  --font-sans: 'Plus Jakarta Sans', 'Pyidaungsu', 'Noto Sans Myanmar', sans-serif;
+html[data-theme="modern-light"] .hp-wax-seal {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  border-color: #1d4ed8 !important;
+  border-radius: 0.875rem;
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.28);
+  color: #ffffff !important;
 }
 
-html[data-theme="modern-tech"] body {
-  background-color: #091220;
-  background-image:
-    radial-gradient(circle at 18% 12%, rgba(56, 189, 248, 0.2), transparent 44%),
-    radial-gradient(circle at 84% 20%, rgba(14, 165, 233, 0.16), transparent 46%),
-    radial-gradient(circle at 72% 88%, rgba(99, 102, 241, 0.16), transparent 46%);
-  letter-spacing: 0;
+/* Remap leftover dark/gold inline Tailwind utilities in public pages */
+html[data-theme="modern-light"] [class*="bg-[#0b0e16]"],
+html[data-theme="modern-light"] [class*="bg-[#121622]"],
+html[data-theme="modern-light"] [class*="bg-[#141926]"],
+html[data-theme="modern-light"] [class*="bg-[#181d2b]"],
+html[data-theme="modern-light"] [class*="bg-[#1a2032]"] {
+  background-color: #ffffff !important;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
 }
 
-html[data-theme="modern-tech"] .font-harry {
-  letter-spacing: -0.02em;
-  font-weight: 800;
+html[data-theme="modern-light"] header[class*="bg-[#121622]"] {
+  background-color: rgba(255, 255, 255, 0.92) !important;
+  border-color: #e2e8f0 !important;
 }
 
-html[data-theme="modern-tech"] .hp-parchment {
-  background: linear-gradient(180deg, #f8fbff 0%, #eaf2fb 100%);
-  box-shadow:
-    inset 0 0 0 1px rgba(56, 189, 248, 0.35),
-    0 18px 40px rgba(4, 10, 22, 0.55);
+html[data-theme="modern-light"] [class*="bg-[#2a1216]"] {
+  background-color: #fef2f2 !important;
+  border-color: #fecaca !important;
+  color: #991b1b !important;
 }
 
-html[data-theme="modern-tech"] .hp-obsidian-panel {
-  background: linear-gradient(180deg, rgba(16, 28, 48, 0.96) 0%, rgba(10, 18, 34, 0.98) 100%);
+html[data-theme="modern-light"] [class*="bg-[#132a1e]"],
+html[data-theme="modern-light"] [class*="bg-[#163022]"],
+html[data-theme="modern-light"] [class*="bg-[#1a472a]"] {
+  background-color: #ecfdf5 !important;
+  border-color: #a7f3d0 !important;
+  color: #065f46 !important;
 }
 
-html[data-theme="modern-tech"] .hp-wax-seal {
-  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
-  box-shadow: 0 6px 20px rgba(2, 132, 199, 0.42);
+html[data-theme="modern-light"] [class*="bg-[#2b2110]"] {
+  background-color: #fffbeb !important;
+  border-color: #fde68a !important;
+  color: #92400e !important;
 }
 
-html[data-theme="rose-garden"] {
-  --font-harry: 'Outfit', 'Plus Jakarta Sans', 'Pyidaungsu', 'Noto Sans Myanmar', sans-serif;
-  --font-display: 'Outfit', 'Plus Jakarta Sans', 'Pyidaungsu', 'Noto Sans Myanmar', sans-serif;
-  --font-sans: 'Plus Jakarta Sans', 'Pyidaungsu', 'Noto Sans Myanmar', sans-serif;
+html[data-theme="modern-light"] [class*="bg-[#162033]"] {
+  background-color: #eff6ff !important;
+  border-color: #bfdbfe !important;
 }
 
-html[data-theme="rose-garden"] body {
-  background-color: #1a0d16;
-  background-image:
-    radial-gradient(circle at 20% 14%, rgba(244, 166, 184, 0.18), transparent 45%),
-    radial-gradient(circle at 82% 20%, rgba(145, 36, 76, 0.3), transparent 46%),
-    radial-gradient(circle at 75% 86%, rgba(244, 166, 184, 0.1), transparent 44%);
-  letter-spacing: 0;
+html[data-theme="modern-light"] [class*="border-[#d4af37]"],
+html[data-theme="modern-light"] [class*="border-[#8c6723]"] {
+  border-color: #cbd5e1 !important;
 }
 
-html[data-theme="rose-garden"] .font-harry {
-  letter-spacing: -0.015em;
-  font-weight: 800;
+html[data-theme="modern-light"] [class*="text-[#f5ebd6]"],
+html[data-theme="modern-light"] [class*="text-[#2a1d12]"] {
+  color: #0f172a !important;
 }
 
-html[data-theme="rose-garden"] .hp-parchment {
-  background: linear-gradient(180deg, #fff9fa 0%, #f8ebef 100%);
-  box-shadow:
-    inset 0 0 0 1px rgba(190, 92, 122, 0.28),
-    0 18px 40px rgba(16, 4, 12, 0.55);
+html[data-theme="modern-light"] [class*="text-[#d8c8a8]"],
+html[data-theme="modern-light"] [class*="text-[#c9b896]"],
+html[data-theme="modern-light"] [class*="text-[#e4d3ab]"],
+html[data-theme="modern-light"] [class*="text-[#e6d5c1]"],
+html[data-theme="modern-light"] [class*="text-[#3d2c1e]"],
+html[data-theme="modern-light"] [class*="text-[#59422f]"] {
+  color: #475569 !important;
 }
 
-html[data-theme="rose-garden"] .hp-obsidian-panel {
-  background: linear-gradient(180deg, rgba(42, 19, 34, 0.96) 0%, rgba(26, 12, 22, 0.98) 100%);
+html[data-theme="modern-light"] [class*="text-[#d4af37]"],
+html[data-theme="modern-light"] [class*="text-[#e6c665]"],
+html[data-theme="modern-light"] [class*="text-[#740001]"] {
+  color: #2563eb !important;
 }
 
-html[data-theme="rose-garden"] .hp-wax-seal {
-  background: linear-gradient(135deg, #9d2b55 0%, #6d1838 100%);
-  box-shadow: 0 6px 20px rgba(157, 43, 85, 0.45);
+html[data-theme="modern-light"] [class*="text-[#f7e7c4]"] {
+  color: #ffffff !important;
+}
+
+html[data-theme="modern-light"] [class*="text-[#c4dacb]"] {
+  color: #047857 !important;
+}
+
+html[data-theme="modern-light"] [class*="text-[#f7d8d8]"],
+html[data-theme="modern-light"] [class*="text-[#f0a5a5]"] {
+  color: #991b1b !important;
+}
+
+html[data-theme="modern-light"] [class*="bg-[#f5ebd6]"] {
+  background-color: #eff6ff !important;
+}
+
+html[data-theme="modern-light"] .animate-lumos {
+  animation: none !important;
+  box-shadow: 0 8px 24px rgba(37, 99, 235, 0.22) !important;
+}
+
+html[data-theme="modern-light"] .animate-softFloat {
+  animation: none !important;
+  filter: none !important;
+}
+
+/* Remove dark glow on crest / titles */
+html[data-theme="modern-light"] [class*="drop-shadow-[0_"] {
+  filter: none !important;
+}
+
+/* Keep Projector Reveal full-screen stage sleek & dark/modern on projector */
+html[data-theme="modern-light"] [class*="bg-gradient-to-t"] [class*="text-[#f5ebd6]"] {
+  color: #ffffff !important;
+}
+html[data-theme="modern-light"] [class*="bg-gradient-to-t"] [class*="text-[#d4af37]"],
+html[data-theme="modern-light"] [class*="bg-gradient-to-t"] [class*="text-[#e4d3ab]"],
+html[data-theme="modern-light"] [class*="bg-gradient-to-t"] [class*="text-[#d8c8a8]"] {
+  color: #e2e8f0 !important;
+}
+
+/* Override the modals' burgundy header bar in Modern Light */
+html[data-theme="modern-light"] [class*="bg-[#740001]"] {
+  background-color: #2563eb !important;
+  color: #ffffff !important;
+}
+html[data-theme="modern-light"] [class*="bg-[#740001]"] [class*="text-[#f5ebd6]"],
+html[data-theme="modern-light"] [class*="bg-[#740001]"] [class*="text-[#d4af37]"] {
+  color: #ffffff !important;
+}
+
+/* Override loader bar gradient in Modern Light */
+html[data-theme="modern-light"] [class*="from-[#740001]"] {
+  background: linear-gradient(90deg, #2563eb 0%, #38bdf8 100%) !important;
+  box-shadow: 0 0 10px rgba(37, 99, 235, 0.35) !important;
 }
 
 .tabular-nums {

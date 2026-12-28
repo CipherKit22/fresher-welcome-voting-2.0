@@ -68,27 +68,15 @@ export const APP_THEMES: {
 }[] = [
   {
     id: 'harry-potter',
-    label: 'Harry Potter',
-    desc: 'Hogwarts vintage, HarryP font, 3D Sorting Hat & Wand reveal, Hedwig music',
+    label: 'Harry Potter (Dark Vintage)',
+    desc: 'Hogwarts dark obsidian, parchment, HarryP font, 3D Sorting Hat & Wand reveal, Hedwig music',
     swatches: ['#0b0e16', '#740001', '#d4af37'],
   },
   {
-    id: 'royal-gold',
-    label: 'Royal Gala',
-    desc: 'Midnight navy & champagne gold with clean modern typography',
-    swatches: ['#071120', '#16294a', '#e6c36a'],
-  },
-  {
-    id: 'modern-tech',
-    label: 'Modern Tech',
-    desc: 'Sleek dark slate & electric cyan for engineering / tech welcomes',
-    swatches: ['#091220', '#0ea5e9', '#38bdf8'],
-  },
-  {
-    id: 'rose-garden',
-    label: 'Rose Garden',
-    desc: 'Velvet burgundy & soft blush rose for an elegant warm ceremony',
-    swatches: ['#1a0d16', '#7c2444', '#f4a6b8'],
+    id: 'modern-light',
+    label: 'Modern Clean (Bright Light)',
+    desc: 'Crisp white & sky blue modern UI, clean sans-serif font, zero Harry Potter elements',
+    swatches: ['#f3f7fc', '#2563eb', '#0f172a'],
   },
 ];
 

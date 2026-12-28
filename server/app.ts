@@ -188,7 +188,7 @@ const DEFAULT_EVENT_INFO_CONFIG: EventInfoConfigRecord = {
   theme: 'harry-potter',
 };
 
-const VALID_THEMES = ['harry-potter', 'royal-gold', 'modern-tech', 'rose-garden'];
+const VALID_THEMES = ['harry-potter', 'modern-light'];
 
 const DEFAULT_BOT_CONFIG: BotConfigRecord = {
   welcomeMessage:

@@ -1,6 +1,6 @@
 import React from 'react';
 
-/** Subtle floating golden Lumos embers / Great Hall candlelight motes */
+/** Subtle floating golden Lumos embers (hidden automatically in Modern Light theme) */
 export const MagicalBackdrop: React.FC = () => {
   const embers = [
     { left: '8%', top: '14%', size: 4, delay: '0s', duration: '7s' },
@@ -16,7 +16,7 @@ export const MagicalBackdrop: React.FC = () => {
   return (
     <div
       aria-hidden="true"
-      className="fixed inset-0 pointer-events-none overflow-hidden z-0"
+      className="hp-only fixed inset-0 pointer-events-none overflow-hidden z-0"
     >
       {embers.map((e, idx) => (
         <span
@@ -36,11 +36,11 @@ export const MagicalBackdrop: React.FC = () => {
   );
 };
 
-/** Antique gold SVG corner filigree ornaments for vintage parchment cards */
+/** Antique gold SVG corner filigree ornaments (hidden in Modern Light theme) */
 export const VintageCorners: React.FC<{ color?: string }> = ({
   color = '#8c6723',
 }) => (
-  <>
+  <div className="hp-only contents">
     <svg
       aria-hidden="true"
       viewBox="0 0 32 32"
@@ -97,22 +97,22 @@ export const VintageCorners: React.FC<{ color?: string }> = ({
       />
       <circle cx="6" cy="6" r="1.6" fill={color} />
     </svg>
-  </>
+  </div>
 );
 
-/** Vintage ornamental divider with tapered gold rules and Deathly Hallows emblem */
+/** Ornamental divider (Deathly Hallows in Harry Potter; clean hairline in Modern Light) */
 export const HogwartsDivider: React.FC<{ dark?: boolean }> = ({ dark = false }) => {
   const lineColor = dark ? 'rgba(212, 175, 55, 0.45)' : 'rgba(140, 103, 35, 0.45)';
   const iconColor = dark ? '#d4af37' : '#8c6723';
   return (
-    <div aria-hidden="true" className="flex items-center justify-center gap-3 py-1">
+    <div aria-hidden="true" className="hp-divider flex items-center justify-center gap-3 py-1">
       <div
         className="h-px flex-1 max-w-[90px]"
         style={{
           background: `linear-gradient(to right, transparent, ${lineColor})`,
         }}
       />
-      <svg viewBox="0 0 28 24" className="w-6 h-5 shrink-0" fill="none">
+      <svg viewBox="0 0 28 24" className="hp-only w-6 h-5 shrink-0" fill="none">
         <path
           d="M14 2L25 21H3L14 2Z"
           stroke={iconColor}
