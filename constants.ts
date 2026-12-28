@@ -74,9 +74,9 @@ export const APP_THEMES: {
   },
   {
     id: 'modern-light',
-    label: 'Modern Clean (Bright Light)',
-    desc: 'Crisp white & sky blue modern UI, clean sans-serif font, zero Harry Potter elements',
-    swatches: ['#f3f7fc', '#2563eb', '#0f172a'],
+    label: 'Modern Clean (Navy & White)',
+    desc: 'Crisp white & deep navy blue modern UI, clean sans-serif font, zero Harry Potter elements',
+    swatches: ['#eef3f9', '#0f2557', '#1e3a8a'],
   },
 ];
 

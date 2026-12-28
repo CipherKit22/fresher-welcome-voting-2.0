@@ -94,12 +94,12 @@ html[data-theme="modern-light"] .hp-divider > div {
 }
 
 html[data-theme="modern-light"] body {
-  color: #0f172a;
-  background-color: #f3f7fc;
+  color: #0b1b3a;
+  background-color: #edf2f8;
   background-image:
-    radial-gradient(circle at 12% 10%, rgba(59, 130, 246, 0.14), transparent 45%),
-    radial-gradient(circle at 88% 15%, rgba(14, 165, 233, 0.12), transparent 45%),
-    radial-gradient(circle at 75% 90%, rgba(99, 102, 241, 0.08), transparent 45%);
+    radial-gradient(circle at 10% 8%, rgba(15, 37, 87, 0.14), transparent 44%),
+    radial-gradient(circle at 90% 14%, rgba(23, 50, 107, 0.12), transparent 44%),
+    radial-gradient(circle at 75% 92%, rgba(30, 58, 138, 0.08), transparent 46%);
   letter-spacing: 0;
 }
 
@@ -126,10 +126,10 @@ html[data-theme="modern-light"] .hp-obsidian-panel {
 }
 
 html[data-theme="modern-light"] .hp-wax-seal {
-  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
-  border-color: #1d4ed8 !important;
+  background: linear-gradient(135deg, #0f2557 0%, #1d3c7a 100%);
+  border-color: #0f2557 !important;
   border-radius: 0.875rem;
-  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.28);
+  box-shadow: 0 8px 20px rgba(15, 37, 87, 0.3);
   color: #ffffff !important;
 }
 
@@ -137,21 +137,116 @@ html[data-theme="modern-light"] .hp-wax-seal {
 html[data-theme="modern-light"] [class*="bg-[#0b0e16]"],
 html[data-theme="modern-light"] [class*="bg-[#121622]"],
 html[data-theme="modern-light"] [class*="bg-[#141926]"],
+html[data-theme="modern-light"] [class*="bg-[#161b28]"],
 html[data-theme="modern-light"] [class*="bg-[#181d2b]"],
-html[data-theme="modern-light"] [class*="bg-[#1a2032]"] {
+html[data-theme="modern-light"] [class*="bg-[#1a2032]"],
+html[data-theme="modern-light"] [class*="bg-[#252a38]"] {
   background-color: #ffffff !important;
-  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
 }
 
 html[data-theme="modern-light"] header[class*="bg-[#121622]"] {
-  background-color: rgba(255, 255, 255, 0.92) !important;
-  border-color: #e2e8f0 !important;
+  background-color: #0f2557 !important;
+  border-color: #1e3a8a !important;
+  box-shadow: 0 4px 16px rgba(15, 37, 87, 0.22) !important;
 }
 
+html[data-theme="modern-light"] header[class*="bg-[#121622]"] span {
+  color: #ffffff !important;
+}
+
+html[data-theme="modern-light"] header[class*="bg-[#121622]"] button {
+  background-color: rgba(255, 255, 255, 0.12) !important;
+  border-color: rgba(255, 255, 255, 0.28) !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="modern-light"] header[class*="bg-[#121622]"] button svg {
+  color: #bfdbfe !important;
+}
+
+/* Sticky bottom bar on Ballot */
+html[data-theme="modern-light"] .fixed.bottom-0[class*="bg-[#121622]"] {
+  background-color: #0f2557 !important;
+  border-top-color: #1e3a8a !important;
+  box-shadow: 0 -6px 24px rgba(15, 37, 87, 0.22) !important;
+}
+
+html[data-theme="modern-light"] .fixed.bottom-0[class*="bg-[#121622]"] p,
+html[data-theme="modern-light"] .fixed.bottom-0[class*="bg-[#121622]"] span {
+  color: #ffffff !important;
+}
+
+html[data-theme="modern-light"] .fixed.bottom-0[class*="bg-[#121622]"] [class*="bg-[#2a1216]"] {
+  background-color: rgba(255, 255, 255, 0.14) !important;
+  border-color: rgba(255, 255, 255, 0.3) !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+
+/* Clean navy-tinted info banners */
 html[data-theme="modern-light"] [class*="bg-[#2a1216]"] {
-  background-color: #fef2f2 !important;
-  border-color: #fecaca !important;
-  color: #991b1b !important;
+  background-color: #eef3fb !important;
+  border-color: #bfd0ec !important;
+  color: #0f2557 !important;
+  box-shadow: 0 4px 16px rgba(15, 37, 87, 0.08) !important;
+}
+
+/* Deep navy icon square badges inside banners */
+html[data-theme="modern-light"] [class*="bg-[#2a1216]"] [class*="bg-[#161b28]"] {
+  background-color: #0f2557 !important;
+  border-color: #0f2557 !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="modern-light"] [class*="bg-[#2a1216]"] [class*="bg-[#161b28]"] svg {
+  color: #ffffff !important;
+}
+
+/* Countdown timer pill */
+html[data-theme="modern-light"] .font-mono[class*="bg-[#121622]"] {
+  background-color: #0f2557 !important;
+  border-color: #0f2557 !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(15, 37, 87, 0.22) !important;
+}
+
+/* Clean King / Queen segmented toggle pill */
+html[data-theme="modern-light"] .grid.grid-cols-2[class*="bg-[#161b28]"] {
+  background-color: #e2e8f0 !important;
+  border-color: #cbd5e1 !important;
+  border-radius: 0.875rem !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="modern-light"] [class*="bg-[#1b3557]"] {
+  background-color: #0f2557 !important;
+  border-color: #0f2557 !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(15, 37, 87, 0.28) !important;
+}
+
+html[data-theme="modern-light"] [class*="bg-[#1b3557]"] *,
+html[data-theme="modern-light"] [class*="bg-[#740001]"] * {
+  color: #ffffff !important;
+}
+
+html[data-theme="modern-light"] button[class*="bg-[#740001]"] {
+  background-color: #e11d48 !important;
+  border-color: #e11d48 !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(225, 29, 72, 0.25) !important;
+}
+
+html[data-theme="modern-light"] button[class*="hover:bg-[#1e2638]"]:hover,
+html[data-theme="modern-light"] button[class*="hover:bg-[#2a1820]"]:hover {
+  background-color: #e2e8f0 !important;
+}
+
+/* Make rounded-lg slightly softer on modern theme */
+html[data-theme="modern-light"] .rounded-lg {
+  border-radius: 1rem !important;
 }
 
 html[data-theme="modern-light"] [class*="bg-[#132a1e]"],
@@ -180,7 +275,7 @@ html[data-theme="modern-light"] [class*="border-[#8c6723]"] {
 
 html[data-theme="modern-light"] [class*="text-[#f5ebd6]"],
 html[data-theme="modern-light"] [class*="text-[#2a1d12]"] {
-  color: #0f172a !important;
+  color: #0b1b3a !important;
 }
 
 html[data-theme="modern-light"] [class*="text-[#d8c8a8]"],
@@ -195,7 +290,7 @@ html[data-theme="modern-light"] [class*="text-[#59422f]"] {
 html[data-theme="modern-light"] [class*="text-[#d4af37]"],
 html[data-theme="modern-light"] [class*="text-[#e6c665]"],
 html[data-theme="modern-light"] [class*="text-[#740001]"] {
-  color: #2563eb !important;
+  color: #0f2557 !important;
 }
 
 html[data-theme="modern-light"] [class*="text-[#f7e7c4]"] {
@@ -242,7 +337,7 @@ html[data-theme="modern-light"] [class*="bg-gradient-to-t"] [class*="text-[#d8c8
 
 /* Override the modals' burgundy header bar in Modern Light */
 html[data-theme="modern-light"] [class*="bg-[#740001]"] {
-  background-color: #2563eb !important;
+  background-color: #0f2557 !important;
   color: #ffffff !important;
 }
 html[data-theme="modern-light"] [class*="bg-[#740001]"] [class*="text-[#f5ebd6]"],
@@ -252,8 +347,8 @@ html[data-theme="modern-light"] [class*="bg-[#740001]"] [class*="text-[#d4af37]"
 
 /* Override loader bar gradient in Modern Light */
 html[data-theme="modern-light"] [class*="from-[#740001]"] {
-  background: linear-gradient(90deg, #2563eb 0%, #38bdf8 100%) !important;
-  box-shadow: 0 0 10px rgba(37, 99, 235, 0.35) !important;
+  background: linear-gradient(90deg, #0f2557 0%, #2563eb 100%) !important;
+  box-shadow: 0 0 10px rgba(15, 37, 87, 0.35) !important;
 }
 
 .tabular-nums {
