@@ -118,6 +118,8 @@ export type EventScope =
   | 'Mech'
   | 'MC';
 
+export type AppTheme = 'harry-potter' | 'royal-gold' | 'modern-tech' | 'rose-garden';
+
 export interface EventInfoConfig {
   eventScope: EventScope;
   appTitle: string;
@@ -125,6 +127,7 @@ export interface EventInfoConfig {
   badgeText: string;
   footerText: string;
   winnerHeading: string;
+  theme?: AppTheme;
 }
 
 export interface BotConfig {

@@ -161,22 +161,24 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           </div>
         </div>
 
-        {/* Dedicated 3D Sorting Hat Pedestal Showcase */}
-        <div
-          style={{ '--stagger': 1 } as React.CSSProperties}
-          className="animate-staggerRise relative hp-pedestal border border-[#d4af37]/55 rounded-lg px-4 py-4 text-center overflow-hidden"
-        >
-          <VintageCorners color="#d4af37" />
-          <p className="font-display text-[10px] font-bold tracking-[0.22em] uppercase text-[#d4af37]">
-            The Sorting Hat · Great Hall Ceremony
-          </p>
-          <div className="flex justify-center my-1">
-            <SortingHat3D className="w-40 h-40 sm:w-44 sm:h-44" />
+        {/* Dedicated 3D Sorting Hat Pedestal Showcase (Harry Potter theme only) */}
+        {(!eventInfoConfig.theme || eventInfoConfig.theme === 'harry-potter') && (
+          <div
+            style={{ '--stagger': 1 } as React.CSSProperties}
+            className="animate-staggerRise relative hp-pedestal border border-[#d4af37]/55 rounded-lg px-4 py-4 text-center overflow-hidden"
+          >
+            <VintageCorners color="#d4af37" />
+            <p className="font-display text-[10px] font-bold tracking-[0.22em] uppercase text-[#d4af37]">
+              The Sorting Hat · Great Hall Ceremony
+            </p>
+            <div className="flex justify-center my-1">
+              <SortingHat3D className="w-40 h-40 sm:w-44 sm:h-44" />
+            </div>
+            <p className="text-xs italic text-[#d8c8a8]/90 max-w-xs mx-auto leading-snug">
+              &ldquo;There&apos;s nothing hidden in your head the Sorting Hat can&apos;t see...&rdquo;
+            </p>
           </div>
-          <p className="text-xs italic text-[#d8c8a8]/90 max-w-xs mx-auto leading-snug">
-            &ldquo;There&apos;s nothing hidden in your head the Sorting Hat can&apos;t see...&rdquo;
-          </p>
-        </div>
+        )}
 
         {/* Account Card (Telegram) or View-Only Warning (Web Browser) */}
         {isTelegram ? (

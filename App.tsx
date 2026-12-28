@@ -193,6 +193,15 @@ const App: React.FC = () => {
     };
   }, []);
 
+  const activeTheme = eventInfoConfig.theme || 'harry-potter';
+  const isHarryPotter = activeTheme === 'harry-potter';
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.dataset.theme = activeTheme;
+    }
+  }, [activeTheme]);
+
   const isAdmin = Boolean(adminSession);
   const isCommittee = adminSession?.role === AdminRole.Committee;
   const isVolunteer = adminSession?.role === AdminRole.Volunteer;
@@ -240,17 +249,21 @@ const App: React.FC = () => {
             <HogwartsDivider dark />
           </div>
 
-          {/* Marauder's Map Ink Quote */}
+          {/* Quote (Marauder's Map only in Harry Potter theme) */}
           <p
             key={loadProgress < 100 ? 'swear' : 'managed'}
             className="animate-inkReveal text-sm sm:text-base italic text-[#e4d3ab] min-h-[28px] tracking-wide"
           >
-            {loadProgress < 100
-              ? '“I solemnly swear that I am up to no good...”'
-              : '“Mischief managed.”'}
+            {isHarryPotter
+              ? loadProgress < 100
+                ? '“I solemnly swear that I am up to no good...”'
+                : '“Mischief managed.”'
+              : loadProgress < 100
+              ? eventInfoConfig.appSubtitle
+              : 'Welcome! Ready to vote.'}
           </p>
 
-          {/* Progress Bar with Flying Golden Snitch */}
+          {/* Progress Bar (with Flying Golden Snitch only in Harry Potter theme) */}
           <div className="relative w-full max-w-[280px] mt-8 pt-2">
             <div className="relative h-2 bg-[#141926] rounded-sm border border-[#d4af37]/65 shadow-[inset_0_1px_4px_rgba(0,0,0,0.7)]">
               <div
@@ -258,7 +271,7 @@ const App: React.FC = () => {
                 style={{ width: `${loadProgress}%` }}
               />
 
-              {/* Flying Golden Snitch riding the progress tip */}
+              {isHarryPotter && (
               <div
                 className="absolute top-1/2 z-20 pointer-events-none transition-[left] duration-150 ease-out animate-snitch-hover"
                 style={{ left: `${loadProgress}%` }}
@@ -308,6 +321,7 @@ const App: React.FC = () => {
                   </svg>
                 </div>
               </div>
+              )}
             </div>
           </div>
 
@@ -466,7 +480,7 @@ const App: React.FC = () => {
 
   return (
     <>
-      <BackgroundMusic />
+      <BackgroundMusic enabled={isHarryPotter} />
       {renderContent()}
     </>
   );

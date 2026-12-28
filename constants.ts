@@ -1,4 +1,4 @@
-import { Major, Year, BotConfig, EventInfoConfig, EventScope } from './types';
+import { AppTheme, Major, Year, BotConfig, EventInfoConfig, EventScope } from './types';
 export { CODE_CANDIDATES } from './candidatesConfig';
 
 export const APP_LOGO_PATH = '/images/logo.png';
@@ -60,7 +60,42 @@ export const DEFAULT_BOT_CONFIG: BotConfig = {
 
 export const DEFAULT_EVENT_TIME = new Date(Date.now() - 60 * 1000).toISOString();
 
-export const getDefaultEventInfoForScope = (scope: EventScope): EventInfoConfig => {
+export const APP_THEMES: {
+  id: AppTheme;
+  label: string;
+  desc: string;
+  swatches: [string, string, string];
+}[] = [
+  {
+    id: 'harry-potter',
+    label: 'Harry Potter',
+    desc: 'Hogwarts vintage, HarryP font, 3D Sorting Hat & Wand reveal, Hedwig music',
+    swatches: ['#0b0e16', '#740001', '#d4af37'],
+  },
+  {
+    id: 'royal-gold',
+    label: 'Royal Gala',
+    desc: 'Midnight navy & champagne gold with clean modern typography',
+    swatches: ['#071120', '#16294a', '#e6c36a'],
+  },
+  {
+    id: 'modern-tech',
+    label: 'Modern Tech',
+    desc: 'Sleek dark slate & electric cyan for engineering / tech welcomes',
+    swatches: ['#091220', '#0ea5e9', '#38bdf8'],
+  },
+  {
+    id: 'rose-garden',
+    label: 'Rose Garden',
+    desc: 'Velvet burgundy & soft blush rose for an elegant warm ceremony',
+    swatches: ['#1a0d16', '#7c2444', '#f4a6b8'],
+  },
+];
+
+export const getDefaultEventInfoForScope = (
+  scope: EventScope,
+  theme: AppTheme = 'harry-potter'
+): EventInfoConfig => {
   if (scope === 'ALL') {
     return {
       eventScope: 'ALL',
@@ -69,6 +104,7 @@ export const getDefaultEventInfoForScope = (scope: EventScope): EventInfoConfig 
       badgeText: 'Engineering Students Only · One Vote Each',
       footerText: 'TU Hmawbi · Fresher Welcome Voting',
       winnerHeading: 'TU Hmawbi Fresher Welcome Ceremony',
+      theme,
     };
   }
   return {
@@ -78,6 +114,7 @@ export const getDefaultEventInfoForScope = (scope: EventScope): EventInfoConfig 
     badgeText: `${scope} Students Only · One Vote Each`,
     footerText: `TU Hmawbi · ${scope} Fresher Welcome`,
     winnerHeading: `TU Hmawbi ${scope} Fresher Welcome`,
+    theme,
   };
 };
 

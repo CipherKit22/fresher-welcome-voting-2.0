@@ -73,7 +73,9 @@ const ProjectorReveal: React.FC<ProjectorRevealProps> = ({
   totalVotes,
   onExit,
 }) => {
+  const isHarryPotter = (eventInfoConfig.theme || 'harry-potter') === 'harry-potter';
   const [stage, setStage] = useState<Stage>('setup');
+  const [countdown, setCountdown] = useState(3);
   const [selectedWinners, setSelectedWinners] = useState<Record<RevealTitle, string | null>>({
     king: kingId,
     queen: queenId,
@@ -150,10 +152,21 @@ const ProjectorReveal: React.FC<ProjectorRevealProps> = ({
     []
   );
 
-  // Preload 3D wand STLs as soon as Projector Mode opens
+  // Preload 3D wand STLs only in Harry Potter theme
   useEffect(() => {
-    preloadWandModels();
-  }, []);
+    if (isHarryPotter) preloadWandModels();
+  }, [isHarryPotter]);
+
+  // Countdown fallback for non-Harry-Potter themes
+  useEffect(() => {
+    if (stage !== 'casting' || isHarryPotter) return;
+    if (countdown <= 0) {
+      completeReveal();
+      return;
+    }
+    const timer = setTimeout(() => setCountdown((c) => c - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [stage, isHarryPotter, countdown]);
 
   // Slow, cinematic spotlight cycling across nominees (1.45s each)
   useEffect(() => {
@@ -179,6 +192,7 @@ const ProjectorReveal: React.FC<ProjectorRevealProps> = ({
   const startWandCast = () => {
     if (stage !== 'cycling') return;
     setSpaceCount(0);
+    setCountdown(3);
     setStage('casting');
   };
 
@@ -427,9 +441,11 @@ const ProjectorReveal: React.FC<ProjectorRevealProps> = ({
             className="w-full max-w-3xl space-y-6 text-center animate-fadeIn"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex justify-center">
-              <SortingHat3D className="w-28 h-28 sm:w-32 sm:h-32" />
-            </div>
+            {isHarryPotter && (
+              <div className="flex justify-center">
+                <SortingHat3D className="w-28 h-28 sm:w-32 sm:h-32" />
+              </div>
+            )}
             <div>
               <div className="w-full max-w-xs mx-auto mb-2">
                 <HogwartsDivider dark />
@@ -668,14 +684,33 @@ const ProjectorReveal: React.FC<ProjectorRevealProps> = ({
           </div>
         )}
 
-        {/* STAGE 2: 3D WAND WAVE & RADIATING LIGHT SPARKS */}
-        {stage === 'casting' && (
-          <WandCast3D
-            titleLabel={activeMeta.label}
-            durationMs={6500}
-            onComplete={completeReveal}
-          />
-        )}
+        {/* STAGE 2: 3D WAND WAVE (Harry Potter) OR CLEAN 3-2-1 COUNTDOWN (Other Themes) */}
+        {stage === 'casting' &&
+          (isHarryPotter ? (
+            <WandCast3D
+              titleLabel={activeMeta.label}
+              durationMs={6500}
+              onComplete={completeReveal}
+            />
+          ) : (
+            <div className="relative flex flex-col items-center justify-center text-center space-y-4">
+              <p className="font-display text-sm sm:text-base uppercase tracking-[0.28em] text-[#d4af37]">
+                Revealing Our {activeMeta.label}...
+              </p>
+              <div className="relative flex items-center justify-center">
+                <span
+                  key={`ring-${countdown}`}
+                  className="animate-ringExpand absolute w-40 h-40 sm:w-56 sm:h-56 rounded-full border-2 border-[#d4af37]"
+                />
+                <span
+                  key={countdown}
+                  className="animate-popIn relative font-harry text-[120px] sm:text-[180px] leading-none text-[#f5ebd6]"
+                >
+                  {countdown > 0 ? countdown : ''}
+                </span>
+              </div>
+            </div>
+          ))}
 
         {/* STAGE 3: SINGLE WINNER REVEAL */}
         {stage === 'revealed' && activeWinner && (

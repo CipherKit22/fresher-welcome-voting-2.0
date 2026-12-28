@@ -49,6 +49,7 @@ import {
 } from '../types';
 import {
   APP_LOGO_PATH,
+  APP_THEMES,
   DEFAULT_BOT_CONFIG,
   DEFAULT_EVENT_INFO,
   DEFAULT_MAJOR_PASSCODES,
@@ -2723,7 +2724,12 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           key={sc.id}
                           type="button"
                           onClick={() =>
-                            setEventInfoConfig(getDefaultEventInfoForScope(sc.id))
+                            setEventInfoConfig(
+                              getDefaultEventInfoForScope(
+                                sc.id,
+                                eventInfoConfig.theme || 'harry-potter'
+                              )
+                            )
                           }
                           className={`px-3 py-1.5 rounded-full text-xs font-semibold border cursor-pointer transition-colors ${
                             eventInfoConfig.eventScope === sc.id
@@ -2734,6 +2740,53 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           {sc.label}
                         </button>
                       ))}
+                    </div>
+                  </div>
+
+                  {/* App Theme Switcher */}
+                  <div className="space-y-2">
+                    <label className="block text-xs font-semibold text-slate-700">
+                      App Theme (Switch Instantly for Any Major Event)
+                    </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {APP_THEMES.map((t) => {
+                        const active = (eventInfoConfig.theme || 'harry-potter') === t.id;
+                        return (
+                          <button
+                            key={t.id}
+                            type="button"
+                            onClick={() => {
+                              setEventInfoConfig({ ...eventInfoConfig, theme: t.id });
+                              if (typeof document !== 'undefined') {
+                                document.documentElement.dataset.theme = t.id;
+                              }
+                            }}
+                            className={`text-left rounded-2xl border p-3.5 transition-all cursor-pointer flex items-start gap-3 ${
+                              active
+                                ? 'bg-sky-50 border-sky-600 ring-2 ring-sky-200'
+                                : 'bg-white border-slate-200 hover:border-sky-300'
+                            }`}
+                          >
+                            <div className="flex items-center gap-1 shrink-0 pt-0.5">
+                              {t.swatches.map((hex, i) => (
+                                <span
+                                  key={i}
+                                  className="w-4 h-4 rounded-full border border-black/15"
+                                  style={{ backgroundColor: hex }}
+                                />
+                              ))}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs font-bold text-slate-900">
+                                {t.label}
+                              </p>
+                              <p className="text-[11px] text-slate-500 leading-snug mt-0.5">
+                                {t.desc}
+                              </p>
+                            </div>
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
 

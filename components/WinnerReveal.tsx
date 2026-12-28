@@ -161,16 +161,18 @@ const WinnerReveal: React.FC<WinnerRevealProps> = ({
           </div>
         )}
 
-        {/* Separate Enchanted Sorting Hat Pedestal */}
-        <div className="relative hp-pedestal border border-[#d4af37]/50 rounded-lg p-4 max-w-sm mx-auto">
-          <VintageCorners color="#d4af37" />
-          <p className="font-display text-[10px] font-bold tracking-[0.2em] uppercase text-[#d4af37]">
-            The Sorting Hat&apos;s Verdict
-          </p>
-          <div className="flex justify-center">
-            <SortingHat3D className="w-32 h-32" />
+        {/* Separate Enchanted Sorting Hat Pedestal (Harry Potter theme only) */}
+        {(!eventInfoConfig.theme || eventInfoConfig.theme === 'harry-potter') && (
+          <div className="relative hp-pedestal border border-[#d4af37]/50 rounded-lg p-4 max-w-sm mx-auto">
+            <VintageCorners color="#d4af37" />
+            <p className="font-display text-[10px] font-bold tracking-[0.2em] uppercase text-[#d4af37]">
+              The Sorting Hat&apos;s Verdict
+            </p>
+            <div className="flex justify-center">
+              <SortingHat3D className="w-32 h-32" />
+            </div>
           </div>
-        </div>
+        )}
 
         <div className="flex flex-col items-center gap-2">
           <p className="text-sm italic text-[#d8c8a8]">

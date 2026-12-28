@@ -1,11 +1,19 @@
 import React, { useEffect, useRef } from 'react';
 
-const BackgroundMusic: React.FC = () => {
+interface BackgroundMusicProps {
+  enabled?: boolean;
+}
+
+const BackgroundMusic: React.FC<BackgroundMusicProps> = ({ enabled = true }) => {
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
+    if (!enabled) {
+      audio.pause();
+      return;
+    }
     audio.volume = 0.35;
 
     const cleanup = () => {
@@ -27,7 +35,9 @@ const BackgroundMusic: React.FC = () => {
     window.addEventListener('keydown', tryPlay, { passive: true });
 
     return cleanup;
-  }, []);
+  }, [enabled]);
+
+  if (!enabled) return null;
 
   return (
     <audio

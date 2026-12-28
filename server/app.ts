@@ -112,6 +112,7 @@ interface EventInfoConfigRecord {
   badgeText: string;
   footerText: string;
   winnerHeading: string;
+  theme?: string;
 }
 
 interface LocalStoreData {
@@ -184,7 +185,10 @@ const DEFAULT_EVENT_INFO_CONFIG: EventInfoConfigRecord = {
   badgeText: 'Engineering Students Only · One Vote Each',
   footerText: 'TU Hmawbi · Fresher Welcome Voting',
   winnerHeading: 'TU Hmawbi Fresher Welcome Ceremony',
+  theme: 'harry-potter',
 };
+
+const VALID_THEMES = ['harry-potter', 'royal-gold', 'modern-tech', 'rose-garden'];
 
 const DEFAULT_BOT_CONFIG: BotConfigRecord = {
   welcomeMessage:
@@ -3024,6 +3028,8 @@ export function createApiApp() {
           'event_info_config',
           DEFAULT_EVENT_INFO_CONFIG
         );
+        const rawTheme = String(req.body?.theme ?? current.theme ?? 'harry-potter').trim();
+        const theme = VALID_THEMES.includes(rawTheme) ? rawTheme : 'harry-potter';
         const next: EventInfoConfigRecord = {
           eventScope: String(req.body?.eventScope ?? current.eventScope).trim() || 'ALL',
           appTitle: String(req.body?.appTitle ?? current.appTitle).trim() || current.appTitle,
@@ -3036,6 +3042,7 @@ export function createApiApp() {
           winnerHeading:
             String(req.body?.winnerHeading ?? current.winnerHeading).trim() ||
             current.winnerHeading,
+          theme,
         };
         await setAppConfigValue('event_info_config', next);
         res.json({ eventInfoConfig: next });
